@@ -9,6 +9,11 @@ const wait = async (page, predicate, ...args) => {try {return await page.waitFor
 (async () => {
   let lastHeaders;
   const server = http.createServer((req, res) => {
+    if (req.url === '/worker.js') {
+      res.setHeader('Content-Type', 'application/javascript');
+      res.end('postMessage({ua:navigator.userAgent,cores:navigator.hardwareConcurrency,memory:navigator.deviceMemory});');
+      return;
+    }
     if (req.url.startsWith('/fixture')) lastHeaders = req.headers;
     res.setHeader('Content-Type', 'text/html');
     res.end('<!doctype html><html><body><p id="article">Feature fixture</p><script>window.earlyScriptRan=true</script></body></html>');
@@ -212,6 +217,78 @@ const wait = async (page, predicate, ...args) => {try {return await page.waitFor
     assert.equal(await delayed.evaluate(()=>window.nativeGPSCalls),0);
     await delayed.close();
     console.log('PASS: Safari client hints, explicit zero touch, timezone DST/formatting, canceled GPS watch, fail-closed GPS startup and battery API');
+
+    // Verify Hardware overrides (CPU cores, 12GB RAM, RTX 4070 GPU) + Worker parity, WebAuthn Shield, and SafetyNet Guard
+    await sync({ websiteRules: [] });
+    await set({
+      selectedUA: 'Mozilla/5.0 (X11; Linux x86_64; rv:142.0) Gecko/20100101 Firefox/142.0',
+      uaSpoofEnabled: true,
+      jsProtectEnabled: true,
+      hardwareHarmonizeEnabled: true,
+      customHardwareCores: '16',
+      customDeviceMemory: '12',
+      customWebglPreset: 'nvidia-rtx5090',
+      customScreenPreset: '2560x1440',
+      webAuthnSpoofEnabled: true,
+      webAuthnMode: 'conceal',
+      safetyNetSpoofEnabled: true,
+      peripheralsShieldEnabled: true,
+      siteIdentities: {}
+    });
+    await settings.evaluate(() => chrome.runtime.sendMessage({ type: 'rebuild-identity-bundle' }));
+    await fixture.reload();
+    await wait(fixture, () => navigator.hardwareConcurrency === 16 && navigator.deviceMemory === 12);
+    const spoofed = await fixture.evaluate(async () => {
+      const c = document.createElement('canvas');
+      const gl = c.getContext('webgl') || c.getContext('experimental-webgl');
+      const ext = gl && gl.getExtension('WEBGL_debug_renderer_info');
+      const renderer = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : '';
+      const uvpa = (typeof PublicKeyCredential !== 'undefined') ? await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable() : null;
+      const workerData = await new Promise(resolve => {
+        const w = new Worker('/worker.js');
+        w.onmessage = e => { w.terminate(); resolve(e.data); };
+        setTimeout(() => { w.terminate(); resolve(null); }, 1500);
+      });
+      return {
+        cores: navigator.hardwareConcurrency,
+        memory: navigator.deviceMemory,
+        renderer,
+        screenW: screen.width,
+        screenH: screen.height,
+        webdriver: navigator.webdriver,
+        chromeHiddenOnFirefox: typeof window.chrome === 'undefined',
+        usbHidden: typeof navigator.usb === 'undefined',
+        toStringCloaked: Function.prototype.toString.call(navigator.permissions.query).includes('[native code]'),
+        uvpa,
+        workerData
+      };
+    });
+    assert.equal(spoofed.cores, 16);
+    assert.equal(spoofed.memory, 12);
+    assert.match(spoofed.renderer, /RTX 5090/);
+    assert.equal(spoofed.screenW, 2560);
+    assert.equal(spoofed.screenH, 1440);
+    assert.equal(spoofed.webdriver, false);
+    assert.equal(spoofed.chromeHiddenOnFirefox, true);
+    assert.equal(spoofed.usbHidden, true);
+    assert.equal(spoofed.toStringCloaked, true);
+    assert.equal(spoofed.uvpa, false);
+    assert.equal(spoofed.workerData?.cores, 16);
+    assert.equal(spoofed.workerData?.memory, 12);
+    console.log('PASS: CPU/12GB RAM/GPU/screen/worker parity, WebAuthn conceal/harmonize, and SafetyNet webdriver/toString cloaking');
+
+    // Verify Stealth & Integrity Matrix controls in Advanced Settings & no popup header clipping
+    await click(settings, '.sidebar-link[data-target="section-stealth"]');
+    await settings.waitForSelector('#section-stealth.active-section', { timeout: 5000 });
+    await change(settings, '#advWebAuthnModeSelect', 'harmonized');
+    await wait(settings, async () => (await chrome.storage.local.get('webAuthnMode')).webAuthnMode === 'harmonized');
+    await settings.evaluate(() => chrome.storage.local.set({ jsProtectEnabled: true }));
+    const popupBoxCheck = await popup.evaluate(() => {
+      const btn = document.getElementById('theme-toggle')?.getBoundingClientRect();
+      return btn ? { right: btn.right, width: document.documentElement.clientWidth } : null;
+    });
+    assert.ok(popupBoxCheck && popupBoxCheck.right <= popupBoxCheck.width + 1, `Theme button clipped: ${JSON.stringify(popupBoxCheck)}`);
+
     assert.deepEqual(errors,[]);
     console.log('PASS: all settings navigation, filter link, light/dark layout without overflow, settings export/import');
     console.log('Screenshots:',output);

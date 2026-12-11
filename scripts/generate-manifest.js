@@ -2,7 +2,7 @@ const fs = require('fs');
 
 const baseManifest = {
   name: "MorphAgent",
-  version: "5.0.0",
+  version: "5.0.2",
   description: "Modern User Agent & Anti-Fingerprinting Suite",
   icons: {
     "16": "icons/icon.png",
@@ -18,7 +18,8 @@ const baseManifest = {
     "contextMenus",
     "alarms",
     "proxy",
-    "privacy"
+    "privacy",
+    "webRequest"
   ],
   commands: {
     "apply-current-tab": {
@@ -52,7 +53,7 @@ const baseManifest = {
   },
   action: {
     default_popup: "popup.html",
-    default_title: "MorphAgent 5.0.0",
+    default_title: "MorphAgent 5.0.2",
     default_icon: {
       "16": "icons/icon.png",
       "48": "icons/icon.png",

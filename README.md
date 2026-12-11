@@ -5,7 +5,7 @@
 > **Modern User Agent & Anti-Fingerprinting Suite for Chrome, Edge & Firefox**
 > Manifest V3 for Chromium and Firefox with configurable privacy protections
 
-![Version](https://img.shields.io/badge/version-5.0.0-blue.svg?style=flat-square)
+![Version](https://img.shields.io/badge/version-5.0.2-blue.svg?style=flat-square)
 ![Chrome](https://img.shields.io/badge/Chrome-Manifest_V3-green.svg?style=flat-square)
 ![Firefox](https://img.shields.io/badge/Firefox-Manifest_V3-orange.svg?style=flat-square)
 ![Profiles](https://img.shields.io/badge/profiles-130+-black.svg?style=flat-square)
@@ -73,6 +73,11 @@ MorphAgent is available on the official Mozilla Firefox Add-ons store.
 MorphAgent is a professional-grade browser spoofing and anti-fingerprinting extension engineered for Chromium (Chrome, Edge, Brave, Opera, Vivaldi) and Firefox. It provides zero-latency request header interception via Manifest V3 DeclarativeNetRequest dynamic rules, alongside 10 advanced JavaScript stealth matrix protections.
 
 ---
+
+## What's New in Version 5.0.2
+
+1. **Hyper-Blocker & Per-Item Firewall.** Per-tab live request logger, exact-domain and exact-URL Allow/Block overrides, per-site resource matrix (`3P Scripts`, `3P Frames`, `All 3P`, `Remote Fonts`, `Media`, `Cosmetics`, `Scriptlets`), custom uBO/AdGuard syntax compilation, remote subscriptions, CSP-safe MV3 scriptlets, JSON ad-payload pruning, interactive element picker, and 1-click element zapper.
+2. **Hardware Authentication & Integrity Guards.** WebAuthn/FIDO2 conceal & harmonized spoofing, SafetyNet / Play Integrity environment defense, live CPU / RAM / GPU / screen parity across workers, and Stealth Matrix controls.
 
 ## What's New in Version 5.0.0
 

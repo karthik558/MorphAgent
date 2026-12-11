@@ -1,4 +1,4 @@
-// adblock-rules.js - MorphAgent 4.8.2
+// adblock-rules.js - MorphAgent 5.0.2
 // Universal High-Efficiency Ad, Tracker, Telemetry & DNS Rule Engine
 // Bundled network and cosmetic rules for MV3 DeclarativeNetRequest
 
@@ -539,14 +539,33 @@
     'ytd-merch-shelf-renderer',
     'ytd-companion-ad-renderer',
     'ytd-brand-video-singleton-renderer',
+    'ytd-action-companion-ad-renderer',
+    'ytd-player-legacy-desktop-watch-ads-renderer',
+    'ytd-promoted-sparkles-text-search-renderer',
+    'ytd-engagement-panel-section-list-renderer[target-id="engagement-panel-ads"]',
+    '#masthead-ad',
     'ytd-rich-item-renderer:has(.ytd-ad-slot-renderer)',
     'ytd-rich-item-renderer:has(#ad-badge)',
     'ytd-rich-section-renderer:has(.ytd-ad-slot-renderer)',
     '.ytp-ad-overlay-container',
     '.ytp-ad-message-container',
+    '.ytp-ad-player-overlay',
+    '.ytp-ad-module',
     '.ytp-ad-text',
     '.ytp-ad-preview-container',
     '#player-ads',
+
+    // Search & Social Promoted Content
+    '#tvcap',
+    '#rhsads',
+    '.commercial-unit-desktop-top',
+    '.pla-unit',
+    '.uEierd',
+    'shreddit-ad-post',
+    'faceplate-tracker[noun="ad"]',
+    '[data-testid="ad-slot"]',
+    'amp-ad',
+    'amp-sticky-ad',
 
     // Sticky, Floating & Popup Ad Elements
     '.popup-ad',
@@ -603,15 +622,25 @@
     'div[class*="cookie-popup"]',
     'div[class*="consent-banner"]',
     '[id*="sp_message_container"]',
-    '.evidon-banner'
+    '.evidon-banner',
+    '#CybotCookiebotDialog',
+    '.cc-window',
+    '.osano-cm-window',
+    'ytd-enforcement-message-view-model',
+    'tp-yt-paper-dialog:has(ytd-enforcement-message-view-model)',
+    '#consent-bump-v2'
   ];
 
   // Stripped Tracking Parameters from URLs
   const TRACKING_URL_PARAMS = [
     'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'utm_id',
-    'fbclid', 'gclid', 'gbraid', 'wbraid', 'msclkid', 'mc_eid', 'yclid',
-    '_hsenc', '_openstat', 'igshid', 'dclid', 'twclid',
-    'wickedid', 'sc_clid', 'matomo_campaign', 'pk_campaign', 'gad_source'
+    'utm_name', 'utm_reader', 'utm_viz_id', 'utm_pubreferrer', 'utm_swu',
+    'fbclid', 'fb_action_ids', 'fb_action_types', 'fb_source', 'gclid', 'gclsrc', 'gbraid', 'wbraid',
+    'msclkid', 'mc_eid', 'mc_cid', 'yclid', 'ysclid', 'ttclid', 's_kwcid', 'ef_id', 'dclid', 'twclid',
+    'li_fat_id', 'rb_clickid', 'sclid', 'vero_id', 'vero_conv', 'oly_enc_id', 'oly_anon_id',
+    'wickedid', 'sc_clid', 'matomo_campaign', 'pk_campaign', 'gad_source', 'mkt_tok',
+    '__hsfp', '__hstc', '__hssc', '_hsenc', '_hsmi', '_openstat', 'igshid', 'igsh', 'si',
+    '_ga', '_gl', 'spm', 'scm', 'algo_expid', 'btsid', 'nr_email_referer'
   ];
 
   // Search Engine Referer Protection Domains
@@ -768,22 +797,54 @@
       'impact.com', 'cookie-cdn.cookiepro.com', 'smetrics.onetrust.com',
       'quantcast.mgr.consensu.org', 'sourcepoint.mgr.consensu.org', 'api.privacy-center.org'
     ], selectors: [] },
-    annoyances: { domains: [], selectors: COSMETIC_ANNOYANCE_SELECTORS }
+    annoyances: { domains: [], selectors: COSMETIC_ANNOYANCE_SELECTORS },
+    'cname-trackers': { domains: [
+      'eulerian.net', 'omtrdc.net', 'at-o.net', 'wt-eu02.net', 'dnsdelegation.io',
+      'pardot.com', 'mktoresp.com', 'hs-analytics.net', 'hs-scripts.com', 'hsforms.net',
+      'hscta.net', 'hs-banner.com', 'app.link', 'permutive.com', 'crwdcntrl.net',
+      'bluecava.com', 'agkn.com', 'exelator.com', 'demdex.net', 'krxd.net',
+      'adsymptotic.com', 'pippio.com', 'tapad.com', 'rlcdn.com'
+    ].filter(d => !AD_TRACKER_DOMAINS.includes(d)), selectors: [] },
+    'beacon-shield': { domains: [], selectors: [], conditions: [
+      { domainType: 'thirdParty', resourceTypes: ['ping', 'csp_report'] }
+    ] },
+    malware: { domains: [
+      'coinimp.com', 'crypto-webminer.com', 'pushwoosh.com', 'gravitec.net', 'webpushs.com',
+      'monetag.com', 'onclickalgo.com', 'realsrv.com', 'trafficstars.com', 'pushground.com',
+      'propush.me', 'adcash.com', 'adspyglass.com', 'adskeeper.com', 'linkvertise.com',
+      'adf.ly', 'ouo.io', 'shrinkme.io', 'losPollos.com', 'pushame.com'
+    ].map(d => d.toLowerCase()), selectors: [] },
+    'anti-paywall': { domains: [
+      'getadmiral.com', 'blockadblock.com', 'fuckadblock.com', 'piano.io',
+      'tinypass.com', 'pelcro.com', 'zephr.com', 'poool.fr', 'evolok.net'
+    ], selectors: [
+      '.tp-modal', '.tp-backdrop', '.pn-boilerplate-wrapper', '.paywall-overlay',
+      '.fc-ab-root', '.admiral-modal', 'div[class*="adblock-wall"]', 'div[id*="adblock-modal"]'
+    ] },
+    'search-ai-clean': { domains: [], selectors: [
+      '[aria-label="Sponsored"]', '[data-testid="promoted-badge"]',
+      'ytd-reel-shelf-renderer', 'ytd-rich-shelf-renderer[is-shorts]',
+      '.smartbanner', 'div[class*="app-install-banner"]'
+    ] }
   };
   const DEFAULT_FILTER_CATEGORIES = [
     {
-      id: 'adblocking', name: 'Ad blocking', description: 'Bundled ad domains and page elements', subfilters: [
-        { id: 'ads', name: 'Ads and sponsored content', desc: 'Network ads and cosmetic filters, including Google and YouTube ad elements', enabled: true }
+      id: 'adblocking', name: 'Ad blocking', description: 'Bundled ad domains, anti-adblock & page elements', subfilters: [
+        { id: 'ads', name: 'Ads and sponsored content', desc: 'Network ads and cosmetic filters, including Google and YouTube ad elements', enabled: true },
+        { id: 'anti-paywall', name: 'Anti-AdBlock & Paywall Defusal', desc: 'Blocks Admiral, BlockAdBlock, Piano/Tinypass & nagwall modal overlays', enabled: true }
       ]
     },
     {
-      id: 'privacy', name: 'Privacy', description: 'Bundled analytics protection', subfilters: [
-        { id: 'trackers', name: 'Analytics and trackers', desc: 'Known tracking domains; also requires Block trackers above', enabled: true }
+      id: 'privacy', name: 'Privacy', description: 'Bundled analytics, CNAME cloaking & telemetry beacons', subfilters: [
+        { id: 'trackers', name: 'Analytics and trackers', desc: 'Known tracking domains; also requires Block trackers above', enabled: true },
+        { id: 'cname-trackers', name: 'CNAME Cloaked & Marketing Trackers', desc: 'Blocks HubSpot, Adobe, Marketo, Pardot, Permutive & stealth attribution hubs', enabled: true },
+        { id: 'beacon-shield', name: 'Third-Party Ping & Beacon Shield', desc: 'Drops third-party navigator.sendBeacon(), ping & CSP tracking telemetry globally', enabled: true }
       ]
     },
     {
-      id: 'security', name: 'Security', description: 'Bundled mining domain protection', subfilters: [
-        { id: 'miners', name: 'Cryptomining domains', desc: 'Blocks known in-browser mining services', enabled: true }
+      id: 'security', name: 'Security', description: 'Bundled malware, scam, popunder & mining protection', subfilters: [
+        { id: 'miners', name: 'Cryptomining domains', desc: 'Blocks known in-browser mining services', enabled: true },
+        { id: 'malware', name: 'Malvertising, Scam Popups & Push Spam', desc: 'Blocks rogue push networks, redirect traps, and malvertising exchanges', enabled: true }
       ]
     },
     {
@@ -797,11 +858,395 @@
       ]
     },
     {
-      id: 'annoyances', name: 'Annoyances', description: 'Optional page element hiding', subfilters: [
-        { id: 'annoyances', name: 'Cookie notices and newsletter popups', desc: 'Hides notices without granting consent; some pages may remain locked', enabled: false }
+      id: 'annoyances', name: 'Annoyances', description: 'Optional page clutter & AI/Shorts noise hiding', subfilters: [
+        { id: 'annoyances', name: 'Cookie notices and newsletter popups', desc: 'Hides notices without granting consent; some pages may remain locked', enabled: false },
+        { id: 'search-ai-clean', name: 'Promoted Feeds, Shorts & App Banners', desc: 'Hides YouTube Shorts shelves, search Sponsored badges, and install prompts', enabled: false }
       ]
     }
   ];
+
+  const PRESET_SUBSCRIPTIONS = [
+    { id: 'ubo-filters', name: 'uBlock Origin Filters', url: 'https://ublockorigin.github.io/uAssetsCDN/filters/filters.min.txt', desc: 'Core uBO network, popup, and anti-adblock rules' },
+    { id: 'ubo-privacy', name: 'uBlock Origin Privacy', url: 'https://ublockorigin.github.io/uAssetsCDN/filters/privacy.min.txt', desc: 'uBO telemetry, beacon, and tracking parameter defenses' },
+    { id: 'adguard-base', name: 'AdGuard Base Filter', url: 'https://filters.adtidy.org/extension/chromium/filters/2.txt', desc: 'Comprehensive AdGuard English + global ad & scriptlet rules' },
+    { id: 'hagezi-pro', name: 'HaGeZi Multi PRO Blocklist', url: 'https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/pro.txt', desc: 'Aggressive multi-threat ads, tracking, native telemetry & scam blocklist' },
+    { id: 'oisd-small', name: 'OISD Domain Blocklist (Compact)', url: 'https://small.oisd.nl/adblock', desc: 'Low-breakage high-coverage domain blocklist' },
+    { id: 'peter-lowe', name: 'Peter Lowe Ad & Tracking Servers', url: 'https://pgl.yoyo.org/adservers/serverlist.php?hostformat=adblockplus&showintro=0&mimetype=plaintext', desc: 'Classic lightweight ad and tracking host server list' }
+  ];
+
+  // Ensure every domain in new groups is disjoint from earlier groups so subfilter counts stay exact.
+  (() => {
+    const used = new Set();
+    for (const [id, group] of Object.entries(FILTER_GROUPS)) {
+      if (['ads', 'trackers', 'miners', 'shared-services'].includes(id)) {
+        for (const d of group.domains) used.add(d);
+      }
+    }
+    for (const [id, group] of Object.entries(FILTER_GROUPS)) {
+      if (!['ads', 'trackers', 'miners', 'shared-services'].includes(id)) {
+        group.domains = group.domains.filter(d => {
+          if (used.has(d)) return false;
+          used.add(d);
+          return true;
+        });
+      }
+    }
+  })();
+
+  const ALL_RESOURCE_TYPES = [
+    'main_frame', 'sub_frame', 'stylesheet', 'script', 'image', 'font',
+    'object', 'xmlhttprequest', 'ping', 'csp_report', 'media', 'websocket', 'other'
+  ];
+  const SUBRESOURCE_TYPES = ALL_RESOURCE_TYPES.filter(t => t !== 'main_frame');
+
+  const OPTION_TYPE_MAP = {
+    script: 'script',
+    image: 'image',
+    stylesheet: 'stylesheet',
+    css: 'stylesheet',
+    font: 'font',
+    xmlhttprequest: 'xmlhttprequest',
+    xhr: 'xmlhttprequest',
+    subdocument: 'sub_frame',
+    sub_frame: 'sub_frame',
+    frame: 'sub_frame',
+    media: 'media',
+    websocket: 'websocket',
+    ping: 'ping',
+    beacon: 'ping',
+    object: 'object',
+    'csp_report': 'csp_report',
+    other: 'other',
+    document: 'main_frame',
+    main_frame: 'main_frame'
+  };
+
+  function cleanHostToken(raw) {
+    const d = String(raw || '').trim().toLowerCase().replace(/^https?:\/\//, '').split('/')[0].replace(/^\*\./, '').replace(/\.$/, '');
+    return /^[a-z0-9.-]+$/.test(d) && !d.includes('..') ? d : '';
+  }
+
+  function domainMatchesList(hostname, domains = [], excluded = []) {
+    const host = String(hostname || '').toLowerCase();
+    const matchesOne = d => host === d || host.endsWith('.' + d);
+    if (excluded.some(matchesOne)) return false;
+    if (!domains.length) return true;
+    return domains.some(matchesOne);
+  }
+
+  // Compiles uBlock Origin / AdGuard / Hosts filter syntax into MV3 DNR rules + cosmetic/style/scriptlet specs.
+  function compileFilterRules(text = '', options = {}) {
+    const startId = options.startId || options.idBase || 500000;
+    const maxRules = options.maxRules || 4000;
+    const priorityOffset = options.priorityOffset || 0;
+    const dnrRules = [];
+    const cosmetic = [];
+    const cosmeticExceptions = [];
+    const styleInjections = [];
+    const scriptlets = [];
+    let nextId = startId;
+
+    const lines = String(text || '').split(/\r?\n/);
+    for (let raw of lines) {
+      const line = raw.trim();
+      if (!line || line.startsWith('!') || line.startsWith('[')) continue;
+
+      // 1. Cosmetic / Scriptlet / Style Injection Rules
+      const scriptletMatch = line.match(/^(.*?)#@?\+js\((.+)\)$/) || line.match(/^(.*?)##\+js\((.+)\)$/);
+      if (scriptletMatch && !line.includes('#@+js(')) {
+        const domPart = scriptletMatch[1].trim();
+        const inner = scriptletMatch[2].split(',').map(s => s.trim());
+        const name = inner[0];
+        if (!name) continue;
+        const domains = [];
+        const excludedDomains = [];
+        if (domPart) {
+          for (const tok of domPart.split(',')) {
+            const clean = tok.trim().toLowerCase();
+            if (!clean) continue;
+            if (clean.startsWith('~')) { const h = cleanHostToken(clean.slice(1)); if (h) excludedDomains.push(h); }
+            else { const h = cleanHostToken(clean); if (h) domains.push(h); }
+          }
+        }
+        scriptlets.push({ domains, excludedDomains, name, args: inner.slice(1) });
+        continue;
+      }
+
+      const styleMatch = line.match(/^(.*?)#\$#(.+)$/);
+      if (styleMatch) {
+        const domPart = styleMatch[1].trim();
+        const css = styleMatch[2].trim();
+        if (!css || css.length > 500 || /[<>]|expression\s*\(|@import/i.test(css)) continue;
+        const domains = [], excludedDomains = [];
+        if (domPart) {
+          for (const tok of domPart.split(',')) {
+            const clean = tok.trim().toLowerCase();
+            if (clean.startsWith('~')) { const h = cleanHostToken(clean.slice(1)); if (h) excludedDomains.push(h); }
+            else { const h = cleanHostToken(clean); if (h) domains.push(h); }
+          }
+        }
+        styleInjections.push({ domains, excludedDomains, css });
+        continue;
+      }
+
+      const cosmeticMatch = line.match(/^(.*?)(#@#|##)(.+)$/);
+      if (cosmeticMatch) {
+        const domPart = cosmeticMatch[1].trim();
+        const isException = cosmeticMatch[2] === '#@#';
+        const selector = cosmeticMatch[3].trim();
+        if (!selector || selector.length > 300 || /[{}<>\\\n]|url\s*\(|expression\s*\(/i.test(selector)) continue;
+        const domains = [], excludedDomains = [];
+        if (domPart) {
+          for (const tok of domPart.split(',')) {
+            const clean = tok.trim().toLowerCase();
+            if (!clean) continue;
+            if (clean.startsWith('~')) { const h = cleanHostToken(clean.slice(1)); if (h) excludedDomains.push(h); }
+            else { const h = cleanHostToken(clean); if (h) domains.push(h); }
+          }
+        }
+        (isException ? cosmeticExceptions : cosmetic).push({ domains, excludedDomains, selector });
+        continue;
+      }
+
+      if (dnrRules.length >= maxRules) continue;
+
+      // 2. Hosts syntax: 0.0.0.0 bad.com / 127.0.0.1 bad.com
+      const hostsMatch = line.match(/^(?:0\.0\.0\.0|127\.0\.0\.1)\s+([^\s#]+)/);
+      if (hostsMatch) {
+        const host = cleanHostToken(hostsMatch[1]);
+        if (host && host.includes('.') && host !== 'localhost') {
+          dnrRules.push({
+            id: nextId++,
+            priority: 4 + priorityOffset,
+            action: { type: 'block' },
+            condition: { urlFilter: `||${host}^`, resourceTypes: SUBRESOURCE_TYPES }
+          });
+        }
+        continue;
+      }
+
+      // 3. Network rules: [@@]<pattern>[$options]
+      const isAllow = line.startsWith('@@');
+      const body = isAllow ? line.slice(2) : line;
+      let pattern = body;
+      let optStr = '';
+      const dollarIdx = body.lastIndexOf('$');
+      if (dollarIdx > 0 && !body.endsWith('/')) {
+        pattern = body.slice(0, dollarIdx);
+        optStr = body.slice(dollarIdx + 1);
+      }
+
+      if (!pattern || pattern.length > 512) continue;
+
+      const condition = {};
+      const includeTypes = new Set();
+      const excludeTypes = new Set();
+      let important = false;
+      let removeParams = null;
+      let unsupported = false;
+
+      if (optStr) {
+        for (const rawOpt of optStr.split(',')) {
+          const opt = rawOpt.trim();
+          if (!opt) continue;
+          const lower = opt.toLowerCase();
+          if (lower === 'important') { important = true; continue; }
+          if (lower === 'third-party' || lower === '3p') { condition.domainType = 'thirdParty'; continue; }
+          if (lower === 'first-party' || lower === '1p') { condition.domainType = 'firstParty'; continue; }
+          if (lower.startsWith('domain=')) {
+            const init = [], exclInit = [];
+            for (const dTok of opt.slice(7).split('|')) {
+              const dt = dTok.trim().toLowerCase();
+              if (!dt) continue;
+              if (dt.startsWith('~')) { const h = cleanHostToken(dt.slice(1)); if (h) exclInit.push(h); }
+              else { const h = cleanHostToken(dt); if (h) init.push(h); }
+            }
+            if (init.length) condition.initiatorDomains = init;
+            if (exclInit.length) condition.excludedInitiatorDomains = exclInit;
+            continue;
+          }
+          if (lower.startsWith('removeparam=')) {
+            const param = opt.slice(12).trim();
+            if (param && /^[A-Za-z0-9_.-]+$/.test(param)) {
+              removeParams = removeParams || [];
+              removeParams.push(param);
+            }
+            continue;
+          }
+          if (lower.startsWith('~') && OPTION_TYPE_MAP[lower.slice(1)]) {
+            excludeTypes.add(OPTION_TYPE_MAP[lower.slice(1)]);
+            continue;
+          }
+          if (OPTION_TYPE_MAP[lower]) {
+            includeTypes.add(OPTION_TYPE_MAP[lower]);
+            continue;
+          }
+          if (['match-case', 'all', 'popup', 'genericblock'].includes(lower)) {
+            if (lower === 'all') ALL_RESOURCE_TYPES.forEach(t => includeTypes.add(t));
+            continue;
+          }
+          // Skip rules relying on non-MV3 directives like $redirect= or $csp= with unsupported flags
+          if (/^(?:redirect|rewrite|replace|csp|badfilter|empty|mp4)=?/.test(lower)) {
+            unsupported = true;
+            break;
+          }
+        }
+      }
+      if (unsupported) continue;
+
+      if (includeTypes.size > 0) {
+        condition.resourceTypes = [...includeTypes].filter(t => !excludeTypes.has(t));
+      } else if (excludeTypes.size > 0) {
+        condition.resourceTypes = SUBRESOURCE_TYPES.filter(t => !excludeTypes.has(t));
+      } else {
+        condition.resourceTypes = SUBRESOURCE_TYPES;
+      }
+      if (!condition.resourceTypes.length) continue;
+
+      // Pattern normalization (must be ASCII urlFilter or valid regexFilter for Chrome MV3)
+      if (!/^[\x20-\x7E]+$/.test(pattern)) continue;
+      if (pattern.startsWith('/') && pattern.endsWith('/') && pattern.length > 2) {
+        const rx = pattern.slice(1, -1);
+        if (rx.length > 1000) continue;
+        try { new RegExp(rx); } catch { continue; }
+        condition.regexFilter = rx;
+      } else {
+        condition.urlFilter = pattern;
+      }
+
+      if (removeParams && removeParams.length && !isAllow) {
+        condition.resourceTypes = ['main_frame', 'sub_frame', 'xmlhttprequest'];
+        dnrRules.push({
+          id: nextId++,
+          priority: 15 + priorityOffset,
+          action: { type: 'redirect', redirect: { transform: { queryTransform: { removeParams } } } },
+          condition
+        });
+      } else {
+        dnrRules.push({
+          id: nextId++,
+          priority: (isAllow ? (important ? 32 : 22) : (important ? 24 : 5)) + priorityOffset,
+          action: { type: isAllow ? 'allow' : 'block' },
+          condition
+        });
+      }
+    }
+
+    return { dnrRules, cosmetic, cosmeticExceptions, styleInjections, scriptlets };
+  }
+
+  function buildItemFirewallRules(firewallRules = [], siteMatrix = {}, options = {}) {
+    if (options.adBlockEnabled === false || options.adBlockNetworkEnabled === false) return [];
+    const rules = [];
+    let matrixId = options.matrixStartId || 410000;
+    const MAX_MATRIX_ID = 419999;
+
+    // 1. Per-site & Global Resource-Type Blocker Matrix (3P Scripts, 3P Frames, All 3P, Fonts, Media)
+    if (siteMatrix && typeof siteMatrix === 'object') {
+      const entries = Object.entries(siteMatrix);
+      for (const [siteKey, cfg] of entries) {
+        if (!cfg || typeof cfg !== 'object' || matrixId >= MAX_MATRIX_ID) continue;
+        const cleanSite = siteKey === '*' ? '*' : cleanHostToken(siteKey);
+        if (!cleanSite) continue;
+        const isGlobal = cleanSite === '*';
+        const baseCond = isGlobal ? {} : { initiatorDomains: [cleanSite] };
+        const basePriority = isGlobal ? 7 : 11;
+
+        if (cfg.block3pAll || cfg.blockAll3p) {
+          rules.push({
+            id: matrixId++,
+            priority: basePriority,
+            action: { type: 'block' },
+            condition: { ...baseCond, domainType: 'thirdParty', resourceTypes: SUBRESOURCE_TYPES }
+          });
+        } else {
+          if (cfg.block3pScripts && matrixId < MAX_MATRIX_ID) {
+            rules.push({
+              id: matrixId++,
+              priority: basePriority,
+              action: { type: 'block' },
+              condition: { ...baseCond, domainType: 'thirdParty', resourceTypes: ['script'] }
+            });
+          }
+          if (cfg.block3pFrames && matrixId < MAX_MATRIX_ID) {
+            rules.push({
+              id: matrixId++,
+              priority: basePriority,
+              action: { type: 'block' },
+              condition: { ...baseCond, domainType: 'thirdParty', resourceTypes: ['sub_frame'] }
+            });
+          }
+        }
+        if (cfg.blockRemoteFonts && matrixId < MAX_MATRIX_ID) {
+          rules.push({
+            id: matrixId++,
+            priority: basePriority,
+            action: { type: 'block' },
+            condition: { ...baseCond, domainType: 'thirdParty', resourceTypes: ['font'] }
+          });
+        }
+        if (cfg.blockMedia && matrixId < MAX_MATRIX_ID) {
+          rules.push({
+            id: matrixId++,
+            priority: basePriority,
+            action: { type: 'block' },
+            condition: { ...baseCond, resourceTypes: ['media'] }
+          });
+        }
+      }
+    }
+
+    // 2. Pinpoint Per-Item Firewall Rules (domain OR exact URL, optional resourceTypes, site OR global)
+    let itemId = options.itemStartId || 420000;
+    const MAX_ITEM_ID = 449999;
+    const seenKeys = new Set();
+    for (const item of Array.isArray(firewallRules) ? firewallRules : []) {
+      if (itemId >= MAX_ITEM_ID) break;
+      if (!item || !['block', 'allow'].includes(item.action)) continue;
+      const pattern = String(item.pattern !== undefined ? item.pattern : (item.target || '')).trim();
+      if (!pattern || !/^[\x20-\x7E]+$/.test(pattern) || pattern.length > 512) continue;
+      const rawSite = item.site !== undefined ? item.site : item.scopeHost;
+      const site = !rawSite || rawSite === '*' ? '*' : cleanHostToken(rawSite);
+      if (!site) continue;
+      const matchType = item.matchType || item.targetType || 'domain';
+      const rawSingleType = item.resourceType && item.resourceType !== '*' ? [item.resourceType] : [];
+      const rawTypes = (Array.isArray(item.resourceTypes) && item.resourceTypes.length) ? item.resourceTypes : rawSingleType;
+      const types = rawTypes.length
+        ? rawTypes.filter(t => ALL_RESOURCE_TYPES.includes(t))
+        : SUBRESOURCE_TYPES;
+      if (!types.length) continue;
+
+      const dedupeKey = `${item.action}|${matchType}|${pattern}|${site}|${types.join(',')}`;
+      if (seenKeys.has(dedupeKey)) continue;
+      seenKeys.add(dedupeKey);
+
+      const condition = { resourceTypes: types };
+      if (matchType === 'url') {
+        condition.urlFilter = `|${pattern}`;
+      } else {
+        const cleanDomain = cleanHostToken(pattern);
+        if (!cleanDomain) continue;
+        condition.urlFilter = `||${cleanDomain}^`;
+      }
+      if (site !== '*') {
+        condition.initiatorDomains = [site];
+      }
+
+      // Priority hierarchy: site-allow (40) > global-allow (32) > site-block (18) > global-block (12) > bundled (2)
+      const priority = item.action === 'allow'
+        ? (site === '*' ? 32 : 40)
+        : (site === '*' ? 12 : 18);
+
+      rules.push({
+        id: itemId++,
+        priority,
+        action: { type: item.action },
+        condition
+      });
+    }
+
+    return rules;
+  }
   for (const cat of DEFAULT_FILTER_CATEGORIES) for (const sub of cat.subfilters) {
     const group = FILTER_GROUPS[sub.id];
     sub.rulesCount = group.domains.length + group.selectors.length + (group.conditions?.length || 0);
@@ -813,11 +1258,65 @@
   }
   function cosmeticSelectors(options = {}, hostname = '') {
     if (options.adBlockEnabled === false || options.adBlockCosmeticEnabled === false) return [];
-    const selectors = Object.entries(FILTER_GROUPS).flatMap(([id, group]) => filterEnabled(options.filtersState, id) ? group.selectors : []);
+    const matrix = options.siteBlockerMatrix && typeof options.siteBlockerMatrix === 'object' ? options.siteBlockerMatrix : {};
+    if (matrix['*']?.cosmeticDisabled || (hostname && matrix[hostname]?.cosmeticDisabled)) return [];
+
+    const selectorSet = new Set(
+      Object.entries(FILTER_GROUPS).flatMap(([id, group]) => filterEnabled(options.filtersState, id) ? group.selectors : [])
+    );
     if (filterEnabled(options.filtersState, 'ads') && /^(www\.)?google\.(com|[a-z]{2}|co\.[a-z]{2}|com\.[a-z]{2})$/.test(hostname)) {
-      selectors.push('#tads', '#tadsb', '#bottomads', '[data-text-ad]', '[data-sponsored]');
+      ['#tads', '#tadsb', '#bottomads', '[data-text-ad]', '[data-sponsored]'].forEach(s => selectorSet.add(s));
     }
-    return selectors;
+
+    const customTexts = [];
+    if (typeof options.customFilterRulesText === 'string' && options.customFilterRulesText.trim()) {
+      customTexts.push(options.customFilterRulesText);
+    }
+    if (Array.isArray(options.filterSubscriptions)) {
+      for (const sub of options.filterSubscriptions) {
+        if (sub && sub.enabled !== false && Array.isArray(sub.cosmetic)) {
+          for (const rule of sub.cosmetic) {
+            if (domainMatchesList(hostname, rule.domains, rule.excludedDomains)) selectorSet.add(rule.selector);
+          }
+          for (const exc of sub.cosmeticExceptions || []) {
+            if (domainMatchesList(hostname, exc.domains, exc.excludedDomains)) selectorSet.delete(exc.selector);
+          }
+        }
+      }
+    }
+    for (const txt of customTexts) {
+      const parsed = compileFilterRules(txt, { maxRules: 0 });
+      for (const rule of parsed.cosmetic) {
+        if (domainMatchesList(hostname, rule.domains, rule.excludedDomains)) selectorSet.add(rule.selector);
+      }
+      for (const exc of parsed.cosmeticExceptions) {
+        if (domainMatchesList(hostname, exc.domains, exc.excludedDomains)) selectorSet.delete(exc.selector);
+      }
+    }
+
+    return [...selectorSet];
+  }
+
+  function extractPageInjections(options = {}, hostname = '') {
+    const styles = [];
+    const scriptlets = [];
+    const addParsed = (parsed) => {
+      for (const st of parsed.styleInjections || []) {
+        if (domainMatchesList(hostname, st.domains, st.excludedDomains)) styles.push(st.css);
+      }
+      for (const sc of parsed.scriptlets || []) {
+        if (domainMatchesList(hostname, sc.domains, sc.excludedDomains)) scriptlets.push({ name: sc.name, args: sc.args });
+      }
+    };
+    if (typeof options.customFilterRulesText === 'string' && options.customFilterRulesText.trim()) {
+      addParsed(compileFilterRules(options.customFilterRulesText, { maxRules: 0 }));
+    }
+    if (Array.isArray(options.filterSubscriptions)) {
+      for (const sub of options.filterSubscriptions) {
+        if (sub && sub.enabled !== false) addParsed(sub);
+      }
+    }
+    return { styles, scriptlets };
   }
 
   // Generate DeclarativeNetRequest Dynamic Rules for Native MV3 Interception
@@ -933,7 +1432,7 @@
     let id = baseId;
     for (const [name, group] of Object.entries(FILTER_GROUPS)) {
       if (options.adBlockEnabled === false || options.adBlockNetworkEnabled === false || !filterEnabled(options.filtersState, name)) continue;
-      if (name === 'trackers' && options.trackersBlockEnabled === false) continue;
+      if ((name === 'trackers' || name === 'cname-trackers' || name === 'beacon-shield') && options.trackersBlockEnabled === false) continue;
       for (const domain of group.domains) rules.push({
         id: id++, priority: 2, action: { type: 'block' },
         condition: { urlFilter: `||${domain}^`, resourceTypes }
@@ -943,14 +1442,60 @@
       });
     }
 
+    if (options.adBlockEnabled !== false && options.adBlockNetworkEnabled !== false && Array.isArray(options.customBlockedDomains)) {
+      const seenCustom = new Set();
+      let customId = 400000;
+      for (const rawDomain of options.customBlockedDomains) {
+        const domain = cleanHostToken(rawDomain);
+        if (!domain || seenCustom.has(domain)) continue;
+        seenCustom.add(domain);
+        rules.push({
+          id: customId++,
+          priority: 5,
+          action: { type: 'block' },
+          condition: { urlFilter: `||${domain}^`, resourceTypes }
+        });
+        if (customId >= 400500) break;
+      }
+    }
+
+    // Per-site Blocker Matrix + Per-Item Firewall Rules (410000..449999)
+    rules.push(...buildItemFirewallRules(options.itemFirewallRules, options.siteBlockerMatrix, options));
+
+    // Custom User Filter Rules Text (500000+) & Remote Subscriptions (510000+)
+    if (options.adBlockEnabled !== false && options.adBlockNetworkEnabled !== false) {
+      if (typeof options.customFilterRulesText === 'string' && options.customFilterRulesText.trim()) {
+        const compiled = compileFilterRules(options.customFilterRulesText, { startId: 500000, maxRules: 4000 });
+        rules.push(...compiled.dnrRules);
+      }
+      if (Array.isArray(options.subscriptionDnrRules) && options.subscriptionDnrRules.length) {
+        // Assign unique sequential IDs from 510000..524999 to stay safely inside Chrome MV3 limits
+        let subId = 510000;
+        let regexUsed = rules.filter(r => r.condition && r.condition.regexFilter).length;
+        for (const r of options.subscriptionDnrRules) {
+          if (subId >= 525000) break;
+          if (r.condition && r.condition.regexFilter) {
+            if (regexUsed >= 900) continue;
+            regexUsed++;
+          }
+          rules.push({ ...r, id: subId++ });
+        }
+      }
+    }
+
     return rules;
   }
 
   return {
     filterEnabled,
     cosmeticSelectors,
+    extractPageInjections,
+    compileFilterRules,
+    buildItemFirewallRules,
+    domainMatchesList,
     FILTER_GROUPS,
     DNS_PROVIDERS,
+    PRESET_SUBSCRIPTIONS,
     AD_TRACKER_DOMAINS,
     SCRIPT_BLOCK_PATTERNS,
     COSMETIC_AD_SELECTORS,

@@ -17,9 +17,42 @@
             }
         });
 
-        // 1. Hardware
-        const hwStr = `Hardware Concurrency: ${navigator.hardwareConcurrency} cores\nDevice Memory: ${navigator.deviceMemory} GB`;
-        document.getElementById('hw').innerHTML = `<pre>${hwStr}</pre>`;
+        // 1. Hardware (Configured Spoof Profile + Context)
+        async function renderConfiguredHardware() {
+            const hwEl = document.getElementById('hw');
+            const localStr = `Extension Context CPU: ${navigator.hardwareConcurrency} cores\nExtension Context RAM: ${navigator.deviceMemory || 'N/A'} GB`;
+            if (!browser || !browser.storage || !browser.storage.local) {
+                hwEl.innerHTML = `<pre>${localStr}</pre>`;
+                return;
+            }
+            const res = await browser.storage.local.get([
+                'selectedUA', 'identityBundle', 'customHardwareCores', 'customDeviceMemory',
+                'customWebglPreset', 'customScreenPreset', 'customArch', 'hardwareHarmonizeEnabled'
+            ]);
+            const identity = globalThis.MorphIdentity;
+            const bundle = (identity && identity.buildBundle(res.selectedUA || navigator.userAgent, 'desktop', {
+                cores: res.customHardwareCores && res.customHardwareCores !== 'auto' ? Number(res.customHardwareCores) : (res.identityBundle && res.identityBundle.cores) || null,
+                memory: res.customDeviceMemory && res.customDeviceMemory !== 'auto' ? Number(res.customDeviceMemory) : (res.identityBundle && res.identityBundle.memory) || null,
+                webgl: res.customWebglPreset && identity.WEBGL_PRESETS ? identity.WEBGL_PRESETS[res.customWebglPreset] : (res.identityBundle && res.identityBundle.webgl) || null,
+                screen: res.customScreenPreset && identity.SCREEN_PRESETS ? identity.SCREEN_PRESETS[res.customScreenPreset] : (res.identityBundle && res.identityBundle.screen) || null,
+                arch: res.customArch && res.customArch !== 'auto' ? res.customArch : ''
+            })) || res.identityBundle || {};
+            const lines = [
+                `Harmonization: ${res.hardwareHarmonizeEnabled !== false ? 'ENABLED' : 'DISABLED'}`,
+                `Spoofed CPU Cores: ${bundle.cores || res.customHardwareCores || navigator.hardwareConcurrency} cores`,
+                `Spoofed RAM: ${bundle.memory || res.customDeviceMemory || navigator.deviceMemory || '-'} GB`,
+                `Spoofed Architecture: ${bundle.arch || bundle.architecture || 'auto'}`,
+                `Spoofed GPU: ${(bundle.webgl && bundle.webgl.renderer) || 'Profile Default'}`,
+                `Spoofed Screen: ${bundle.screen ? `${bundle.screen.width}x${bundle.screen.height}` : 'Profile Default'}`,
+                `---`,
+                localStr
+            ];
+            hwEl.textContent = '';
+            const pre = document.createElement('pre');
+            pre.textContent = lines.join('\n');
+            hwEl.appendChild(pre);
+        }
+        renderConfiguredHardware();
 
         // 2. Timezone
         const offset = new Date().getTimezoneOffset();
@@ -90,18 +123,18 @@
             
             try {
                 await navigator.requestMediaKeySystemAccess('com.widevine.alpha', config);
-                out += '✅ Widevine Supported\n';
-            } catch (e) { out += '❌ Widevine Blocked/Unsupported\n'; }
+                out += '[SUPPORTED] Widevine\n';
+            } catch (e) { out += '[BLOCKED] Widevine\n'; }
             
             try {
                 await navigator.requestMediaKeySystemAccess('com.microsoft.playready', config);
-                out += '✅ PlayReady Supported\n';
-            } catch (e) { out += '❌ PlayReady Blocked/Unsupported\n'; }
+                out += '[SUPPORTED] PlayReady\n';
+            } catch (e) { out += '[BLOCKED] PlayReady (Protected)\n'; }
             
             try {
                 await navigator.requestMediaKeySystemAccess('com.apple.fps.1_0', config);
-                out += '✅ FairPlay Supported\n';
-            } catch (e) { out += '❌ FairPlay Blocked/Unsupported\n'; }
+                out += '[SUPPORTED] FairPlay\n';
+            } catch (e) { out += '[BLOCKED] FairPlay (Protected)\n'; }
             
             document.getElementById('drm-out').innerText = out;
         }
@@ -153,72 +186,182 @@
         document.getElementById('font-out').innerText = `OffsetWidth: ${fontTest.offsetWidth}\nOffsetHeight: ${fontTest.offsetHeight}`;
         fontTest.remove();
 
+        async function populateTargetTabs() {
+            const select = document.getElementById('lab-target-tab');
+            if (!select || !browser || !browser.tabs) return [];
+            const allTabs = await browser.tabs.query({});
+            const webTabs = allTabs.filter(t => t && t.id && /^https?:/i.test(t.url || ''));
+            const prev = select.value;
+            select.textContent = '';
+            if (!webTabs.length) {
+                const opt = document.createElement('option');
+                opt.value = '';
+                opt.textContent = 'No HTTP/HTTPS website tab open';
+                select.appendChild(opt);
+                return [];
+            }
+            webTabs.forEach(t => {
+                const opt = document.createElement('option');
+                opt.value = String(t.id);
+                let host = t.url;
+                try { host = new URL(t.url).hostname; } catch {}
+                opt.textContent = `${host} — ${(t.title || t.url).slice(0, 48)}`;
+                select.appendChild(opt);
+            });
+            if (prev && webTabs.some(t => String(t.id) === prev)) {
+                select.value = prev;
+            }
+            return webTabs;
+        }
+
         async function readProfileDiff() {
             const output = document.getElementById('profile-diff');
+            const webauthnOut = document.getElementById('webauthn-out');
+            const safetynetOut = document.getElementById('safetynet-out');
             const api = window.browser || window.chrome;
             if (!api || !api.storage || !api.scripting || !api.tabs) {
-                output.textContent = 'Open this lab from the extension to compare a website with the matched profile.';
+                output.textContent = 'Open this lab from the extension to inspect open website tabs.';
                 return;
             }
-            const stored = await api.storage.local.get(['selectedUA', 'identityBundle']);
-            const bundle = stored.identityBundle;
+
+            await renderConfiguredHardware();
+            const stored = await api.storage.local.get([
+                'selectedUA', 'identityBundle', 'customHardwareCores', 'customDeviceMemory',
+                'customWebglPreset', 'customScreenPreset', 'customArch',
+                'webAuthnSpoofEnabled', 'webAuthnMode', 'safetyNetSpoofEnabled', 'peripheralsShieldEnabled'
+            ]);
+            const identity = globalThis.MorphIdentity;
+            const bundle = (identity && identity.buildBundle(stored.selectedUA || navigator.userAgent, 'desktop', {
+                cores: stored.customHardwareCores && stored.customHardwareCores !== 'auto' ? Number(stored.customHardwareCores) : (stored.identityBundle && stored.identityBundle.cores) || null,
+                memory: stored.customDeviceMemory && stored.customDeviceMemory !== 'auto' ? Number(stored.customDeviceMemory) : (stored.identityBundle && stored.identityBundle.memory) || null,
+                webgl: stored.customWebglPreset && identity.WEBGL_PRESETS ? identity.WEBGL_PRESETS[stored.customWebglPreset] : (stored.identityBundle && stored.identityBundle.webgl) || null,
+                screen: stored.customScreenPreset && identity.SCREEN_PRESETS ? identity.SCREEN_PRESETS[stored.customScreenPreset] : (stored.identityBundle && stored.identityBundle.screen) || null,
+                arch: stored.customArch && stored.customArch !== 'auto' ? stored.customArch : ''
+            })) || stored.identityBundle;
+
             const intended = bundle ? [
                 `User agent: ${bundle.ua || stored.selectedUA || ''}`,
-                `Screen: ${bundle.screen ? bundle.screen.width + '×' + bundle.screen.height : '(not matched)'}`,
-                `Cores / memory: ${bundle.cores || '-'} / ${bundle.memory || '-'}`,
+                `Screen: ${bundle.screen ? bundle.screen.width + 'x' + bundle.screen.height : '(profile default)'}`,
+                `Cores / memory: ${bundle.cores || '-'} / ${bundle.memory || '-'} GB`,
+                `Arch: ${bundle.arch || bundle.architecture || 'auto'}`,
                 `Language: ${(bundle.languages && bundle.languages[0]) || '(location spoof owns language)'}`,
                 `GPU: ${bundle.webgl ? bundle.webgl.renderer : '-'}`,
-                `WebGPU: ${bundle.webgpu ? bundle.webgpu.vendor : '-'}`,
-                `Workers: ${bundle.coverWorkers ? 'same-origin classic workers' : 'off'}`
-            ] : [`User agent: ${stored.selectedUA || '(none)'}`, 'Match a profile in the popup to store the expected screen, GPU, and language.'];
-            let visible = 'Open a website, then run this check. This lab page is part of the extension, so it shows the browser’s own values.';
-            try {
-                const [tab] = await api.tabs.query({ active: true, currentWindow: true });
-                if (tab && tab.id && /^https?:/i.test(tab.url || '')) {
+                `WebGPU: ${bundle.webgpu ? bundle.webgpu.description || bundle.webgpu.vendor : '-'}`,
+                `WebAuthn Shield: ${stored.webAuthnSpoofEnabled !== false ? stored.webAuthnMode || 'harmonized' : 'disabled'}`,
+                `SafetyNet Guard: ${stored.safetyNetSpoofEnabled !== false ? 'enabled' : 'disabled'}`
+            ] : [`User agent: ${stored.selectedUA || '(default)'}`];
+
+            const webTabs = await populateTargetTabs();
+            const tabSelect = document.getElementById('lab-target-tab');
+            const selectedTabId = tabSelect && tabSelect.value ? parseInt(tabSelect.value, 10) : (webTabs[0] && webTabs[0].id);
+
+            let visible = 'Open any website tab (e.g., https://example.com) and click Inspect Website Tab above to verify live injection.';
+            let authSummary = `Configured Mode: ${stored.webAuthnSpoofEnabled !== false ? (stored.webAuthnMode || 'harmonized') : 'disabled'}\n`;
+            let safetySummary = `Configured Guard: ${stored.safetyNetSpoofEnabled !== false ? 'enabled' : 'disabled'}\n`;
+
+            if (typeof PublicKeyCredential !== 'undefined') {
+                try {
+                    const localUvpa = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+                    authSummary += `Extension Context UVPA: ${localUvpa}\n`;
+                } catch {}
+            }
+            safetySummary += `Extension Context webdriver: ${!!navigator.webdriver}\n`;
+
+            if (selectedTabId) {
+                try {
                     const [probe] = await api.scripting.executeScript({
-                        target: { tabId: tab.id },
+                        target: { tabId: selectedTabId },
                         world: 'MAIN',
-                        func: () => new Promise(resolve => {
-                            const page = {
+                        func: async () => {
+                            let glVendor = 'n/a', glRenderer = 'n/a';
+                            try {
+                                const c = document.createElement('canvas');
+                                const gl = c.getContext('webgl') || c.getContext('experimental-webgl');
+                                const ext = gl && gl.getExtension('WEBGL_debug_renderer_info');
+                                if (ext) {
+                                    glVendor = gl.getParameter(ext.UNMASKED_VENDOR_WEBGL);
+                                    glRenderer = gl.getParameter(ext.UNMASKED_RENDERER_WEBGL);
+                                }
+                            } catch {}
+
+                            let uvpa = 'unsupported', cma = 'unsupported';
+                            if (typeof PublicKeyCredential !== 'undefined') {
+                                try { uvpa = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable(); } catch (e) { uvpa = e.message; }
+                                if (PublicKeyCredential.isConditionalMediationAvailable) {
+                                    try { cma = await PublicKeyCredential.isConditionalMediationAvailable(); } catch {}
+                                }
+                            }
+
+                            const cdcKeys = Object.getOwnPropertyNames(window).concat(Object.getOwnPropertyNames(document))
+                                .filter(k => /^(?:\$?cdc_|__webdriver|__selenium|__fxdriver|_Selenium_IDE|__nightmare)/i.test(k));
+
+                            let toStringCloaked = false;
+                            try {
+                                if (navigator.permissions && navigator.permissions.query) {
+                                    toStringCloaked = Function.prototype.toString.call(navigator.permissions.query).includes('[native code]');
+                                }
+                            } catch {}
+
+                            return {
                                 ua: navigator.userAgent,
+                                platform: navigator.platform,
                                 language: navigator.language,
                                 cores: navigator.hardwareConcurrency,
                                 memory: navigator.deviceMemory,
-                                screen: screen.width + '×' + screen.height,
+                                screen: `${screen.width}x${screen.height} (outer ${window.outerWidth}x${window.outerHeight})`,
+                                glVendor,
+                                glRenderer,
                                 usb: typeof navigator.usb,
-                                gpu: !!(navigator.gpu)
+                                hid: typeof navigator.hid,
+                                bluetooth: typeof navigator.bluetooth,
+                                gpu: !!(navigator.gpu),
+                                webdriver: !!navigator.webdriver,
+                                hasChromeObj: typeof window.chrome !== 'undefined',
+                                cdcCount: cdcKeys.length,
+                                toStringCloaked,
+                                uvpa,
+                                cma
                             };
-                            let worker = null;
-                            try {
-                                const blob = new Blob(['postMessage({ua:navigator.userAgent,cores:navigator.hardwareConcurrency,language:navigator.language})'], { type: 'text/javascript' });
-                                const job = new Worker(URL.createObjectURL(blob));
-                                const timer = setTimeout(() => { job.terminate(); resolve({ page, worker }); }, 700);
-                                job.onmessage = event => { clearTimeout(timer); worker = event.data; job.terminate(); resolve({ page, worker }); };
-                                job.onerror = () => { clearTimeout(timer); resolve({ page, worker: null }); };
-                            } catch (error) {
-                                resolve({ page, worker: null });
-                            }
-                        })
+                        }
                     });
-                    const value = probe && probe.result;
-                    if (value) {
+                    const val = probe && probe.result;
+                    if (val) {
                         visible = [
-                            `Page user agent: ${value.page.ua}`,
-                            `Page language: ${value.page.language}`,
-                            `Page screen: ${value.page.screen}`,
-                            `Page cores / memory: ${value.page.cores} / ${value.page.memory}`,
-                            `Page WebGPU present: ${value.page.gpu}`,
-                            `Page USB: ${value.page.usb}`,
-                            `Blob worker user agent: ${value.worker ? value.worker.ua : 'unavailable'}`,
-                            'Blob and cross-origin workers keep the browser worker. Same-origin classic workers use the matched profile.'
+                            `User-Agent: ${val.ua}`,
+                            `Platform / Language: ${val.platform} / ${val.language}`,
+                            `CPU Cores / RAM: ${val.cores} / ${val.memory} GB`,
+                            `Screen / Outer: ${val.screen}`,
+                            `WebGL Vendor: ${val.glVendor}`,
+                            `WebGL Renderer: ${val.glRenderer}`,
+                            `Peripherals (USB/HID/BT): ${val.usb} / ${val.hid} / ${val.bluetooth}`,
+                            `WebGPU Present: ${val.gpu}`
+                        ].join('\n');
+
+                        authSummary += [
+                            `---`,
+                            `Page UV Platform Auth: ${val.uvpa}`,
+                            `Page Conditional Mediation: ${val.cma}`,
+                            `USB/HID Security Key Surface: ${val.usb} / ${val.hid}`
+                        ].join('\n');
+
+                        safetySummary += [
+                            `---`,
+                            `Page navigator.webdriver: ${val.webdriver}`,
+                            `Automation CDC Markers Found: ${val.cdcCount}`,
+                            `Function.toString Cloaked: ${val.toStringCloaked}`,
+                            `window.chrome Present: ${val.hasChromeObj}`
                         ].join('\n');
                     }
+                } catch (error) {
+                    visible = `Could not inspect tab (${error.message}).`;
                 }
-            } catch (error) {
-                visible = `Could not read the active tab (${error.message}).`;
             }
-            output.textContent = `Intended\n${intended.join('\n')}\n\nVisible on the active website\n${visible}`;
+
+            output.textContent = `Configured (Intended)\n${intended.join('\n')}\n\nObserved on Selected Website Tab\n${visible}`;
+            if (webauthnOut) webauthnOut.textContent = authSummary;
+            if (safetynetOut) safetynetOut.textContent = safetySummary;
         }
         document.getElementById('profile-diff-run').addEventListener('click', readProfileDiff);
+        document.getElementById('lab-target-tab')?.addEventListener('change', readProfileDiff);
         readProfileDiff();
     

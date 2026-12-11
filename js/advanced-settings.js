@@ -74,9 +74,22 @@ document.addEventListener('DOMContentLoaded', () => {
   const hwHarmonizeToggle = document.getElementById('hwHarmonizeToggle');
   const hwCoresSelect = document.getElementById('hwCoresSelect');
   const hwMemorySelect = document.getElementById('hwMemorySelect');
+  const hwWebglPresetSelect = document.getElementById('hwWebglPresetSelect');
+  const hwScreenPresetSelect = document.getElementById('hwScreenPresetSelect');
+  const hwArchSelect = document.getElementById('hwArchSelect');
   const hwArchPreview = document.getElementById('hwArchPreview');
   const hwCoresPreview = document.getElementById('hwCoresPreview');
   const hwMemoryPreview = document.getElementById('hwMemoryPreview');
+  const hwGpuPreview = document.getElementById('hwGpuPreview');
+  const hwScreenPreview = document.getElementById('hwScreenPreview');
+
+  const EXT_VERSION = (() => {
+    try {
+      return (browser.runtime && typeof browser.runtime.getManifest === 'function' && browser.runtime.getManifest()?.version) || '5.0.2';
+    } catch {
+      return '5.0.2';
+    }
+  })();
 
   // Timezone & Locale Harmonization Elements
   const autoHarmonizeTzToggle = document.getElementById('autoHarmonizeTzToggle');
@@ -123,6 +136,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const advAdBlockDnrToggle = document.getElementById('advAdBlockDnrToggle');
   const advAdBlockCosmeticToggle = document.getElementById('advAdBlockCosmeticToggle');
   const advAdBlockAntiAdblockToggle = document.getElementById('advAdBlockAntiAdblockToggle');
+  const advScriptletProtectToggle = document.getElementById('advScriptletProtectToggle');
+  const advJsonPruneToggle = document.getElementById('advJsonPruneToggle');
   const advClearAdBlockStatsBtn = document.getElementById('advClearAdBlockStatsBtn');
 
   // Tracking Protection Elements
@@ -150,6 +165,8 @@ document.addEventListener('DOMContentLoaded', () => {
   let listMode = 'blacklist';
   let activeCategory = 'desktop';
   let customLocations = [];
+  let customFilterRulesCache = '';
+  let filterSubscriptionsCache = [];
   let editingRule = null;
   let editingBlock = null;
   let editingLocation = null;
@@ -170,6 +187,22 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     });
   }
+
+  const STEALTH_MATRIX_MAP = [
+    ['advSafetyNetToggle', 'safetyNetSpoofEnabled'],
+    ['advWebAuthnToggle', 'webAuthnSpoofEnabled'],
+    ['advPeripheralsToggle', 'peripheralsShieldEnabled'],
+    ['advCanvasProtectToggle', 'canvasProtectEnabled'],
+    ['advWebglProtectToggle', 'webglProtectEnabled'],
+    ['advAudioProtectToggle', 'audioProtectEnabled'],
+    ['advClientRectsToggle', 'clientRectsProtectEnabled'],
+    ['advFontProtectToggle', 'fontProtectEnabled'],
+    ['advTimingShieldToggle', 'timingShieldEnabled'],
+    ['advMediaQueryToggle', 'mediaQuerySpoofEnabled'],
+    ['advBatteryProtectToggle', 'batteryProtectEnabled'],
+    ['advMediaDrmToggle', 'mediaDrmProtectEnabled'],
+    ['advClipboardToggle', 'clipboardProtectEnabled']
+  ];
 
   // Initialize
   init();
@@ -195,6 +228,13 @@ document.addEventListener('DOMContentLoaded', () => {
   // ==========================================
   // 1. Hardware & Memory Harmonization
   // ==========================================
+  function rebuildIdentityAndNotify() {
+    const api = window.morphApi || window.browser || window.chrome;
+    if (api && api.runtime && api.runtime.sendMessage) {
+      api.runtime.sendMessage({ type: 'rebuild-identity-bundle' }).catch(() => { });
+    }
+  }
+
   function loadHarmonizationSettings() {
     const browser = window.morphApi || window.browser || window.chrome;
     if (!browser || !browser.storage || !browser.storage.local) return;
@@ -202,6 +242,9 @@ document.addEventListener('DOMContentLoaded', () => {
       'hardwareHarmonizeEnabled',
       'customHardwareCores',
       'customDeviceMemory',
+      'customWebglPreset',
+      'customScreenPreset',
+      'customArch',
       'selectedUA',
       'customUA',
       'setups',
@@ -212,6 +255,9 @@ document.addEventListener('DOMContentLoaded', () => {
       if (hwHarmonizeToggle) hwHarmonizeToggle.checked = enabled;
       if (hwCoresSelect) hwCoresSelect.value = res.customHardwareCores || 'auto';
       if (hwMemorySelect) hwMemorySelect.value = res.customDeviceMemory || 'auto';
+      if (hwWebglPresetSelect) hwWebglPresetSelect.value = res.customWebglPreset || '';
+      if (hwScreenPresetSelect) hwScreenPresetSelect.value = res.customScreenPreset || '';
+      if (hwArchSelect) hwArchSelect.value = res.customArch || 'auto';
       updateHarmonizationPreviews(res);
       renderSetups(res.setups, res.activeSetupId);
     });
@@ -252,10 +298,16 @@ document.addEventListener('DOMContentLoaded', () => {
     const api = window.morphApi || window.browser || window.chrome;
     const cores = setup.customHardwareCores || 'auto';
     const memory = setup.customDeviceMemory || 'auto';
+    const webglPreset = setup.customWebglPreset || '';
+    const screenPreset = setup.customScreenPreset || '';
+    const arch = setup.customArch || 'auto';
     const payload = {
       activeSetupId: setup.id,
       customHardwareCores: cores,
       customDeviceMemory: memory,
+      customWebglPreset: webglPreset,
+      customScreenPreset: screenPreset,
+      customArch: arch,
       touchSpoofEnabled: !!setup.touchSpoofEnabled,
       maxTouchPoints: setup.maxTouchPoints || 0,
       geoSpoofEnabled: !!setup.geoSpoofEnabled,
@@ -269,6 +321,10 @@ document.addEventListener('DOMContentLoaded', () => {
     api.storage.local.set(payload, () => {
       if (hwCoresSelect) hwCoresSelect.value = cores;
       if (hwMemorySelect) hwMemorySelect.value = memory;
+      if (hwWebglPresetSelect) hwWebglPresetSelect.value = webglPreset;
+      if (hwScreenPresetSelect) hwScreenPresetSelect.value = screenPreset;
+      if (hwArchSelect) hwArchSelect.value = arch;
+      rebuildIdentityAndNotify();
       updateHarmonizationPreviews();
       api.storage.local.get('setups', res => renderSetups(res.setups, setup.id));
       showStatus(`Using ${setup.name}`);
@@ -312,7 +368,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const name = setupNameInput ? setupNameInput.value.trim() : '';
       if (!name) { showStatus('Enter a setup name', 'error'); return; }
       const api = window.morphApi || window.browser || window.chrome;
-      api.storage.local.get(['setups', 'selectedUA', 'uiState', 'touchSpoofEnabled', 'maxTouchPoints', 'geoSpoofEnabled', 'geoPresetValue', 'geoCoords', 'adBlockEnabled', 'shieldMode', 'customHardwareCores', 'customDeviceMemory'], res => {
+      api.storage.local.get(['setups', 'selectedUA', 'uiState', 'touchSpoofEnabled', 'maxTouchPoints', 'geoSpoofEnabled', 'geoPresetValue', 'geoCoords', 'adBlockEnabled', 'shieldMode', 'customHardwareCores', 'customDeviceMemory', 'customWebglPreset', 'customScreenPreset', 'customArch'], res => {
         const setups = (Array.isArray(res.setups) ? res.setups : []).filter(item => item.name !== name);
         setups.push({
           id: Date.now(), name,
@@ -326,7 +382,10 @@ document.addEventListener('DOMContentLoaded', () => {
           adBlockEnabled: res.adBlockEnabled !== false,
           shieldMode: res.shieldMode || 'balanced',
           customHardwareCores: hwCoresSelect ? hwCoresSelect.value : (res.customHardwareCores || 'auto'),
-          customDeviceMemory: hwMemorySelect ? hwMemorySelect.value : (res.customDeviceMemory || 'auto')
+          customDeviceMemory: hwMemorySelect ? hwMemorySelect.value : (res.customDeviceMemory || 'auto'),
+          customWebglPreset: hwWebglPresetSelect ? hwWebglPresetSelect.value : (res.customWebglPreset || ''),
+          customScreenPreset: hwScreenPresetSelect ? hwScreenPresetSelect.value : (res.customScreenPreset || ''),
+          customArch: hwArchSelect ? hwArchSelect.value : (res.customArch || 'auto')
         });
         api.storage.local.set({ setups: setups.slice(-20) }, () => {
           if (setupNameInput) setupNameInput.value = '';
@@ -343,44 +402,60 @@ document.addEventListener('DOMContentLoaded', () => {
     const enabled = hwHarmonizeToggle ? hwHarmonizeToggle.checked : (settings.hardwareHarmonizeEnabled !== false);
     const coresVal = hwCoresSelect ? hwCoresSelect.value : (settings.customHardwareCores || 'auto');
     const memVal = hwMemorySelect ? hwMemorySelect.value : (settings.customDeviceMemory || 'auto');
+    const webglVal = hwWebglPresetSelect ? hwWebglPresetSelect.value : (settings.customWebglPreset || '');
+    const screenVal = hwScreenPresetSelect ? hwScreenPresetSelect.value : (settings.customScreenPreset || '');
+    const archVal = hwArchSelect ? hwArchSelect.value : (settings.customArch || 'auto');
     const ua = settings.selectedUA || settings.customUA || (customUaText ? customUaText.value : '') || navigator.userAgent;
 
-    let detectedArch = 'x86_64 (Windows NT)';
-    let defaultCores = 8;
-    let defaultMem = 16;
+    const identity = globalThis.MorphIdentity;
+    const bundle = identity ? identity.buildBundle(ua, 'desktop', {
+      cores: coresVal !== 'auto' ? Number(coresVal) : null,
+      memory: memVal !== 'auto' ? Number(memVal) : null,
+      webgl: webglVal && identity.WEBGL_PRESETS ? identity.WEBGL_PRESETS[webglVal] : null,
+      screen: screenVal && identity.SCREEN_PRESETS ? identity.SCREEN_PRESETS[screenVal] : null,
+      arch: archVal !== 'auto' ? archVal : ''
+    }) : null;
 
-    if (/iPhone|iPad|iPod/i.test(ua)) {
+    let detectedArch = 'x86_64 (Windows NT)';
+    let defaultCores = bundle ? bundle.cores : 8;
+    let defaultMem = bundle ? bundle.memory : 16;
+
+    if (archVal === 'arm') {
+      detectedArch = 'ARM64 (Override)';
+    } else if (archVal === 'x86') {
+      detectedArch = 'x86_64 (Override)';
+    } else if (/iPhone|iPad|iPod/i.test(ua)) {
       detectedArch = 'ARM64 (Apple Silicon / Mobile)';
-      defaultCores = 6;
-      defaultMem = 8;
     } else if (/Android/i.test(ua)) {
       detectedArch = 'ARM64 (Android AArch64)';
-      defaultCores = 8;
-      defaultMem = 8;
     } else if (/Macintosh|Mac OS X/i.test(ua)) {
       detectedArch = 'ARM64 (Apple Silicon)';
-      defaultCores = 8;
-      defaultMem = 16;
     } else if (/Windows/i.test(ua)) {
       detectedArch = 'x86_64 (Windows NT)';
-      defaultCores = 8;
-      defaultMem = 16;
     } else if (/Linux/i.test(ua)) {
       detectedArch = 'x86_64 (GNU/Linux)';
-      defaultCores = 8;
-      defaultMem = 16;
     }
 
     if (!enabled) {
       hwArchPreview.textContent = 'Native / Unprotected';
       hwCoresPreview.textContent = `${navigator.hardwareConcurrency || 4} Cores (Native)`;
       hwMemoryPreview.textContent = `${navigator.deviceMemory || 8} GB (Native)`;
+      if (hwGpuPreview) hwGpuPreview.textContent = 'Native GPU';
+      if (hwScreenPreview) hwScreenPreview.textContent = `${screen.width}x${screen.height} (Native)`;
       return;
     }
 
     hwArchPreview.textContent = detectedArch;
     hwCoresPreview.textContent = coresVal === 'auto' ? `${defaultCores} Cores (Auto-Harmonized)` : `${coresVal} Cores (Spoofed)`;
     hwMemoryPreview.textContent = memVal === 'auto' ? `${defaultMem} GB (Auto-Harmonized)` : `${memVal} GB (Spoofed)`;
+    if (hwGpuPreview) {
+      const gpuName = bundle && bundle.webgpu && bundle.webgpu.description ? bundle.webgpu.description : (webglVal || 'Auto GPU');
+      hwGpuPreview.textContent = webglVal ? `${gpuName} (Spoofed)` : `${gpuName} (Auto)`;
+    }
+    if (hwScreenPreview) {
+      const sc = bundle && bundle.screen ? bundle.screen : { width: 1920, height: 1080 };
+      hwScreenPreview.textContent = screenVal ? `${sc.width}x${sc.height} (Spoofed)` : `${sc.width}x${sc.height} (Auto)`;
+    }
   }
 
   // ==========================================
@@ -497,7 +572,11 @@ document.addEventListener('DOMContentLoaded', () => {
       'webrtcPreventLeakEnabled',
       'removeXClientDataEnabled',
       'filtersState',
-      'filtersLastChecked'
+      'filtersLastChecked',
+      'scriptletProtectEnabled',
+      'jsonPruneAdEnabled',
+      'customFilterRulesText',
+      'filterSubscriptions'
     ], (result) => {
       const res = result || {};
       const adBlockEnabled = res.adBlockEnabled !== false;
@@ -521,6 +600,10 @@ document.addEventListener('DOMContentLoaded', () => {
       if (advAdBlockDnrToggle) advAdBlockDnrToggle.checked = res.adBlockNetworkEnabled !== false;
       if (advAdBlockCosmeticToggle) advAdBlockCosmeticToggle.checked = adBlockCosmeticEnabled;
       if (advAdBlockAntiAdblockToggle) advAdBlockAntiAdblockToggle.checked = adBlockAntiAdblockEnabled;
+      if (advScriptletProtectToggle) advScriptletProtectToggle.checked = res.scriptletProtectEnabled !== false;
+      if (advJsonPruneToggle) advJsonPruneToggle.checked = res.jsonPruneAdEnabled !== false;
+      customFilterRulesCache = typeof res.customFilterRulesText === 'string' ? res.customFilterRulesText : '';
+      filterSubscriptionsCache = Array.isArray(res.filterSubscriptions) ? res.filterSubscriptions : [];
 
       // Update Tracking Protection Toggles
       if (advBlockTrackersToggle) advBlockTrackersToggle.checked = trackersBlockEnabled;
@@ -545,6 +628,7 @@ document.addEventListener('DOMContentLoaded', () => {
       // Initialize and render Filters Hub
       initFiltersState(res.filtersState);
       renderFilterCategories(filterSearchQuery);
+      if (typeof loadLoggerAndFirewallPanel === 'function') loadLoggerAndFirewallPanel();
     });
 
     // Also request latest real-time stats from background if active
@@ -684,19 +768,47 @@ document.addEventListener('DOMContentLoaded', () => {
           </div>
 
           <div class="filter-sublist">
-            ${isCustom && cat.notice ? `
+            ${isCustom ? `
               <div class="filter-notice-banner">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                <span>${cat.notice}</span>
+                <span>Full uBlock Origin &amp; AdGuard syntax compiler (network ||domain^$3p,$script,$removeparam, @@||allow, ##cosmetic, #@#, #$# style, ##+js scriptlets) plus live remote filter subscriptions.</span>
               </div>
-              <div style="margin-top: 10px; display: flex; flex-direction: column; gap: 8px;">
+              <div style="margin-top: 10px; display: flex; flex-direction: column; gap: 10px;">
+                <div style="font-size: 11px; font-weight: 600; color: var(--text-tertiary); text-transform: uppercase;">Quick-Add Curated Remote Lists</div>
+                <div style="display: flex; flex-wrap: wrap; gap: 6px;" id="presetSubscriptionsRow">
+                  ${((window.MorphAgentAdBlock && window.MorphAgentAdBlock.PRESET_SUBSCRIPTIONS) || []).map(p => `
+                    <button type="button" class="btn btn-outline preset-sub-add-btn" data-sub-id="${escapeHtml(p.id)}" data-sub-name="${escapeHtml(p.name)}" data-sub-url="${escapeHtml(p.url)}" title="${escapeHtml(p.desc || p.url)}" style="height: 28px; font-size: 11px; padding: 2px 10px;">+ ${escapeHtml(p.name)}</button>
+                  `).join('')}
+                </div>
                 <div style="display: flex; gap: 8px;">
-                  <input type="text" id="customFilterUrlInput" class="custom-input" placeholder="https://example.com/custom-rules.txt" style="font-size: 11px;">
-                  <button class="btn btn-outline" disabled title="Remote subscriptions are not supported" id="addCustomFilterUrlBtn" style="height: 32px; font-size: 11px; white-space: nowrap; padding: 4px 12px;">Add URL</button>
+                  <input type="text" id="customFilterUrlInput" class="custom-input" placeholder="https://easylist.to/easylist/easylist.txt" style="font-size: 11px;">
+                  <button type="button" class="btn btn-outline" id="addCustomFilterUrlBtn" style="height: 32px; font-size: 11px; white-space: nowrap; padding: 4px 12px;">Add Subscription URL</button>
+                </div>
+                <div id="advFilterSubscriptionsList" class="saved-list" style="margin-top: 2px;">
+                  ${filterSubscriptionsCache.length ? filterSubscriptionsCache.map(sub => `
+                    <div class="saved-row">
+                      <div class="saved-copy">
+                        <strong>${escapeHtml(sub.name || sub.id)}</strong>
+                        <span>${(sub.rulesCount || 0).toLocaleString()} compiled rules · ${escapeHtml(sub.url)}</span>
+                      </div>
+                      <div class="saved-actions">
+                        <label class="toggle-switch green" style="margin-right: 4px;">
+                          <input type="checkbox" class="sub-toggle-input" data-sub-id="${escapeHtml(sub.id)}" ${sub.enabled !== false ? 'checked' : ''}>
+                          <span class="toggle-slider"></span>
+                        </label>
+                        <button type="button" class="btn btn-outline sub-refresh-btn" data-sub-id="${escapeHtml(sub.id)}" style="height: 26px; font-size: 11px; padding: 2px 8px;">Refresh</button>
+                        <button type="button" class="btn btn-danger-outline sub-remove-btn" data-sub-id="${escapeHtml(sub.id)}" style="height: 26px; font-size: 11px; padding: 2px 8px;">Remove</button>
+                      </div>
+                    </div>
+                  `).join('') : '<div class="feature-desc">No remote filter subscriptions installed yet. Click a preset above or add any uBO/AdGuard filter list URL.</div>'}
                 </div>
                 <div style="display: flex; gap: 8px; flex-direction: column;">
-                  <textarea id="customFilterRulesTextarea" class="custom-input" rows="2" placeholder="Add custom AdGuard / uBO rules (e.g. ||example.com^, ##.bad-ad)..." style="font-size: 11px; font-family: var(--font-mono, monospace);"></textarea>
-                  <button class="btn btn-solid" disabled title="Custom filter compilation is not supported" id="saveCustomRulesBtn" style="height: 28px; font-size: 11px; align-self: flex-start; padding: 4px 12px;">Save Custom Rules</button>
+                  <label for="customFilterRulesTextarea" style="font-size: 11px; font-weight: 600; color: var(--text-tertiary); text-transform: uppercase;">My Custom Filter Rules (uBO / AdGuard / Hosts Syntax)</label>
+                  <textarea id="customFilterRulesTextarea" class="custom-input" rows="5" placeholder="||ads.example.com^$3p&#10;@@||trusted.example.com^$domain=news.example.com&#10;example.com##.sponsored-box&#10;example.com##+js(set-constant, canRunAds, true)" style="font-size: 11.5px; font-family: var(--font-mono, monospace);">${escapeHtml(customFilterRulesCache)}</textarea>
+                  <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                    <button type="button" class="btn btn-solid" id="saveCustomRulesBtn" style="height: 30px; font-size: 11px; padding: 4px 14px;">Compile &amp; Apply Custom Rules</button>
+                    <span id="customRulesCompiledTag" style="font-size: 11px; color: var(--text-tertiary);">Saved rules stay live across reloads</span>
+                  </div>
                 </div>
               </div>
             ` : ''}
@@ -797,32 +909,107 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     });
 
-    // Custom Filter Handlers
+    // Custom Filter & Remote Subscription Handlers
+    const browser = window.morphApi || window.browser || window.chrome;
     const addCustomFilterUrlBtn = document.getElementById('addCustomFilterUrlBtn');
     const customFilterUrlInput = document.getElementById('customFilterUrlInput');
+    const installSubscription = (payload, triggerBtn) => {
+      if (!payload || !payload.url) return;
+      if (triggerBtn) triggerBtn.disabled = true;
+      showStatus(`Fetching & compiling ${payload.name || payload.url}...`);
+      browser.runtime.sendMessage({ type: 'add-filter-subscription', data: payload }, (res) => {
+        if (triggerBtn) triggerBtn.disabled = false;
+        if (browser.runtime.lastError || !res?.success) {
+          showStatus(res?.error || 'Could not load subscription URL', 'error');
+          return;
+        }
+        filterSubscriptionsCache = Array.isArray(res.filterSubscriptions) ? res.filterSubscriptions : filterSubscriptionsCache;
+        renderFilterCategories(filterSearchQuery);
+        if (typeof updateActiveDnrCount === 'function') updateActiveDnrCount();
+        showStatus(`Subscribed: ${res.subscription?.name || 'List'} (${(res.subscription?.rulesCount || 0).toLocaleString()} rules)`, 'success');
+      });
+    };
+
     if (addCustomFilterUrlBtn && customFilterUrlInput) {
       addCustomFilterUrlBtn.addEventListener('click', () => {
         const url = customFilterUrlInput.value.trim();
-        if (!url) {
-          showStatus('Please enter a valid filter list subscription URL', 'error');
+        if (!/^https?:\/\//i.test(url)) {
+          showStatus('Enter a valid http:// or https:// filter list URL', 'error');
           return;
         }
-        showStatus('Remote subscriptions are not supported in this build', 'info');
-        customFilterUrlInput.value = '';
+        installSubscription({ url }, addCustomFilterUrlBtn);
       });
     }
 
+    filterCategoriesContainer.querySelectorAll('.preset-sub-add-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        installSubscription({
+          id: btn.dataset.subId,
+          name: btn.dataset.subName,
+          url: btn.dataset.subUrl
+        }, btn);
+      });
+    });
+
+    filterCategoriesContainer.querySelectorAll('.sub-toggle-input').forEach(chk => {
+      chk.addEventListener('change', () => {
+        browser.runtime.sendMessage({ type: 'toggle-filter-subscription', data: { id: chk.dataset.subId, enabled: chk.checked } }, (res) => {
+          if (res?.success) {
+            filterSubscriptionsCache = res.filterSubscriptions || filterSubscriptionsCache;
+            if (typeof updateActiveDnrCount === 'function') updateActiveDnrCount();
+            showStatus(`Subscription ${chk.checked ? 'enabled' : 'paused'}`);
+          }
+        });
+      });
+    });
+
+    filterCategoriesContainer.querySelectorAll('.sub-refresh-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        btn.disabled = true;
+        showStatus('Refreshing remote filter list...');
+        browser.runtime.sendMessage({ type: 'refresh-filter-subscription', data: { id: btn.dataset.subId } }, (res) => {
+          btn.disabled = false;
+          if (!res?.success) { showStatus(res?.error || 'Refresh failed', 'error'); return; }
+          filterSubscriptionsCache = res.filterSubscriptions || filterSubscriptionsCache;
+          renderFilterCategories(filterSearchQuery);
+          if (typeof updateActiveDnrCount === 'function') updateActiveDnrCount();
+          showStatus(`Refreshed (${(res.subscription?.rulesCount || 0).toLocaleString()} rules)`, 'success');
+        });
+      });
+    });
+
+    filterCategoriesContainer.querySelectorAll('.sub-remove-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        browser.runtime.sendMessage({ type: 'remove-filter-subscription', data: { id: btn.dataset.subId } }, (res) => {
+          if (!res?.success) { showStatus(res?.error || 'Remove failed', 'error'); return; }
+          filterSubscriptionsCache = res.filterSubscriptions || [];
+          renderFilterCategories(filterSearchQuery);
+          if (typeof updateActiveDnrCount === 'function') updateActiveDnrCount();
+          showStatus('Subscription removed');
+        });
+      });
+    });
+
     const saveCustomRulesBtn = document.getElementById('saveCustomRulesBtn');
     const customFilterRulesTextarea = document.getElementById('customFilterRulesTextarea');
+    const customRulesCompiledTag = document.getElementById('customRulesCompiledTag');
     if (saveCustomRulesBtn && customFilterRulesTextarea) {
       saveCustomRulesBtn.addEventListener('click', () => {
-        const rules = customFilterRulesTextarea.value.trim();
-        if (!rules) {
-          showStatus('Please input custom rules before saving', 'info');
-          return;
-        }
-        showStatus('Custom filter compilation is not supported in this build', 'info');
-        customFilterRulesTextarea.value = '';
+        const text = customFilterRulesTextarea.value;
+        customFilterRulesCache = text;
+        saveCustomRulesBtn.disabled = true;
+        browser.runtime.sendMessage({ type: 'save-custom-filter-rules', data: { text } }, (res) => {
+          saveCustomRulesBtn.disabled = false;
+          if (browser.runtime.lastError || !res?.success) {
+            showStatus(res?.error || 'Failed to compile custom rules', 'error');
+            return;
+          }
+          const sum = res.compiledSummary || { dnrCount: 0, cosmeticCount: 0, styleCount: 0, scriptletCount: 0 };
+          const msg = `Compiled ${sum.dnrCount} DNR + ${sum.cosmeticCount} cosmetic + ${sum.styleCount} CSS + ${sum.scriptletCount} scriptlets`;
+          if (customRulesCompiledTag) customRulesCompiledTag.textContent = msg;
+          if (typeof updateActiveDnrCount === 'function') updateActiveDnrCount();
+          showStatus(msg, 'success');
+        });
       });
     }
   }
@@ -1015,102 +1202,164 @@ document.addEventListener('DOMContentLoaded', () => {
         'hardwareHarmonizeEnabled',
         'customHardwareCores',
         'customDeviceMemory',
+        'customWebglPreset',
+        'customScreenPreset',
+        'customArch',
         'autoHarmonizeTzEnabled',
         'selectedUA',
-        'customUA',
-        'jsProtect',
-        'timingShield',
-        'mediaQueryProtect',
+        'identityBundle',
+        'jsProtectEnabled',
+        'timingShieldEnabled',
+        'mediaQuerySpoofEnabled',
+        'webAuthnSpoofEnabled',
+        'webAuthnMode',
+        'safetyNetSpoofEnabled',
+        'peripheralsShieldEnabled',
+        'canvasProtectEnabled',
+        'webglProtectEnabled',
+        'audioProtectEnabled',
         'adBlockEnabled',
-        'dnsProvider'
-      ], (localRes) => {
+        'dnsProvider',
+        'geoSpoofEnabled',
+        'geoCoords',
+        'geoTimezone',
+        'geoLocale'
+      ], async (localRes) => {
         const hwHarmonize = localRes.hardwareHarmonizeEnabled !== false;
         const autoTz = localRes.autoHarmonizeTzEnabled !== false;
-        const cores = navigator.hardwareConcurrency || 8;
-        const mem = navigator.deviceMemory || 8;
-        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-        const tzOffset = new Date().getTimezoneOffset();
-        const langs = (navigator.languages && navigator.languages.length) ? navigator.languages.join(', ') : 'en-US';
+        const jsProtect = localRes.jsProtectEnabled !== false;
+        const webAuthnOn = jsProtect && localRes.webAuthnSpoofEnabled !== false;
+        const webAuthnMode = localRes.webAuthnMode || 'harmonized';
+        const safetyNetOn = jsProtect && localRes.safetyNetSpoofEnabled !== false;
+        const canvasOn = jsProtect && localRes.canvasProtectEnabled !== false;
+        const webglOn = jsProtect && localRes.webglProtectEnabled !== false;
+        const audioOn = jsProtect && localRes.audioProtectEnabled !== false;
 
-        let detectedGpu = 'Unavailable';
-        try {
-          const canvasTest = document.createElement('canvas');
-          const gl = canvasTest.getContext('webgl') || canvasTest.getContext('experimental-webgl');
-          if (gl) {
-            const ext = gl.getExtension('WEBGL_debug_renderer_info');
-            if (ext) {
-              detectedGpu = gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || detectedGpu;
+        const identity = globalThis.MorphIdentity;
+        const targetUA = localRes.selectedUA || navigator.userAgent;
+        const liveBundle = identity ? identity.buildBundle(targetUA, 'desktop', {
+          cores: localRes.customHardwareCores && localRes.customHardwareCores !== 'auto' ? Number(localRes.customHardwareCores) : (localRes.identityBundle && localRes.identityBundle.cores) || null,
+          memory: localRes.customDeviceMemory && localRes.customDeviceMemory !== 'auto' ? Number(localRes.customDeviceMemory) : (localRes.identityBundle && localRes.identityBundle.memory) || null,
+          webgl: localRes.customWebglPreset && identity.WEBGL_PRESETS ? identity.WEBGL_PRESETS[localRes.customWebglPreset] : (localRes.identityBundle && localRes.identityBundle.webgl) || null,
+          screen: localRes.customScreenPreset && identity.SCREEN_PRESETS ? identity.SCREEN_PRESETS[localRes.customScreenPreset] : (localRes.identityBundle && localRes.identityBundle.screen) || null,
+          arch: localRes.customArch && localRes.customArch !== 'auto' ? localRes.customArch : ''
+        }) : (localRes.identityBundle || null);
+
+        const cores = hwHarmonize && liveBundle && liveBundle.cores ? liveBundle.cores : (navigator.hardwareConcurrency || 8);
+        const mem = hwHarmonize && liveBundle && liveBundle.memory ? liveBundle.memory : (navigator.deviceMemory || 8);
+        const tz = localRes.geoSpoofEnabled && localRes.geoTimezone ? localRes.geoTimezone : (Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC');
+        const tzOffset = new Date().getTimezoneOffset();
+        const langs = (liveBundle && Array.isArray(liveBundle.languages) && liveBundle.languages.length) ? liveBundle.languages.join(', ') : ((navigator.languages && navigator.languages.length) ? navigator.languages.join(', ') : 'en-US');
+
+        let detectedGpu = (webglOn && liveBundle && liveBundle.webgl && liveBundle.webgl.renderer) ? liveBundle.webgl.renderer : 'Unavailable';
+        if (detectedGpu === 'Unavailable') {
+          try {
+            const canvasTest = document.createElement('canvas');
+            const gl = canvasTest.getContext('webgl') || canvasTest.getContext('experimental-webgl');
+            if (gl) {
+              const ext = gl.getExtension('WEBGL_debug_renderer_info');
+              if (ext) detectedGpu = gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || detectedGpu;
             }
-          }
-        } catch (e) { }
+          } catch (e) { }
+        }
 
         const tests = [
           {
             vector: 'Hardware Concurrency',
-            targetSub: 'CPU Core Enumeration & Virtualization',
+            targetSub: 'CPU Core Enumeration & Worker Parity',
             icon: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg>`,
-            api: 'navigator.hardwareConcurrency',
-            value: `${cores} Cores Reported`,
+            api: 'navigator.hardwareConcurrency / Worker',
+            value: `${cores} Cores ${hwHarmonize ? 'Spoofed' : 'Native'}`,
             risk: 'High',
-            passed: hwHarmonize && cores >= 4,
+            passed: hwHarmonize && cores >= 2,
             statusText: hwHarmonize ? 'Harmonized' : 'Native',
             mitigation: hwHarmonize
-              ? 'Core count aligned with genuine hardware profile. Cloud container virtualization flags absent.'
+              ? 'Core count synchronized across main thread & Web Workers.'
               : 'Reporting host native CPU cores without profile cloaking.',
             logCode: 'CPU_CONCURRENCY',
-            logDetail: `${cores} Cores reported. Virtualization indicators: 0`
+            logDetail: `${cores} Cores configured & synced (${hwHarmonize ? 'Harmonized' : 'Native'})`
           },
           {
             vector: 'Device Memory Heap',
             targetSub: 'Client RAM Estimation Profile',
             icon: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 19v-3M10 19v-3M14 19v-3M18 19v-3M6 5v3M10 5v3M14 5v3M18 5v3"/><rect width="20" height="8" x="2" y="8" rx="1"/></svg>`,
             api: 'navigator.deviceMemory',
-            value: `${mem} GB RAM Reported`,
+            value: `${mem} GB RAM ${hwHarmonize ? 'Spoofed' : 'Native'}`,
             risk: 'High',
-            passed: hwHarmonize && mem >= 4,
+            passed: hwHarmonize && mem >= 2,
             statusText: hwHarmonize ? 'Harmonized' : 'Native',
-            mitigation: 'RAM allocation reported at realistic hardware boundary, preventing container identification.',
+            mitigation: 'RAM allocation aligned across main thread & WorkerNavigator.',
             logCode: 'DEVICE_MEMORY',
             logDetail: `${mem} GB heap boundary verified.`
           },
           {
+            vector: 'Hardware Auth (WebAuthn)',
+            targetSub: 'Passkey / TPM / Platform Authenticator Probe',
+            icon: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`,
+            api: 'PublicKeyCredential / getClientCapabilities()',
+            value: webAuthnOn ? `Spoofed (${webAuthnMode})` : 'Exposed (Native)',
+            risk: 'Critical',
+            passed: webAuthnOn,
+            statusText: webAuthnOn ? 'Cloaked' : 'Exposed',
+            mitigation: webAuthnOn
+              ? 'Platform authenticator availability & WebAuthn client capabilities normalized.'
+              : 'Hardware token & biometric availability exposed natively.',
+            logCode: 'WEBAUTHN_SHIELD',
+            logDetail: `WebAuthn: ${webAuthnOn ? webAuthnMode.toUpperCase() : 'UNPROTECTED'}`
+          },
+          {
+            vector: 'SafetyNet & Integrity Guard',
+            targetSub: 'Attestation, WebDriver & Prototype Cloaking',
+            icon: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l7 4v6c0 5-3.5 9.74-7 10-3.5-.26-7-5-7-10V6l7-4z"/><path d="m9 12 2 2 4-4"/></svg>`,
+            api: 'webdriver / getEnvironmentIntegrity / toString()',
+            value: safetyNetOn && !navigator.webdriver ? 'Clean & Cloaked' : 'Disabled / Exposed',
+            risk: 'Critical',
+            passed: safetyNetOn && !navigator.webdriver,
+            statusText: safetyNetOn ? 'Cloaked' : 'Exposed',
+            mitigation: safetyNetOn
+              ? 'webdriver=false, cdc_* scrubbed, Environment Integrity masked, Function.prototype.toString cloaked.'
+              : 'SafetyNet / integrity probes unguarded.',
+            logCode: 'SAFETYNET_GUARD',
+            logDetail: `SafetyNet: ${safetyNetOn ? 'ACTIVE' : 'OFF'} | webdriver=${!!navigator.webdriver}`
+          },
+          {
             vector: 'Client Hints & Navigator',
-            targetSub: 'Sec-CH-UA & Platform Hierarchy',
+            targetSub: 'Sec-CH-UA, Platform & Architecture Hierarchy',
             icon: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="15" x="2" y="3" rx="2"/><line x1="2" y1="9" x2="22" y2="9"/><line x1="6" y1="6" x2="6.01" y2="6"/></svg>`,
-            api: 'Sec-CH-UA / navigator.platform',
-            value: `${navigator.platform || 'MacIntel'} · Aligned`,
+            api: 'Sec-CH-UA / navigator.userAgentData',
+            value: `${(liveBundle && (liveBundle.arch || liveBundle.architecture)) || 'x86'} · ${navigator.platform || 'Win32'}`,
             risk: 'Critical',
             passed: true,
             statusText: 'Pass',
-            mitigation: 'Platform identifiers match user-agent headers. Zero Linux/X11 leaks under emulation.',
+            mitigation: 'Platform and Client Hints match User-Agent headers cleanly.',
             logCode: 'CLIENT_HINTS',
-            logDetail: `Platform: ${navigator.platform} matches active profile.`
+            logDetail: `Arch: ${(liveBundle && (liveBundle.arch || liveBundle.architecture)) || 'auto'} matches active UA profile.`
           },
           {
             vector: 'Canvas 2D Hash Noise',
-            targetSub: 'Subpixel Geometry & Font Rendering',
+            targetSub: 'Subpixel Geometry & Font Metrics',
             icon: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 2a10 10 0 0 1 10 10c0 3-2 5-5 5h-1a2 2 0 0 0-2 2c0 1-1 2-2 2a10 10 0 0 1-10-10"/></svg>`,
-            api: 'toDataURL() / getImageData()',
-            value: 'Cryptographic Jitter Active',
+            api: 'toDataURL() / measureText()',
+            value: canvasOn ? 'Cryptographic Jitter Active' : 'Native Hash Exposed',
             risk: 'High',
-            passed: true,
-            statusText: 'Cloaked',
-            mitigation: 'Sub-pixel mathematical noise injected into 2D raster exports, randomizing canvas hash per origin.',
+            passed: canvasOn,
+            statusText: canvasOn ? 'Cloaked' : 'Exposed',
+            mitigation: 'Sub-pixel noise injected into 2D raster exports per origin.',
             logCode: 'CANVAS_2D',
-            logDetail: 'Sub-pixel RGBA noise active. Hash entropy neutralized.'
+            logDetail: `Canvas shield: ${canvasOn ? 'ACTIVE' : 'OFF'}`
           },
           {
             vector: 'WebGL GPU Sanitizer',
-            targetSub: 'Graphics Driver & Vendor Masking',
+            targetSub: 'Graphics Driver & WebGPU Adapter Masking',
             icon: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>`,
-            api: 'WEBGL_debug_renderer_info',
+            api: 'WEBGL_debug_renderer_info / navigator.gpu',
             value: truncateUA(detectedGpu),
             risk: 'High',
-            passed: true,
-            statusText: 'Pass',
-            mitigation: 'Masks SwiftShader, Mesa, and LLVMpipe software rasterizers with discrete GPU capabilities.',
+            passed: webglOn,
+            statusText: webglOn ? 'Pass' : 'Native',
+            mitigation: 'Masks SwiftShader/LLVMpipe with harmonized discrete/mobile GPU.',
             logCode: 'WEBGL_GPU',
-            logDetail: `Vendor: Discrete GPU reported (${truncateUA(detectedGpu)})`
+            logDetail: `Renderer: ${truncateUA(detectedGpu)}`
           },
           {
             vector: 'Timezone & Locale Offset',
@@ -1122,36 +1371,23 @@ document.addEventListener('DOMContentLoaded', () => {
             passed: autoTz,
             statusText: autoTz ? 'Harmonized' : 'Anomaly',
             mitigation: autoTz
-              ? 'Timezone offset & locale match GPS coordinates. Proxy geographical leaks prevented.'
-              : 'Timezone offset not harmonized with GPS coordinates. Potential cross-border discrepancy.',
+              ? 'Timezone offset & locale match GPS coordinates.'
+              : 'Timezone offset not harmonized with GPS coordinates.',
             logCode: 'TIMEZONE_LOCALE',
-            logDetail: `Timezone: ${tz} (offset: ${tzOffset}m). Locale: ${langs}`
+            logDetail: `Timezone: ${tz} | Locale: ${langs}`
           },
           {
             vector: 'AudioContext Spectral Cloak',
             targetSub: 'Acoustic Fingerprint Randomization',
             icon: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 10v4M6 7v10M10 4v16M14 8v8M18 5v14M22 10v4"/></svg>`,
-            api: 'OfflineAudioContext / DynamicsCompressor',
-            value: 'Micro-Delta Jitter (±0.0001%)',
+            api: 'OfflineAudioContext / AnalyserNode',
+            value: audioOn ? 'Micro-Delta Jitter Active' : 'Native Waveform',
             risk: 'Moderate',
-            passed: true,
-            statusText: 'Cloaked',
-            mitigation: 'OscillatorNode and DynamicsCompressor frequency responses jittered with unique session keys.',
+            passed: audioOn,
+            statusText: audioOn ? 'Cloaked' : 'Exposed',
+            mitigation: 'Oscillator & channel buffer responses jittered per domain.',
             logCode: 'AUDIOCONTEXT',
-            logDetail: 'Compressor response jittered. Sound card signature cloaked.'
-          },
-          {
-            vector: 'Automation & CDP Defense',
-            targetSub: 'Headless / Bot Driver Neutralization',
-            icon: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>`,
-            api: 'navigator.webdriver / window.cdc_',
-            value: 'navigator.webdriver = false',
-            risk: 'Critical',
-            passed: !navigator.webdriver,
-            statusText: 'Clean',
-            mitigation: 'Automation markers neutralized. Puppeteer, Playwright, and CDP runtime wrappers undetectable.',
-            logCode: 'AUTOMATION_CDP',
-            logDetail: `navigator.webdriver = ${navigator.webdriver ? 'true (EXPOSED)' : 'false (PASS)'}`
+            logDetail: `Audio cloak: ${audioOn ? 'ACTIVE' : 'OFF'}`
           },
           {
             vector: 'AdGuard Ad & Tracker Shield',
@@ -1163,8 +1399,8 @@ document.addEventListener('DOMContentLoaded', () => {
             passed: localRes.adBlockEnabled !== false,
             statusText: localRes.adBlockEnabled !== false ? 'Protected' : 'Exposed',
             mitigation: localRes.adBlockEnabled !== false
-              ? 'Ad networks, fingerprinting beacons, and tracking pixels blocked before transmission.'
-              : 'Tracking endpoints and advertising beacons active. Enable AdGuard Shield.',
+              ? 'Ad networks and tracking beacons blocked before transmission.'
+              : 'Tracking endpoints unblocked. Enable Ad & Tracker Shield.',
             logCode: 'ADGUARD_SHIELD',
             logDetail: `AdBlock: ${localRes.adBlockEnabled !== false ? 'ENABLED' : 'DISABLED'}. DNS: ${localRes.dnsProvider || 'adguard'}`
           }
@@ -1259,7 +1495,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // Render Terminal Diagnostic Trace Log
         if (auditConsoleLog) {
           const nowStr = new Date().toISOString().replace('T', ' ').slice(0, 19);
-          let logHtml = `<span class="log-cmd">[${nowStr}] MorphAgent Diagnostic Engine v4.8.2</span>\n`;
+          let logHtml = `<span class="log-cmd">[${nowStr}] MorphAgent Diagnostic Engine v${escapeHtml(EXT_VERSION)}</span>\n`;
           tests.forEach(t => {
             logHtml += `<span class="${t.passed ? 'log-pass' : 'log-warn'}">[${t.passed ? 'PASS' : 'WARN'}] ${t.logCode.padEnd(16)}</span> :: ${escapeHtml(t.logDetail)}\n`;
           });
@@ -1290,21 +1526,41 @@ document.addEventListener('DOMContentLoaded', () => {
       hardwareHarmonizeEnabled: true,
       customHardwareCores: 'auto',
       customDeviceMemory: 'auto',
+      customWebglPreset: '',
+      customScreenPreset: '',
+      customArch: 'auto',
       autoHarmonizeTzEnabled: true,
-      jsProtect: true,
-      timingShield: true,
-      mediaQueryProtect: true,
+      jsProtectEnabled: true,
+      uaSpoofEnabled: true,
+      timingShieldEnabled: true,
+      mediaQuerySpoofEnabled: true,
+      webAuthnSpoofEnabled: true,
+      safetyNetSpoofEnabled: true,
+      peripheralsShieldEnabled: true,
+      canvasProtectEnabled: true,
+      webglProtectEnabled: true,
+      audioProtectEnabled: true,
+      clientRectsProtectEnabled: true,
+      fontProtectEnabled: true,
+      batteryProtectEnabled: true,
+      mediaDrmProtectEnabled: true,
+      clipboardProtectEnabled: true,
       adBlockEnabled: true,
       adBlockNetworkEnabled: true,
       adBlockCosmeticEnabled: true,
       adBlockAntiAdblockEnabled: true,
-      dnsProvider: 'adguard'
+      trackersBlockEnabled: true,
+      webrtcPreventLeakEnabled: true,
+      dnsProvider: 'adguard',
+      siteIdentities: {}
     }, () => {
+      rebuildIdentityAndNotify();
       loadHarmonizationSettings();
       loadTimezoneHarmonizationSettings();
       loadDnsAndAdBlockSettings();
+      if (typeof loadStealthMatrixSettings === 'function') loadStealthMatrixSettings();
       runStealthAudit();
-      showStatus('All fingerprinting vectors & AdGuard shield harmonized to optimal stealth state', 'success');
+      showStatus('All fingerprinting, SafetyNet, WebAuthn & AdGuard shields harmonized', 'success');
     });
   }
 
@@ -1483,11 +1739,17 @@ document.addEventListener('DOMContentLoaded', () => {
           if (changes.threatLogs) {
             renderAnalytics();
           }
-          if (changes.hardwareHarmonizeEnabled || changes.customHardwareCores || changes.customDeviceMemory) {
+          if (changes.hardwareHarmonizeEnabled || changes.customHardwareCores || changes.customDeviceMemory || changes.customWebglPreset || changes.customScreenPreset || changes.customArch || changes.selectedUA) {
             loadHarmonizationSettings();
           }
           if (changes.autoHarmonizeTzEnabled || changes.geoTimezone || changes.geoLocale) {
             loadTimezoneHarmonizationSettings();
+          }
+          if (changes.webAuthnSpoofEnabled || changes.webAuthnMode || changes.safetyNetSpoofEnabled || changes.peripheralsShieldEnabled || changes.canvasProtectEnabled || changes.webglProtectEnabled || changes.audioProtectEnabled || changes.clientRectsProtectEnabled || changes.fontProtectEnabled || changes.timingShieldEnabled || changes.mediaQuerySpoofEnabled || changes.batteryProtectEnabled || changes.mediaDrmProtectEnabled || changes.clipboardProtectEnabled) {
+            if (typeof loadStealthMatrixSettings === 'function') loadStealthMatrixSettings();
+          }
+          if (changes.customBlockedDomains || changes.customCosmeticRules) {
+            if (typeof renderCustomBlocklistPanel === 'function') renderCustomBlocklistPanel();
           }
           if (changes.adBlockEnabled || changes.adBlockNetworkEnabled || changes.dnsProvider || changes.dnsCustomEndpoint || changes.adBlockCosmeticEnabled || changes.adBlockAntiAdblockEnabled || changes.trackersBlockEnabled || changes.removeTrackingParamsEnabled || changes.hideSearchQueriesEnabled || changes.sendDntGpcEnabled || changes.webrtcPreventLeakEnabled || changes.removeXClientDataEnabled || changes.filtersState || changes.filtersLastChecked) {
             loadDnsAndAdBlockSettings();
@@ -1511,11 +1773,12 @@ document.addEventListener('DOMContentLoaded', () => {
     if (refreshTabsBtn) refreshTabsBtn.addEventListener('click', loadTabSettings);
     if (clearAllTabsBtn) clearAllTabsBtn.addEventListener('click', clearAllTabSettings);
 
-    // Feature 1: Hardware & Memory Harmonization listeners
+    // Feature 1: Hardware & Memory Harmonization listeners (rebuild bundle + notify active tabs)
     if (hwHarmonizeToggle) {
       hwHarmonizeToggle.addEventListener('change', (e) => {
         const browser = window.morphApi || window.browser || window.chrome;
-        browser.storage.local.set({ hardwareHarmonizeEnabled: e.target.checked }, () => {
+        browser.storage.local.set({ hardwareHarmonizeEnabled: e.target.checked, siteIdentities: {} }, () => {
+          rebuildIdentityAndNotify();
           updateHarmonizationPreviews();
           showStatus(e.target.checked ? 'Hardware Harmonization enabled' : 'Hardware Harmonization disabled');
         });
@@ -1524,8 +1787,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (hwCoresSelect) {
       hwCoresSelect.addEventListener('change', (e) => {
         const browser = window.morphApi || window.browser || window.chrome;
-        browser.storage.local.set({ customHardwareCores: e.target.value, activeSetupId: '' }, () => {
+        browser.storage.local.set({ customHardwareCores: e.target.value, activeSetupId: '', siteIdentities: {} }, () => {
           if (setupList) setupList.dataset.activeId = '';
+          rebuildIdentityAndNotify();
           updateHarmonizationPreviews();
           browser.storage.local.get('setups', res => renderSetups(res.setups, ''));
           showStatus(`Hardware concurrency set to ${e.target.value === 'auto' ? 'Auto-Harmonized' : e.target.value + ' Cores'}`);
@@ -1535,11 +1799,45 @@ document.addEventListener('DOMContentLoaded', () => {
     if (hwMemorySelect) {
       hwMemorySelect.addEventListener('change', (e) => {
         const browser = window.morphApi || window.browser || window.chrome;
-        browser.storage.local.set({ customDeviceMemory: e.target.value, activeSetupId: '' }, () => {
+        browser.storage.local.set({ customDeviceMemory: e.target.value, activeSetupId: '', siteIdentities: {} }, () => {
           if (setupList) setupList.dataset.activeId = '';
+          rebuildIdentityAndNotify();
           updateHarmonizationPreviews();
           browser.storage.local.get('setups', res => renderSetups(res.setups, ''));
           showStatus(`Device memory set to ${e.target.value === 'auto' ? 'Auto-Harmonized' : e.target.value + ' GB'}`);
+        });
+      });
+    }
+    if (hwWebglPresetSelect) {
+      hwWebglPresetSelect.addEventListener('change', (e) => {
+        const browser = window.morphApi || window.browser || window.chrome;
+        browser.storage.local.set({ customWebglPreset: e.target.value, activeSetupId: '', siteIdentities: {} }, () => {
+          if (setupList) setupList.dataset.activeId = '';
+          rebuildIdentityAndNotify();
+          updateHarmonizationPreviews();
+          showStatus(e.target.value ? `GPU spoofed to ${hwWebglPresetSelect.options[hwWebglPresetSelect.selectedIndex].text}` : 'GPU harmonized automatically');
+        });
+      });
+    }
+    if (hwScreenPresetSelect) {
+      hwScreenPresetSelect.addEventListener('change', (e) => {
+        const browser = window.morphApi || window.browser || window.chrome;
+        browser.storage.local.set({ customScreenPreset: e.target.value, activeSetupId: '', siteIdentities: {} }, () => {
+          if (setupList) setupList.dataset.activeId = '';
+          rebuildIdentityAndNotify();
+          updateHarmonizationPreviews();
+          showStatus(e.target.value ? `Display metrics set to ${e.target.value}` : 'Display metrics harmonized automatically');
+        });
+      });
+    }
+    if (hwArchSelect) {
+      hwArchSelect.addEventListener('change', (e) => {
+        const browser = window.morphApi || window.browser || window.chrome;
+        browser.storage.local.set({ customArch: e.target.value, activeSetupId: '', siteIdentities: {} }, () => {
+          if (setupList) setupList.dataset.activeId = '';
+          rebuildIdentityAndNotify();
+          updateHarmonizationPreviews();
+          showStatus(`CPU architecture set to ${e.target.value === 'auto' ? 'Auto-Harmonized' : e.target.value.toUpperCase()}`);
         });
       });
     }
@@ -1691,6 +1989,32 @@ document.addEventListener('DOMContentLoaded', () => {
             data: { adBlockAntiAdblockEnabled: active }
           }).catch(() => { });
           showStatus(`YouTube ad skipping ${active ? 'enabled' : 'disabled'}`);
+        });
+      });
+    }
+
+    if (advScriptletProtectToggle) {
+      advScriptletProtectToggle.addEventListener('change', () => {
+        const active = advScriptletProtectToggle.checked;
+        browser.storage.local.set({ scriptletProtectEnabled: active }, () => {
+          browser.runtime.sendMessage({
+            type: 'update-global-settings',
+            data: { scriptletProtectEnabled: active }
+          }).catch(() => { });
+          showStatus(`MV3 Anti-Adblock scriptlets ${active ? 'enabled' : 'disabled'}`);
+        });
+      });
+    }
+
+    if (advJsonPruneToggle) {
+      advJsonPruneToggle.addEventListener('change', () => {
+        const active = advJsonPruneToggle.checked;
+        browser.storage.local.set({ jsonPruneAdEnabled: active }, () => {
+          browser.runtime.sendMessage({
+            type: 'update-global-settings',
+            data: { jsonPruneAdEnabled: active }
+          }).catch(() => { });
+          showStatus(`Streaming JSON ad-payload pruning ${active ? 'enabled' : 'disabled'}`);
         });
       });
     }
@@ -1907,22 +2231,38 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         let blocked = false;
+        let timedOut = false;
         const startTime = performance.now();
         try {
-          const controller = new AbortController();
-          const timeoutId = setTimeout(() => controller.abort(), 1200);
-          await fetch(item.url, { mode: 'no-cors', signal: controller.signal });
-          clearTimeout(timeoutId);
-          blocked = false;
+          if (browser.declarativeNetRequest && typeof browser.declarativeNetRequest.testMatchOutcome === 'function') {
+            const matched = await browser.declarativeNetRequest.testMatchOutcome({ url: item.url, type: 'script', initiator: 'https://example.com' });
+            if (matched && Array.isArray(matched.matchedRules) && matched.matchedRules.length > 0) {
+              blocked = true;
+            }
+          }
+          if (!blocked) {
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 1200);
+            await fetch(item.url, { mode: 'no-cors', signal: controller.signal });
+            clearTimeout(timeoutId);
+            blocked = false;
+          }
         } catch (err) {
-          // DeclarativeNetRequest drops request instantly with net::ERR_BLOCKED_BY_CLIENT
-          blocked = true;
+          if (err && err.name === 'AbortError') {
+            timedOut = true;
+            blocked = false;
+          } else {
+            // DeclarativeNetRequest drops request synchronously with net::ERR_BLOCKED_BY_CLIENT (<30ms)
+            blocked = true;
+          }
         }
         const durationMs = Math.round(performance.now() - startTime);
 
         if (statusCell) {
           if (blocked) {
             statusCell.innerHTML = `<span class="badge" style="background: rgba(34, 197, 94, 0.15); color: var(--accent-green); border: 1px solid rgba(34, 197, 94, 0.3); font-size: 10px;">BLOCKED (${durationMs}ms)</span>`;
+          } else if (timedOut) {
+            statusCell.innerHTML = `<span class="badge" style="background: rgba(245, 158, 11, 0.15); color: var(--status-warning, #f59e0b); border: 1px solid rgba(245, 158, 11, 0.3); font-size: 10px;">OFFLINE / TIMEOUT</span>`;
           } else {
             statusCell.innerHTML = `<span class="badge" style="background: rgba(239, 68, 68, 0.15); color: var(--status-danger); border: 1px solid rgba(239, 68, 68, 0.3); font-size: 10px;">UNBLOCKED</span>`;
           }
@@ -1954,6 +2294,381 @@ document.addEventListener('DOMContentLoaded', () => {
 
     renderProbeInitialState();
     updateActiveDnrCount();
+    renderCustomBlocklistPanel();
+    loadLoggerAndFirewallPanel();
+    loadStealthMatrixSettings();
+    bindStealthMatrixListeners();
+    bindCustomBlocklistListeners();
+    bindLoggerAndFirewallListeners();
+  }
+
+  function renderCustomBlocklistPanel() {
+    const api = window.morphApi || window.browser || window.chrome;
+    const domainsEl = document.getElementById('advCustomBlockedDomainsList');
+    const cosmeticEl = document.getElementById('advCustomCosmeticRulesList');
+    const countTag = document.getElementById('customBlockedCountTag');
+    if (!api || !api.storage || !api.storage.local) return;
+    api.storage.local.get(['customBlockedDomains', 'customCosmeticRules'], res => {
+      const blockedDomains = Array.isArray(res && res.customBlockedDomains) ? res.customBlockedDomains : [];
+      const cosmeticRules = Array.isArray(res && res.customCosmeticRules) ? res.customCosmeticRules : [];
+      if (countTag) countTag.textContent = `${blockedDomains.length} Custom Domain${blockedDomains.length === 1 ? '' : 's'}`;
+      if (domainsEl) {
+        domainsEl.innerHTML = blockedDomains.length
+          ? blockedDomains.map(d => `<div class="saved-row"><div class="saved-copy"><strong>${escapeHtml(d)}</strong><span>Blocked across all sites via DNR</span></div><div class="saved-actions"><button type="button" class="btn btn-danger-outline adv-remove-blocked-domain" data-domain="${escapeHtml(d)}">Remove</button></div></div>`).join('')
+          : '<div class="feature-desc">No custom blocked domains added yet.</div>';
+        domainsEl.querySelectorAll('.adv-remove-blocked-domain').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const target = btn.dataset.domain;
+            api.storage.local.get('customBlockedDomains', latest => {
+              const next = (Array.isArray(latest.customBlockedDomains) ? latest.customBlockedDomains : []).filter(x => x !== target);
+              api.storage.local.set({ customBlockedDomains: next }, () => {
+                api.runtime.sendMessage({ type: 'reload-dnr-rules' }).catch(() => { });
+                renderCustomBlocklistPanel();
+                showStatus(`Removed ${target} from custom blocklist`);
+              });
+            });
+          });
+        });
+      }
+      if (cosmeticEl) {
+        cosmeticEl.innerHTML = cosmeticRules.length
+          ? cosmeticRules.map(r => `<div class="saved-row"><div class="saved-copy"><strong>${escapeHtml(r.domain)}</strong><span>${escapeHtml(r.selector)}</span></div><div class="saved-actions"><button type="button" class="btn btn-danger-outline adv-remove-cosmetic-rule" data-id="${escapeHtml(String(r.id))}">Remove</button></div></div>`).join('')
+          : '<div class="feature-desc">No custom element-hiding rules created yet.</div>';
+        cosmeticEl.querySelectorAll('.adv-remove-cosmetic-rule').forEach(btn => {
+          btn.addEventListener('click', () => {
+            api.runtime.sendMessage({ type: 'remove-cosmetic-rule', data: { id: Number(btn.dataset.id) } }, () => {
+              renderCustomBlocklistPanel();
+              showStatus('Element rule removed');
+            });
+          });
+        });
+      }
+    });
+  }
+
+  function bindCustomBlocklistListeners() {
+    const api = window.morphApi || window.browser || window.chrome;
+    const input = document.getElementById('advCustomBlockDomainInput');
+    const addBtn = document.getElementById('advAddBlockedDomainBtn');
+    const addDomain = () => {
+      if (!input || !api || !api.storage || !api.storage.local) return;
+      const clean = input.value.trim().toLowerCase().replace(/^https?:\/\//, '').split('/')[0].replace(/^\*\./, '').replace(/\.$/, '');
+      if (!clean || !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(clean) || clean.includes('..')) {
+        showStatus('Enter a valid domain (e.g., ads.example.com)', 'error');
+        return;
+      }
+      api.storage.local.get('customBlockedDomains', res => {
+        const list = Array.isArray(res && res.customBlockedDomains) ? res.customBlockedDomains : [];
+        if (list.includes(clean)) { showStatus(`${clean} is already blocked`, 'error'); return; }
+        if (list.length >= 500) { showStatus('Custom domain blocklist is full', 'error'); return; }
+        api.storage.local.set({ customBlockedDomains: [clean, ...list] }, () => {
+          input.value = '';
+          api.runtime.sendMessage({ type: 'reload-dnr-rules' }).catch(() => { });
+          renderCustomBlocklistPanel();
+          showStatus(`Blocked ${clean} across all websites`);
+        });
+      });
+    };
+    addBtn?.addEventListener('click', addDomain);
+    input?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addDomain(); } });
+  }
+
+  let advLoggerFilter = 'all';
+  let advLoggerLastRequests = [];
+  let advLoggerCurrentHost = '';
+
+  function renderLoggerTableRows() {
+    const tbody = document.getElementById('advRequestLoggerTableBody');
+    const searchVal = (document.getElementById('advLoggerSearchInput')?.value || '').trim().toLowerCase();
+    const scopeSel = document.getElementById('advLoggerScopeSelect');
+    const api = window.morphApi || window.browser || window.chrome;
+    if (!tbody) return;
+
+    const filtered = advLoggerLastRequests.filter(req => {
+      if (advLoggerFilter === 'blocked' && req.status !== 'blocked') return false;
+      if (advLoggerFilter === 'allowed' && req.status === 'blocked') return false;
+      if (advLoggerFilter === '3p' && !req.thirdParty) return false;
+      if (['script', 'sub_frame', 'xmlhttprequest', 'font', 'media'].includes(advLoggerFilter) && req.type !== advLoggerFilter) return false;
+      if (searchVal) {
+        const hay = `${req.host || ''} ${req.url || ''} ${req.ruleSource || ''}`.toLowerCase();
+        if (!hay.includes(searchVal)) return false;
+      }
+      return true;
+    }).slice(0, 120);
+
+    if (!filtered.length) {
+      tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: var(--text-tertiary);">No matching requests captured for this tab yet. Navigate or reload the target tab and click Refresh Log.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = filtered.map((req, idx) => {
+      const isBlocked = req.status === 'blocked';
+      const statusHtml = isBlocked
+        ? `<span class="badge" style="background: rgba(239,68,68,0.14); color: #f87171; border: 1px solid rgba(239,68,68,0.35); font-size: 10px;">BLOCKED</span><div style="font-size:10px;color:var(--text-tertiary);margin-top:2px;">${escapeHtml(req.ruleSource || 'DNR')}</div>`
+        : `<span class="badge" style="background: rgba(16,185,129,0.12); color: #34d399; border: 1px solid rgba(16,185,129,0.3); font-size: 10px;">ALLOWED</span><div style="font-size:10px;color:var(--text-tertiary);margin-top:2px;">${req.thirdParty ? '3rd-Party' : '1st-Party'}</div>`;
+      const pathPreview = (req.url || '').length > 68 ? req.url.slice(0, 68) + '...' : (req.url || '');
+      return `
+        <tr>
+          <td>${statusHtml}</td>
+          <td style="font-family: var(--font-mono, monospace); font-size: 11px; color: var(--text-secondary);">${escapeHtml(req.type || 'other')}</td>
+          <td>
+            <div style="font-weight: 600; color: var(--text-primary); font-size: 11.5px;">${escapeHtml(req.host || 'unknown')}</div>
+            <div style="font-family: var(--font-mono, monospace); font-size: 10px; color: var(--text-tertiary); word-break: break-all;" title="${escapeHtml(req.url || '')}">${escapeHtml(pathPreview)}</div>
+          </td>
+          <td>
+            <div style="display: flex; flex-wrap: wrap; gap: 4px;">
+              <button type="button" class="btn btn-danger-outline logger-item-btn" data-idx="${idx}" data-target-type="domain" data-action="block" style="height: 24px; font-size: 10px; padding: 2px 7px;">Block Dom</button>
+              <button type="button" class="btn btn-outline logger-item-btn" data-idx="${idx}" data-target-type="domain" data-action="allow" style="height: 24px; font-size: 10px; padding: 2px 7px; color: #34d399; border-color: rgba(52,211,153,0.35);">Allow Dom</button>
+              <button type="button" class="btn btn-danger-outline logger-item-btn" data-idx="${idx}" data-target-type="url" data-action="block" style="height: 24px; font-size: 10px; padding: 2px 7px;">Block URL</button>
+              <button type="button" class="btn btn-outline logger-item-btn" data-idx="${idx}" data-target-type="url" data-action="allow" style="height: 24px; font-size: 10px; padding: 2px 7px; color: #34d399; border-color: rgba(52,211,153,0.35);">Allow URL</button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('');
+
+    tbody.querySelectorAll('.logger-item-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const req = filtered[Number(btn.dataset.idx)];
+        if (!req || !api?.runtime) return;
+        const targetType = btn.dataset.targetType === 'url' ? 'url' : 'domain';
+        const action = btn.dataset.action === 'allow' ? 'allow' : 'block';
+        const target = targetType === 'url' ? req.url : req.host;
+        const scopeVal = scopeSel ? scopeSel.value : 'site';
+        const scopeHost = (scopeVal === '*' || !advLoggerCurrentHost) ? '*' : advLoggerCurrentHost;
+        api.runtime.sendMessage({
+          type: 'set-item-firewall-rule',
+          data: { scopeHost, targetType, target, resourceType: req.type && req.type !== 'other' ? '*' : '*', action }
+        }, (res) => {
+          if (res?.success) {
+            showStatus(`${action.toUpperCase()} ${targetType}: ${target} (${scopeHost === '*' ? 'Global' : scopeHost})`, 'success');
+            loadLoggerAndFirewallPanel();
+            if (typeof updateActiveDnrCount === 'function') updateActiveDnrCount();
+          }
+        });
+      });
+    });
+  }
+
+  function renderFirewallAndMatrixLists(itemFirewallRules = [], siteBlockerMatrix = {}) {
+    const fwEl = document.getElementById('advItemFirewallList');
+    const matrixEl = document.getElementById('advSiteMatricesList');
+    const countTag = document.getElementById('firewallRulesCountTag');
+    const api = window.morphApi || window.browser || window.chrome;
+    if (countTag) countTag.textContent = `${itemFirewallRules.length} Firewall Override${itemFirewallRules.length === 1 ? '' : 's'}`;
+
+    if (fwEl) {
+      fwEl.innerHTML = itemFirewallRules.length
+        ? itemFirewallRules.map(r => `
+            <div class="saved-row">
+              <div class="saved-copy">
+                <strong>[${escapeHtml(String(r.action || 'block').toUpperCase())}] ${escapeHtml(r.target || '')}</strong>
+                <span>Match: ${escapeHtml(r.targetType || 'domain')} · Type: ${escapeHtml(r.resourceType || '*')} · Scope: ${escapeHtml(r.scopeHost === '*' ? 'Global (*)' : (r.scopeHost || '*'))}</span>
+              </div>
+              <div class="saved-actions">
+                <button type="button" class="btn btn-danger-outline adv-remove-fw-rule" data-fw-id="${escapeHtml(String(r.id))}">Remove</button>
+              </div>
+            </div>
+          `).join('')
+        : '<div class="feature-desc">No per-item firewall overrides configured yet. Use Block/Allow buttons in the Request Logger or add one above.</div>';
+
+      fwEl.querySelectorAll('.adv-remove-fw-rule').forEach(btn => {
+        btn.addEventListener('click', () => {
+          api.runtime.sendMessage({ type: 'remove-item-firewall-rule', data: { id: btn.dataset.fwId } }, () => {
+            showStatus('Firewall rule removed');
+            loadLoggerAndFirewallPanel();
+            if (typeof updateActiveDnrCount === 'function') updateActiveDnrCount();
+          });
+        });
+      });
+    }
+
+    if (matrixEl) {
+      const hosts = Object.keys(siteBlockerMatrix || {});
+      matrixEl.innerHTML = hosts.length
+        ? hosts.map(host => {
+            const locks = Object.entries(siteBlockerMatrix[host] || {}).filter(([, v]) => !!v).map(([k]) => k).join(', ');
+            return `
+              <div class="saved-row">
+                <div class="saved-copy">
+                  <strong>${escapeHtml(host)}</strong>
+                  <span>Active matrix locks: ${escapeHtml(locks || 'none')}</span>
+                </div>
+                <div class="saved-actions">
+                  <button type="button" class="btn btn-danger-outline adv-clear-site-matrix" data-matrix-host="${escapeHtml(host)}">Clear</button>
+                </div>
+              </div>
+            `;
+          }).join('')
+        : '<div class="feature-desc">No per-site resource matrix locks set yet.</div>';
+
+      matrixEl.querySelectorAll('.adv-clear-site-matrix').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const host = btn.dataset.matrixHost;
+          api.runtime.sendMessage({
+            type: 'set-site-blocker-matrix',
+            data: {
+              host,
+              patch: {
+                block3pScripts: false, block3pFrames: false, blockAll3p: false,
+                blockRemoteFonts: false, blockMedia: false, cosmeticDisabled: false, scriptletsDisabled: false
+              }
+            }
+          }, () => {
+            showStatus(`Cleared resource matrix locks for ${host}`);
+            loadLoggerAndFirewallPanel();
+            if (typeof updateActiveDnrCount === 'function') updateActiveDnrCount();
+          });
+        });
+      });
+    }
+  }
+
+  function loadLoggerAndFirewallPanel() {
+    const api = window.morphApi || window.browser || window.chrome;
+    const tabSelect = document.getElementById('advLoggerTabSelect');
+    if (!api || !api.tabs || !api.runtime) return;
+
+    api.storage.local.get(['itemFirewallRules', 'siteBlockerMatrix'], storeRes => {
+      renderFirewallAndMatrixLists(
+        Array.isArray(storeRes?.itemFirewallRules) ? storeRes.itemFirewallRules : [],
+        (storeRes?.siteBlockerMatrix && typeof storeRes.siteBlockerMatrix === 'object') ? storeRes.siteBlockerMatrix : {}
+      );
+    });
+
+    api.tabs.query({}, tabs => {
+      const webTabs = (tabs || []).filter(t => t && /^https?:/i.test(t.url || ''));
+      if (tabSelect) {
+        const prevVal = tabSelect.value;
+        tabSelect.innerHTML = webTabs.length
+          ? webTabs.map(t => {
+              let h = '';
+              try { h = new URL(t.url).hostname; } catch {}
+              return `<option value="${t.id}" data-host="${escapeHtml(h)}">${escapeHtml((h || t.title || 'Tab').slice(0, 42))} — ${escapeHtml((t.title || t.url || '').slice(0, 48))}</option>`;
+            }).join('')
+          : '<option value="">No open HTTP/HTTPS tabs</option>';
+        if (prevVal && webTabs.some(t => String(t.id) === String(prevVal))) tabSelect.value = prevVal;
+      }
+      const chosenId = Number(tabSelect && tabSelect.value ? tabSelect.value : (webTabs[0]?.id));
+      const chosenTab = webTabs.find(t => t.id === chosenId) || webTabs[0];
+      let host = '';
+      try { if (chosenTab && chosenTab.url) host = new URL(chosenTab.url).hostname.toLowerCase(); } catch {}
+      advLoggerCurrentHost = host;
+
+      if (!Number.isFinite(chosenId)) {
+        advLoggerLastRequests = [];
+        renderLoggerTableRows();
+        return;
+      }
+
+      api.runtime.sendMessage({ type: 'get-tab-requests', tabId: chosenId, host }, (res) => {
+        advLoggerLastRequests = (res && Array.isArray(res.requests)) ? res.requests : [];
+        if (res && res.host) advLoggerCurrentHost = res.host;
+        renderLoggerTableRows();
+      });
+    });
+  }
+
+  function bindLoggerAndFirewallListeners() {
+    const api = window.morphApi || window.browser || window.chrome;
+    const tabSelect = document.getElementById('advLoggerTabSelect');
+    const searchInput = document.getElementById('advLoggerSearchInput');
+    const refreshBtn = document.getElementById('advRefreshLoggerBtn');
+    const pillsWrap = document.getElementById('advLoggerFilterPills');
+    const fwAddBtn = document.getElementById('advFwAddRuleBtn');
+
+    tabSelect?.addEventListener('change', () => loadLoggerAndFirewallPanel());
+    refreshBtn?.addEventListener('click', () => loadLoggerAndFirewallPanel());
+    searchInput?.addEventListener('input', () => renderLoggerTableRows());
+
+    pillsWrap?.querySelectorAll('.logger-pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        advLoggerFilter = pill.dataset.loggerFilter || 'all';
+        pillsWrap.querySelectorAll('.logger-pill').forEach(p => {
+          p.classList.toggle('active', p === pill);
+          p.classList.toggle('btn-solid', p === pill);
+          p.classList.toggle('btn-outline', p !== pill);
+        });
+        renderLoggerTableRows();
+      });
+    });
+
+    fwAddBtn?.addEventListener('click', () => {
+      const action = document.getElementById('advFwActionSelect')?.value || 'block';
+      const targetType = document.getElementById('advFwTargetTypeSelect')?.value || 'domain';
+      const rawTarget = document.getElementById('advFwTargetInput')?.value.trim() || '';
+      const resourceType = document.getElementById('advFwResourceTypeSelect')?.value || '*';
+      const scopeHost = (document.getElementById('advFwScopeInput')?.value.trim().toLowerCase()) || '*';
+      if (!rawTarget) {
+        showStatus('Enter a domain or exact URL target', 'error');
+        return;
+      }
+      const target = targetType === 'domain'
+        ? rawTarget.toLowerCase().replace(/^https?:\/\//, '').split('/')[0].replace(/^\*\./, '')
+        : rawTarget;
+      api.runtime.sendMessage({
+        type: 'set-item-firewall-rule',
+        data: { scopeHost, targetType, target, resourceType, action }
+      }, (res) => {
+        if (res?.success) {
+          const inp = document.getElementById('advFwTargetInput');
+          if (inp) inp.value = '';
+          loadLoggerAndFirewallPanel();
+          if (typeof updateActiveDnrCount === 'function') updateActiveDnrCount();
+          showStatus(`Added ${action.toUpperCase()} firewall rule for ${target}`, 'success');
+        } else {
+          showStatus(res?.error || 'Could not save rule', 'error');
+        }
+      });
+    });
+  }
+
+  function loadStealthMatrixSettings() {
+    const api = window.morphApi || window.browser || window.chrome;
+    if (!api || !api.storage || !api.storage.local) return;
+    const keys = STEALTH_MATRIX_MAP.map(([, k]) => k).concat(['webAuthnMode']);
+    api.storage.local.get(keys, res => {
+      const data = res || {};
+      STEALTH_MATRIX_MAP.forEach(([elId, key]) => {
+        const el = document.getElementById(elId);
+        if (el) el.checked = data[key] !== false;
+      });
+      const modeSel = document.getElementById('advWebAuthnModeSelect');
+      if (modeSel) {
+        modeSel.value = data.webAuthnMode === 'conceal' ? 'conceal' : 'harmonized';
+        modeSel.disabled = data.webAuthnSpoofEnabled === false;
+      }
+    });
+  }
+
+  function bindStealthMatrixListeners() {
+    const api = window.morphApi || window.browser || window.chrome;
+    if (!api || !api.storage || !api.storage.local) return;
+    STEALTH_MATRIX_MAP.forEach(([elId, key]) => {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      el.addEventListener('change', () => {
+        api.storage.local.set({ [key]: el.checked }, () => {
+          if (elId === 'advWebAuthnToggle') {
+            const modeSel = document.getElementById('advWebAuthnModeSelect');
+            if (modeSel) modeSel.disabled = !el.checked;
+          }
+          showStatus(`Stealth protection updated`);
+        });
+      });
+    });
+    const modeSel = document.getElementById('advWebAuthnModeSelect');
+    if (modeSel) {
+      modeSel.addEventListener('change', () => {
+        api.storage.local.set({ webAuthnMode: modeSel.value }, () => {
+          showStatus(`Hardware Auth spoof mode set to ${modeSel.value}`);
+        });
+      });
+    }
+    const stealthOptimizeBtn = document.getElementById('stealthOptimizeAllBtn');
+    if (stealthOptimizeBtn) {
+      stealthOptimizeBtn.addEventListener('click', optimizeAllVectors);
+    }
   }
 
   function loadSettings() {
@@ -2558,7 +3273,7 @@ document.addEventListener('DOMContentLoaded', () => {
         customLocations[index] = location;
       }
       editingLocation = null;
-      if (addLocBtn) addLocBtn.innerHTML = '<span class="icon">+</span> Add Location';
+      if (addLocBtn) addLocBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Save Location';
     } else {
       customLocations.push(location);
     }
@@ -2576,7 +3291,7 @@ document.addEventListener('DOMContentLoaded', () => {
     locNameInput.value = loc.name;
     locLatInput.value = loc.lat;
     locLngInput.value = loc.lng;
-    if (addLocBtn) addLocBtn.innerHTML = '<span class="icon">✓</span> Update Location';
+    if (addLocBtn) addLocBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Update Location';
     locNameInput.focus();
   }
 
@@ -2701,17 +3416,20 @@ document.addEventListener('DOMContentLoaded', () => {
       </tr>
     `).join('');
 
-    // Add event listeners to buttons
-    document.querySelectorAll('.edit-btn').forEach(btn => {
+    // Add event listeners scoped strictly to #rulesItems
+    rulesItems.querySelectorAll('.edit-btn').forEach(btn => {
       btn.addEventListener('click', (e) => {
-        const rule = JSON.parse(e.target.getAttribute('data-rule'));
-        editRule(rule);
+        const targetBtn = e.target.closest('.edit-btn');
+        const rule = targetBtn ? JSON.parse(targetBtn.getAttribute('data-rule')) : null;
+        if (rule) editRule(rule);
       });
     });
 
-    document.querySelectorAll('.delete-btn').forEach(btn => {
+    rulesItems.querySelectorAll('.delete-btn').forEach(btn => {
       btn.addEventListener('click', (e) => {
-        const ruleId = parseInt(e.target.getAttribute('data-rule-id'));
+        const targetBtn = e.target.closest('.delete-btn');
+        if (!targetBtn) return;
+        const ruleId = parseInt(targetBtn.getAttribute('data-rule-id'), 10);
         deleteRule(ruleId);
       });
     });
@@ -3141,6 +3859,19 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
+    if (advProxyContextMenuToggle) {
+      advProxyContextMenuToggle.addEventListener('change', () => {
+        const checked = advProxyContextMenuToggle.checked;
+        browser.storage.local.get(['proxyConfig'], (res) => {
+          const cfg = (res && res.proxyConfig) ? res.proxyConfig : {};
+          cfg.enableContextMenus = checked;
+          browser.storage.local.set({ proxyConfig: cfg }, () => {
+            showStatus(checked ? 'Proxyium right-click menu enabled' : 'Proxyium right-click menu hidden');
+          });
+        });
+      });
+    }
+
     if (advProxyiumCountry) {
       advProxyiumCountry.addEventListener('change', () => {
         const country = advProxyiumCountry.value;
@@ -3393,20 +4124,22 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  let statusShowTimer = null;
+  let statusFadeTimer = null;
   function showStatus(message, type = 'success') {
+    clearTimeout(statusShowTimer);
+    clearTimeout(statusFadeTimer);
     statusText.textContent = message;
     statusMessage.className = `status-message ${type}`;
-    statusMessage.style.display = 'block';
+    statusMessage.style.display = 'flex';
 
-    // Trigger animation
     setTimeout(() => {
-      statusMessage.classList.add('show');
+      statusMessage.classList.add('visible');
     }, 10);
 
-    // Hide after 3 seconds
-    setTimeout(() => {
-      statusMessage.classList.remove('show');
-      setTimeout(() => {
+    statusShowTimer = setTimeout(() => {
+      statusMessage.classList.remove('visible', 'show');
+      statusFadeTimer = setTimeout(() => {
         statusMessage.style.display = 'none';
       }, 300);
     }, 3000);

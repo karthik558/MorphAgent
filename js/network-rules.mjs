@@ -13,9 +13,13 @@ export function siteDomain(value) {
 export function uaHeaders(ua) {
   const headers = [{ header: 'User-Agent', operation: 'set', value: ua }];
   const chromium = ua.match(/(?:Chrome|Chromium)\/([\d]+)/);
+  const edg = ua.match(/EdgA?\/([\d]+)/);
+  const opr = ua.match(/OPR\/([\d]+)/);
   const platform = /Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iOS' : /Mac/.test(ua) ? 'macOS' : /Windows/.test(ua) ? 'Windows' : 'Linux';
-  const hints = chromium ? {
-    'Sec-CH-UA': `"Chromium";v="${chromium[1]}", "${ua.includes('Edg/') ? 'Microsoft Edge' : 'Google Chrome'}";v="${chromium[1]}"`,
+  const brand = edg ? ['Microsoft Edge', edg[1]] : opr ? ['Opera', opr[1]] : chromium ? ['Google Chrome', chromium[1]] : null;
+  const ver = (chromium && chromium[1]) || (edg && edg[1]) || (opr && opr[1]) || '';
+  const hints = brand && ver ? {
+    'Sec-CH-UA': `"Chromium";v="${ver}", "${brand[0]}";v="${brand[1]}"`,
     'Sec-CH-UA-Mobile': /Mobile/.test(ua) ? '?1' : '?0',
     'Sec-CH-UA-Platform': `"${platform}"`
   } : null;
@@ -101,12 +105,22 @@ export function buildScriptRules({ enabled, websiteRules = [], blockList = [], w
 
 const ALLOW_TYPES = ['sub_frame', 'stylesheet', 'script', 'image', 'font', 'object', 'xmlhttprequest', 'ping', 'media', 'websocket', 'other'];
 
-// Lets a paused site load third-party requests that the static block lists would stop.
+// Lets a paused site load third-party requests and nested iframes that static or dynamic block lists would stop.
 export function buildSiteAllowRules(domains = []) {
-  return [...new Set(domains.filter(domain => typeof domain === 'string' && domain.includes('.')))].slice(0, 100).map((domain, index) => ({
-    id: 300000 + index,
-    priority: 100,
-    action: { type: 'allow' },
-    condition: { initiatorDomains: [domain], resourceTypes: ALLOW_TYPES }
-  }));
+  return [...new Set(domains.filter(domain => typeof domain === 'string' && (domain === 'localhost' || domain.includes('.'))))]
+    .slice(0, 50)
+    .flatMap((domain, index) => ([
+      {
+        id: 300000 + index * 2,
+        priority: 1000,
+        action: { type: 'allowAllRequests' },
+        condition: { requestDomains: [domain], resourceTypes: ['main_frame', 'sub_frame'] }
+      },
+      {
+        id: 300000 + index * 2 + 1,
+        priority: 100,
+        action: { type: 'allow' },
+        condition: { initiatorDomains: [domain], resourceTypes: ALLOW_TYPES }
+      }
+    ]));
 }

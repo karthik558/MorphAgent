@@ -30,7 +30,6 @@ body {
   background: var(--bg-main);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  transition: background 0.2s var(--ease), color 0.2s var(--ease);
 }
 
 .extension-container {
@@ -359,7 +358,7 @@ html.mobile .extension-container {
   text-overflow: ellipsis;
   white-space: nowrap;
   overflow: hidden;
-  transition: border-color 0.2s var(--ease), background 0.2s var(--ease);
+  transition: border-color 0.15s var(--ease);
 }
 
 .custom-select:focus {
@@ -452,7 +451,7 @@ html.mobile .extension-container {
   justify-content: space-between;
   gap: 10px;
   width: 100%;
-  transition: border-color 0.2s var(--ease), background 0.2s var(--ease);
+  transition: border-color 0.15s var(--ease);
 }
 
 .feature-row:hover {
@@ -900,20 +899,28 @@ input:checked + .toggle-slider:before {
   font-size: 12px;
 }
 
-/* Save Indicator */
+/* Save Indicator (floating pill above footer so header & banners stay unobstructed) */
 .save-indicator {
+  position: absolute;
+  bottom: 46px;
+  left: 50%;
+  z-index: 250;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
   font-size: 11px;
   font-weight: 600;
   color: var(--accent-green);
   opacity: 0;
-  transform: translateX(8px);
+  transform: translateX(-50%) translateY(6px);
   pointer-events: none;
-  transition: all 0.25s var(--ease);
-  margin-right: 2px;
-  max-width: 90px;
+  transition: opacity 0.2s var(--ease), transform 0.2s var(--ease);
+  max-width: 280px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -921,11 +928,12 @@ input:checked + .toggle-slider:before {
 
 .save-indicator.visible {
   opacity: 1;
-  transform: translateX(0);
+  transform: translateX(-50%) translateY(0);
 }
 
 .save-indicator.error {
   color: var(--accent-red);
+  border-color: var(--border-danger);
 }
 
 .save-indicator.error svg {

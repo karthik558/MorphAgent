@@ -892,7 +892,8 @@ input:checked + .toggle-slider:before {
   max-width: 90vw;
 }
 
-.status-message.visible {
+.status-message.visible,
+.status-message.show {
   opacity: 1;
   transform: translateX(-50%) translateY(0);
 }
@@ -1833,3 +1834,30 @@ html.light-mode .mode-tab.active {
 .privacy-tool-results { grid-column: 1 / -1; }
 .privacy-tool-output { margin: 0; padding: 12px; min-width: 0; max-height: 360px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.6 var(--font-mono); color: var(--text-secondary); background: var(--bg-main); border: 1px solid var(--border-light); border-radius: var(--radius-sm); }
 @media (max-width: 1100px) { .privacy-tools-layout { grid-template-columns: minmax(0, 1fr); } }
+
+/* Stealth & Integrity Matrix Grid */
+.stealth-matrix-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 8px 16px;
+}
+
+.stealth-matrix-grid .settings-toggle-row {
+  border-bottom: 1px solid var(--border-light);
+  padding: 10px 4px;
+}
+
+.btn-primary {
+  background: var(--accent-red);
+  border-color: var(--accent-red);
+  color: #ffffff;
+}
+
+.btn-primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.btn-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

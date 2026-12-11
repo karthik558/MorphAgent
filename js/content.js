@@ -1,5 +1,5 @@
-// content.js - MorphAgent 4.8.2
-// Inject stealth scripts into the page context immediately to override native methods.
+// content.js - MorphAgent Content & Cosmetic Filter Controller
+// Injects stealth settings into MAIN world immediately and coordinates cosmetic/anti-adblock shields.
 
 (function () {
   const api = typeof browser !== 'undefined' ? browser : chrome;
@@ -33,16 +33,14 @@
   }
 
   let protectionSettings = {};
+  let siteBlocked = false;
+  let activeSiteRule = null;
   let cosmeticObserver = null;
   let cosmeticTimer = null;
   let videoTimer = null;
   let countedAds = new WeakSet();
 
-  // Preemptively inject cosmetic stylesheet at document_start for instant zero-flicker ad suppression
-  // Wait for stored preferences before applying cosmetic filtering.
-
-  // Retrieve settings and initialize stealth suite
-  try { api.storage.local.get([
+  const STEALTH_KEYS = [
     'temporaryExceptions',
     'selectedUA',
     'uaSpoofEnabled',
@@ -56,6 +54,9 @@
     'hardwareHarmonizeEnabled',
     'customHardwareCores',
     'customDeviceMemory',
+    'customWebglPreset',
+    'customScreenPreset',
+    'customArch',
     'autoHarmonizeTzEnabled',
     'geoTimezone',
     'geoLocale',
@@ -64,16 +65,98 @@
     'adBlockAntiAdblockEnabled',
     'adBlockWhitelist',
     'filtersState',
+    'siteBlockerMatrix',
+    'customFilterRulesText',
+    'filterSubscriptions',
+    'subscriptionCompiledCache',
+    'scriptletProtectEnabled',
+    'jsonPruneAdEnabled',
     'trackersBlockEnabled',
     'removeTrackingParamsEnabled',
     'hideSearchQueriesEnabled',
     'sendDntGpcEnabled',
     'webrtcPreventLeakEnabled',
     'removeXClientDataEnabled',
+    'timingShieldEnabled',
+    'mediaQuerySpoofEnabled',
+    'webAuthnSpoofEnabled',
+    'webAuthnMode',
+    'safetyNetSpoofEnabled',
+    'peripheralsShieldEnabled',
+    'canvasProtectEnabled',
+    'webglProtectEnabled',
+    'audioProtectEnabled',
+    'clientRectsProtectEnabled',
+    'fontProtectEnabled',
+    'batteryProtectEnabled',
+    'mediaDrmProtectEnabled',
+    'clipboardProtectEnabled',
     'identityBundle',
     'customCosmeticRules',
     'siteIdentities'
-  ]).then((settings) => {
+  ];
+
+  const DEFAULT_TRUE_FLAGS = [
+    'uaSpoofEnabled',
+    'jsProtectEnabled',
+    'hardwareHarmonizeEnabled',
+    'timingShieldEnabled',
+    'mediaQuerySpoofEnabled',
+    'webAuthnSpoofEnabled',
+    'safetyNetSpoofEnabled',
+    'peripheralsShieldEnabled',
+    'canvasProtectEnabled',
+    'webglProtectEnabled',
+    'audioProtectEnabled',
+    'clientRectsProtectEnabled',
+    'fontProtectEnabled',
+    'batteryProtectEnabled',
+    'mediaDrmProtectEnabled',
+    'clipboardProtectEnabled',
+    'webrtcPreventLeakEnabled',
+    'adBlockEnabled',
+    'adBlockCosmeticEnabled',
+    'adBlockAntiAdblockEnabled',
+    'scriptletProtectEnabled',
+    'jsonPruneAdEnabled',
+    'removeTrackingParamsEnabled'
+  ];
+
+  function normalizeDefaults(settings) {
+    const out = { ...settings };
+    for (const key of DEFAULT_TRUE_FLAGS) {
+      if (out[key] === undefined) out[key] = true;
+    }
+    if (!out.webAuthnMode) out.webAuthnMode = 'harmonized';
+    if (!out.activeCategory) out.activeCategory = 'desktop';
+    return out;
+  }
+
+  function applyExplicitHardwareOverrides(settings, rule) {
+    if (!settings.identityBundle || typeof settings.identityBundle !== 'object') {
+      settings.identityBundle = {};
+    }
+    if (settings.customHardwareCores && settings.customHardwareCores !== 'auto') {
+      const c = parseInt(settings.customHardwareCores, 10);
+      if (!isNaN(c) && c > 0) settings.identityBundle.cores = c;
+    }
+    if (settings.customDeviceMemory && settings.customDeviceMemory !== 'auto') {
+      const m = parseFloat(settings.customDeviceMemory);
+      if (!isNaN(m) && m > 0) settings.identityBundle.memory = m;
+    }
+    if (rule && rule.hardwareCores && rule.hardwareCores !== 'auto') {
+      settings.customHardwareCores = rule.hardwareCores;
+      settings.identityBundle.cores = parseInt(rule.hardwareCores, 10) || settings.identityBundle.cores;
+    }
+    if (rule && rule.deviceMemory && rule.deviceMemory !== 'auto') {
+      settings.customDeviceMemory = rule.deviceMemory;
+      settings.identityBundle.memory = parseFloat(rule.deviceMemory) || settings.identityBundle.memory;
+    }
+  }
+
+  // Retrieve settings and initialize stealth suite
+  try { api.storage.local.get(STEALTH_KEYS).then((rawSettings) => {
+    const settings = normalizeDefaults(rawSettings);
     return api.storage.sync.get(['blockList', 'whiteList', 'listMode', 'websiteRules', 'siteGroups']).then((syncResult) => {
       const blockList = syncResult.blockList || [];
       const whiteList = syncResult.whiteList || [];
@@ -107,7 +190,9 @@
         shouldSpoof = false;
       }
 
-      if (!shouldSpoof || matchesSite(currentHostname, 'proxyium.com')) {
+      siteBlocked = !shouldSpoof || matchesSite(currentHostname, 'proxyium.com');
+
+      if (siteBlocked) {
         settings.uaSpoofEnabled = false;
         settings.touchSpoofEnabled = false;
         settings.jsBlockEnabled = false;
@@ -116,53 +201,81 @@
         settings.hardwareHarmonizeEnabled = false;
         settings.mediaQuerySpoofEnabled = false;
         settings.timingShieldEnabled = false;
+        settings.webAuthnSpoofEnabled = false;
+        settings.safetyNetSpoofEnabled = false;
+        settings.peripheralsShieldEnabled = false;
       } else {
         const rule = pickSiteRule(websiteRules, siteGroups, currentHostname);
+        activeSiteRule = rule;
         if (rule) {
           settings.selectedUA = rule.userAgent || settings.selectedUA;
           settings.uaSpoofEnabled = settings.uaSpoofEnabled !== false && rule.uaSpoofEnabled !== false;
-          settings.maxTouchPoints = rule.touchPoints || 0;
-          settings.touchSpoofEnabled = rule.touchSpoofEnabled !== undefined ? !!rule.touchSpoofEnabled : false;
-          settings.jsBlockEnabled = !!rule.jsBlocked;
-          settings.jsProtectEnabled = !!rule.jsProtected;
-          settings.mediaQuerySpoofEnabled = !!rule.mediaQuerySpoofEnabled;
-          settings.timingShieldEnabled = !!rule.timingShieldEnabled;
-          settings.geoSpoofEnabled = !!rule.geoSpoofEnabled;
+          settings.maxTouchPoints = rule.touchPoints !== undefined ? rule.touchPoints : settings.maxTouchPoints;
+          settings.touchSpoofEnabled = rule.touchSpoofEnabled !== undefined ? !!rule.touchSpoofEnabled : settings.touchSpoofEnabled;
+          settings.jsBlockEnabled = rule.jsBlocked !== undefined ? !!rule.jsBlocked : !!settings.jsBlockEnabled;
+          settings.jsProtectEnabled = rule.jsProtected !== undefined ? !!rule.jsProtected : settings.jsProtectEnabled !== false;
+          if (rule.mediaQuerySpoofEnabled !== undefined) settings.mediaQuerySpoofEnabled = !!rule.mediaQuerySpoofEnabled;
+          if (rule.timingShieldEnabled !== undefined) settings.timingShieldEnabled = !!rule.timingShieldEnabled;
+          settings.geoSpoofEnabled = rule.geoSpoofEnabled !== undefined ? !!rule.geoSpoofEnabled : !!settings.geoSpoofEnabled;
           settings.geoCoords = rule.geoCoords || settings.geoCoords;
-          if (rule.hardwareCores && rule.hardwareCores !== 'auto') settings.customHardwareCores = rule.hardwareCores;
-          if (rule.deviceMemory && rule.deviceMemory !== 'auto') settings.customDeviceMemory = rule.deviceMemory;
+          if (rule.identityBundle && typeof rule.identityBundle === 'object') {
+            settings.identityBundle = { ...settings.identityBundle, ...rule.identityBundle };
+          }
         }
+        applyExplicitHardwareOverrides(settings, rule);
         const stable = settings.siteIdentities && settings.siteIdentities[currentHostname];
-        if (stable && stable.ua === settings.selectedUA && settings.identityBundle) {
-          settings.identityBundle = { ...settings.identityBundle, cores: stable.cores, memory: stable.memory, screen: stable.screen || settings.identityBundle.screen, webgl: stable.webgl || settings.identityBundle.webgl, webgpu: stable.webgpu || settings.identityBundle.webgpu };
+        const expectedCores = settings.identityBundle && settings.identityBundle.cores;
+        const expectedMemory = settings.identityBundle && settings.identityBundle.memory;
+        const stableMatches = stable && stable.ua === settings.selectedUA
+          && (!expectedCores || stable.cores === expectedCores)
+          && (!expectedMemory || stable.memory === expectedMemory)
+          && (!settings.customWebglPreset)
+          && (!settings.customScreenPreset);
+        if (stableMatches && settings.identityBundle) {
+          settings.identityBundle = {
+            ...settings.identityBundle,
+            cores: stable.cores,
+            memory: stable.memory,
+            screen: stable.screen || settings.identityBundle.screen,
+            webgl: stable.webgl || settings.identityBundle.webgl,
+            webgpu: stable.webgpu || settings.identityBundle.webgpu
+          };
         } else if (settings.identityBundle && currentHostname.includes('.')) {
-          notifyExtension({ type: 'remember-identity', data: { host: currentHostname, bundle: {
-            ua: settings.selectedUA,
-            cores: settings.identityBundle.cores,
-            memory: settings.identityBundle.memory,
-            screen: settings.identityBundle.screen,
-            webgl: settings.identityBundle.webgl,
-            webgpu: settings.identityBundle.webgpu
-          } } });
+          notifyExtension({
+            type: 'remember-identity',
+            data: {
+              host: currentHostname,
+              bundle: {
+                ua: settings.selectedUA,
+                cores: settings.identityBundle.cores,
+                memory: settings.identityBundle.memory,
+                screen: settings.identityBundle.screen,
+                webgl: settings.identityBundle.webgl,
+                webgpu: settings.identityBundle.webgpu
+              }
+            }
+          });
         }
-        if (settings.identityBundle && rule && rule.hardwareCores && rule.hardwareCores !== 'auto') settings.identityBundle.cores = Number(rule.hardwareCores);
-        if (settings.identityBundle && rule && rule.deviceMemory && rule.deviceMemory !== 'auto') settings.identityBundle.memory = Number(rule.deviceMemory);
+        applyExplicitHardwareOverrides(settings, rule);
       }
 
       const exceptions = (settings.temporaryExceptions || []).filter(e => (e.expiresAt === null || e.expiresAt > Date.now()) && matchesSite(currentHostname, e.domain));
       const paused = scope => exceptions.some(e => e.scope === 'all' || e.scope === scope);
-      if (paused('fingerprint')) for (const key of ['uaSpoofEnabled','touchSpoofEnabled','jsProtectEnabled','geoSpoofEnabled','hardwareHarmonizeEnabled','mediaQuerySpoofEnabled','timingShieldEnabled']) settings[key] = false;
+      if (paused('fingerprint')) {
+        siteBlocked = true;
+        for (const key of ['uaSpoofEnabled', 'touchSpoofEnabled', 'jsProtectEnabled', 'geoSpoofEnabled', 'hardwareHarmonizeEnabled', 'mediaQuerySpoofEnabled', 'timingShieldEnabled', 'webAuthnSpoofEnabled', 'safetyNetSpoofEnabled', 'peripheralsShieldEnabled']) {
+          settings[key] = false;
+        }
+      }
       if (paused('scripts')) settings.jsBlockEnabled = false;
       if (paused('filters')) {
         settings.adBlockWhitelist = [...(settings.adBlockWhitelist || []), currentHostname];
-        for (const key of ['removeTrackingParamsEnabled','hideSearchQueriesEnabled','sendDntGpcEnabled']) settings[key] = false;
+        for (const key of ['removeTrackingParamsEnabled', 'hideSearchQueriesEnabled', 'sendDntGpcEnabled']) settings[key] = false;
       }
       applyProtection(settings);
 
-      // Dispatch immediately from isolated world to ensure inject.js receives it (CSP safe)
-      window.dispatchEvent(new CustomEvent('morph-agent-update', { detail: JSON.stringify(settings) }));
-
-
+      // Inject initial settings including compiled scriptlets/matrix
+      window.dispatchEvent(new CustomEvent('morph-agent-update', { detail: JSON.stringify(protectionSettings) }));
     });
   }).catch(() => { stopPageWork(); });
   } catch { /* Reloading the extension leaves this page without storage until it refreshes. */ }
@@ -184,14 +297,16 @@
   function stripTrackingParameters() {
     try {
       const url = new URL(window.location.href);
-      const trackingParams = [
-        'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'utm_id',
-        'fbclid', 'gclid', 'gbraid', 'wbraid', 'msclkid', 'mc_eid', 'yclid',
-        '_hsenc', '_openstat', 'igshid', 'dclid', 'twclid',
-        'wickedid', 'sc_clid', 'matomo_campaign', 'pk_campaign', 'gad_source'
-      ];
+      const engineParams = globalThis.MorphAgentAdBlock && Array.isArray(globalThis.MorphAgentAdBlock.TRACKING_URL_PARAMS)
+        ? globalThis.MorphAgentAdBlock.TRACKING_URL_PARAMS
+        : [
+          'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'utm_id',
+          'fbclid', 'gclid', 'gbraid', 'wbraid', 'msclkid', 'mc_eid', 'yclid',
+          '_hsenc', '_openstat', 'igshid', 'dclid', 'twclid',
+          'wickedid', 'sc_clid', 'matomo_campaign', 'pk_campaign', 'gad_source'
+        ];
       let changed = false;
-      trackingParams.forEach(param => {
+      engineParams.forEach(param => {
         if (url.searchParams.has(param)) {
           url.searchParams.delete(param);
           changed = true;
@@ -212,28 +327,46 @@
     const customSelectors = active && Array.isArray(options.customCosmeticRules)
       ? options.customCosmeticRules.filter(rule => rule && matchesSite(location.hostname, rule.domain) && typeof rule.selector === 'string' && rule.selector.length <= 200 && !/[{}<>\\]|url\s*\(|expression\s*\(/i.test(rule.selector)).map(rule => rule.selector)
       : [];
-    const selectors = active ? engine.cosmeticSelectors(options, location.hostname).concat(customSelectors) : [];
+    const selectors = (active && engine) ? engine.cosmeticSelectors(options, location.hostname).concat(customSelectors) : [];
+    const injections = (active && engine && typeof engine.extractPageInjections === 'function')
+      ? engine.extractPageInjections(options, location.hostname)
+      : { styles: [], scriptlets: [] };
+    protectionSettings.__morphInjections = {
+      scriptlets: injections.scriptlets || [],
+      siteMatrix: (options.siteBlockerMatrix && options.siteBlockerMatrix[location.hostname]) || {}
+    };
+    const safeStyleRules = (injections.styles || []).filter(s => typeof s === 'string' && s.length <= 400 && !/@import|url\s*\(\s*['"]?https?:/i.test(s));
+
     if (cosmeticObserver) cosmeticObserver.disconnect();
     clearTimeout(cosmeticTimer);
     clearInterval(videoTimer);
     document.getElementById('morph-adblock-styles')?.remove();
 
     if (options.removeTrackingParamsEnabled !== false) stripTrackingParameters();
-    if (selectors.length) {
+    if (selectors.length || safeStyleRules.length) {
       const style = document.createElement('style');
       style.id = 'morph-adblock-styles';
       // Independent rules keep an unsupported selector from invalidating the rest.
-      style.textContent = selectors.map(selector => `${selector} { display: none !important; }`).join('\n');
+      const hideCss = selectors.map(selector => `${selector} { display: none !important; }`);
+      style.textContent = hideCss.concat(safeStyleRules).join('\n');
       const scan = () => {
         if (!extensionAlive()) { stopPageWork(); return; }
         if (!style.isConnected) (document.head || document.documentElement)?.appendChild(style);
         let count = 0;
-        for (const selector of selectors) {
+        if (selectors.length) {
           try {
-            for (const element of document.querySelectorAll(selector)) {
+            for (const element of document.querySelectorAll(selectors.join(','))) {
               if (!countedAds.has(element)) { countedAds.add(element); count++; }
             }
-          } catch { /* Browser may not support every cosmetic selector. */ }
+          } catch {
+            for (const selector of selectors) {
+              try {
+                for (const element of document.querySelectorAll(selector)) {
+                  if (!countedAds.has(element)) { countedAds.add(element); count++; }
+                }
+              } catch { /* Browser may not support every cosmetic selector. */ }
+            }
+          }
         }
         if (count) notifyExtension({ type: 'log-ad-blocked', data: { domain: location.hostname, count, isTracker: false } });
       };
@@ -261,28 +394,79 @@
     }
   }
 
+  const AD_STORAGE_KEYS = [
+    'adBlockEnabled', 'adBlockCosmeticEnabled', 'adBlockAntiAdblockEnabled',
+    'adBlockWhitelist', 'filtersState', 'removeTrackingParamsEnabled', 'customCosmeticRules',
+    'siteBlockerMatrix', 'customFilterRulesText', 'filterSubscriptions', 'subscriptionCompiledCache',
+    'scriptletProtectEnabled', 'jsonPruneAdEnabled'
+  ];
+  const LIVE_STEALTH_KEYS = [
+    'selectedUA', 'uaSpoofEnabled', 'jsProtectEnabled', 'hardwareHarmonizeEnabled',
+    'customHardwareCores', 'customDeviceMemory', 'customWebglPreset', 'customScreenPreset',
+    'customArch', 'identityBundle', 'geoSpoofEnabled', 'geoCoords', 'geoTimezone',
+    'geoLocale', 'autoHarmonizeTzEnabled', 'webAuthnSpoofEnabled', 'webAuthnMode',
+    'safetyNetSpoofEnabled', 'peripheralsShieldEnabled', 'timingShieldEnabled',
+    'mediaQuerySpoofEnabled', 'canvasProtectEnabled', 'webglProtectEnabled',
+    'audioProtectEnabled', 'clientRectsProtectEnabled', 'fontProtectEnabled',
+    'batteryProtectEnabled', 'mediaDrmProtectEnabled', 'clipboardProtectEnabled'
+  ];
+
   try {
     api.storage.onChanged.addListener((changes, area) => {
       try {
         if (!extensionAlive()) { stopPageWork(); return; }
         if (area !== 'local') return;
-        const keys = ['adBlockEnabled', 'adBlockCosmeticEnabled', 'adBlockAntiAdblockEnabled', 'adBlockWhitelist', 'filtersState', 'removeTrackingParamsEnabled', 'customCosmeticRules'];
-        if (!keys.some(key => key in changes)) return;
+        const adChanged = AD_STORAGE_KEYS.some(key => key in changes);
+        const stealthChanged = LIVE_STEALTH_KEYS.some(key => key in changes);
+        if (!adChanged && !stealthChanged) return;
+
         const updated = {};
-        for (const key of keys) if (key in changes) updated[key] = changes[key].newValue;
-        applyProtection(updated);
+        for (const key of AD_STORAGE_KEYS.concat(LIVE_STEALTH_KEYS)) {
+          if (key in changes) updated[key] = changes[key].newValue;
+        }
+        if (adChanged) {
+          applyProtection(updated);
+          if (!siteBlocked) {
+            window.dispatchEvent(new CustomEvent('morph-agent-update', { detail: JSON.stringify(protectionSettings) }));
+          }
+        } else {
+          protectionSettings = { ...protectionSettings, ...updated };
+        }
+        if (stealthChanged && !siteBlocked) {
+          applyExplicitHardwareOverrides(protectionSettings, activeSiteRule);
+          window.dispatchEvent(new CustomEvent('morph-agent-update', { detail: JSON.stringify(protectionSettings) }));
+        }
       } catch { stopPageWork(); }
     });
   } catch { /* The extension was reloaded before this page could subscribe. */ }
 
   try {
     if (extensionAlive() && api.runtime.onMessage) {
-      api.runtime.onMessage.addListener((message) => {
+      api.runtime.onMessage.addListener((message, sender, sendResponse) => {
         if (message.type === 'update-settings' && message.data) {
           window.dispatchEvent(new CustomEvent('morph-agent-update', { detail: JSON.stringify(message.data) }));
         }
-        if (message.type === 'pick-element' && window.top === window) {
+        if ((message.type === 'pick-element' || message.type === 'start-element-picker') && window.top === window) {
           startElementPicker();
+        }
+        if ((message.type === 'zap-element' || message.type === 'start-element-zapper') && window.top === window) {
+          startElementZapper();
+        }
+        if (message.type === 'inspect-dom-items' && window.top === window) {
+          const items = [];
+          const pushUrl = (type, el) => {
+            const raw = el.src || el.href || '';
+            if (!raw || !/^https?:/i.test(raw)) return;
+            try {
+              const u = new URL(raw);
+              items.push({ type, host: u.hostname, url: u.href });
+            } catch {}
+          };
+          document.querySelectorAll('script[src]').forEach(el => pushUrl('script', el));
+          document.querySelectorAll('iframe[src]').forEach(el => pushUrl('sub_frame', el));
+          document.querySelectorAll('img[src]').forEach(el => pushUrl('image', el));
+          document.querySelectorAll('video[src], audio[src], source[src]').forEach(el => pushUrl('media', el));
+          sendResponse({ host: location.hostname, items: items.slice(0, 80) });
         }
       });
     }
@@ -296,39 +480,157 @@
   });
 
 
+  function selectorFor(element, ignoreEls = []) {
+    if (!(element instanceof Element) || ignoreEls.includes(element)) return '';
+    if (element.id && /^[A-Za-z][\w-]*$/.test(element.id)) {
+      const id = '#' + CSS.escape(element.id);
+      try { if (document.querySelectorAll(id).length === 1) return id; } catch { /* Keep walking. */ }
+    }
+    const parts = [];
+    let node = element;
+    while (node && node.nodeType === 1 && node !== document.body && parts.length < 4) {
+      let part = node.tagName.toLowerCase();
+      const classes = [...node.classList].filter(name => /^[A-Za-z][\w-]*$/.test(name)).slice(0, 2);
+      if (classes.length) part += classes.map(name => '.' + CSS.escape(name)).join('');
+      const parent = node.parentElement;
+      if (parent) {
+        const siblings = [...parent.children].filter(child => child.tagName === node.tagName);
+        if (siblings.length > 1) part += `:nth-of-type(${siblings.indexOf(node) + 1})`;
+      }
+      parts.unshift(part);
+      node = parent;
+    }
+    return parts.join(' > ');
+  }
+
+  function startElementZapper() {
+    if (document.getElementById('morph-element-zapper')) return;
+    document.getElementById('morph-element-picker')?.remove();
+    document.getElementById('morph-element-picker-bar')?.remove();
+    const box = document.createElement('div');
+    box.id = 'morph-element-zapper';
+    box.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;z-index:2147483646;border:2px solid #f59e0b;background:rgba(245,158,11,0.18);transition:all 60ms ease;';
+    const bar = document.createElement('div');
+    bar.id = 'morph-element-zapper-bar';
+    bar.style.cssText = 'position:fixed;bottom:14px;right:14px;z-index:2147483647;background:#141418;color:#fff;border:1px solid #f59e0b;border-radius:10px;padding:8px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 10px 28px rgba(0,0,0,0.55);font:600 12px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;';
+    const msg = document.createElement('span');
+    msg.textContent = 'ZAPPER: Click any element to remove it instantly (Esc to exit)';
+    const exitBtn = document.createElement('button');
+    exitBtn.type = 'button';
+    exitBtn.textContent = 'Exit';
+    exitBtn.style.cssText = 'background:#2a2a32;color:#fff;border:1px solid #444;border-radius:6px;padding:3px 9px;cursor:pointer;font:inherit;';
+    bar.append(msg, exitBtn);
+    document.documentElement.append(box, bar);
+
+    const stop = () => {
+      document.removeEventListener('mousemove', move, true);
+      document.removeEventListener('click', zap, true);
+      document.removeEventListener('keydown', cancel, true);
+      box.remove();
+      bar.remove();
+    };
+    exitBtn.addEventListener('click', (e) => { e.stopPropagation(); stop(); });
+    const move = event => {
+      const target = event.target;
+      if (!(target instanceof Element) || bar.contains(target) || target === box || target === document.documentElement || target === document.body) return;
+      const rect = target.getBoundingClientRect();
+      box.style.left = rect.left + 'px';
+      box.style.top = rect.top + 'px';
+      box.style.width = rect.width + 'px';
+      box.style.height = rect.height + 'px';
+    };
+    const zap = event => {
+      const target = event.target;
+      if (bar.contains(target)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (target instanceof Element && target !== document.documentElement && target !== document.body) {
+        target.style.setProperty('display', 'none', 'important');
+        target.style.setProperty('visibility', 'hidden', 'important');
+        target.setAttribute('data-morph-zapped', '1');
+        notifyExtension({ type: 'log-ad-blocked', data: { domain: location.hostname, count: 1, isTracker: false, category: 'cosmetic' } });
+      }
+    };
+    const cancel = event => { if (event.key === 'Escape') stop(); };
+    document.addEventListener('mousemove', move, true);
+    document.addEventListener('click', zap, true);
+    document.addEventListener('keydown', cancel, true);
+  }
+
   function startElementPicker() {
     if (document.getElementById('morph-element-picker')) return;
+    document.getElementById('morph-element-zapper')?.remove();
+    document.getElementById('morph-element-zapper-bar')?.remove();
     const box = document.createElement('div');
     box.id = 'morph-element-picker';
-    box.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;z-index:2147483646;border:2px solid #ff0b2a;background:rgba(255,11,42,0.15);';
+    box.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;z-index:2147483646;border:2px solid #ff0b2a;background:rgba(255,11,42,0.16);transition:all 50ms ease;';
     const bar = document.createElement('div');
     bar.id = 'morph-element-picker-bar';
-    bar.textContent = 'Click an element to hide it on this site. Esc cancels.';
-    bar.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:2147483647;background:#181818;color:#fff;border:1px solid #ff0b2a;border-radius:8px;padding:8px 12px;font:12px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;';
-    document.documentElement.appendChild(box);
-    document.documentElement.appendChild(bar);
-    const selectorFor = element => {
-      if (!(element instanceof Element) || element === bar || element === box) return '';
-      if (element.id && /^[A-Za-z][\w-]*$/.test(element.id)) {
-        const id = '#' + CSS.escape(element.id);
-        try { if (document.querySelectorAll(id).length === 1) return id; } catch { /* Keep walking. */ }
-      }
-      const parts = [];
-      let node = element;
-      while (node && node.nodeType === 1 && node !== document.body && parts.length < 4) {
-        let part = node.tagName.toLowerCase();
-        const classes = [...node.classList].filter(name => /^[A-Za-z][\w-]*$/.test(name)).slice(0, 2);
-        if (classes.length) part += classes.map(name => '.' + CSS.escape(name)).join('');
-        const parent = node.parentElement;
-        if (parent) {
-          const siblings = [...parent.children].filter(child => child.tagName === node.tagName);
-          if (siblings.length > 1) part += `:nth-of-type(${siblings.indexOf(node) + 1})`;
-        }
-        parts.unshift(part);
-        node = parent;
-      }
-      return parts.join(' > ');
+    bar.style.cssText = 'position:fixed;bottom:14px;right:14px;z-index:2147483647;width:min(440px,92vw);background:#121318;color:#f5f5f7;border:1px solid #ff0b2a;border-radius:12px;padding:12px;box-shadow:0 14px 36px rgba(0,0,0,0.6);font:12px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;';
+
+    const title = document.createElement('div');
+    title.style.cssText = 'font-weight:700;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;';
+    const titleText = document.createElement('span');
+    titleText.textContent = 'MorphAgent Picker — Click page element to lock';
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.textContent = 'Esc';
+    closeBtn.style.cssText = 'background:#23242c;color:#cbd5e1;border:1px solid #3f3f4a;border-radius:6px;padding:2px 8px;cursor:pointer;font-size:11px;';
+    title.append(titleText, closeBtn);
+
+    const input = document.createElement('input');
+    input.id = 'morph-picker-selector';
+    input.type = 'text';
+    input.placeholder = 'Hover and click any element...';
+    input.style.cssText = 'width:100%;box-sizing:border-box;background:#0a0b0e;color:#f8fafc;border:1px solid #2e303c;border-radius:7px;padding:7px 9px;font:11.5px ui-monospace,SFMono-Regular,monospace;margin-bottom:8px;';
+
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;align-items:center;';
+    const mkBtn = (text, bg, border) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = text;
+      b.style.cssText = `background:${bg};color:#fff;border:1px solid ${border};border-radius:7px;padding:5px 10px;cursor:pointer;font-weight:600;font-size:11px;`;
+      return b;
     };
+    const widenBtn = mkBtn('Widen ▲', '#22242e', '#383b4a');
+    const narrowBtn = mkBtn('Narrow ▼', '#22242e', '#383b4a');
+    const blockSrcBtn = mkBtn('Block Domain', '#2c1820', '#7f1d1d');
+    blockSrcBtn.style.display = 'none';
+    const hideBtn = mkBtn('Hide Element', '#d90429', '#ff2a4b');
+    row.append(widenBtn, narrowBtn, blockSrcBtn, hideBtn);
+
+    bar.append(title, input, row);
+    document.documentElement.append(box, bar);
+
+    let lockedEl = null;
+    let stack = [];
+    let detectedSrcHost = '';
+
+    const highlight = (el) => {
+      if (!(el instanceof Element) || bar.contains(el) || el === box) return;
+      const rect = el.getBoundingClientRect();
+      box.style.left = rect.left + 'px';
+      box.style.top = rect.top + 'px';
+      box.style.width = rect.width + 'px';
+      box.style.height = rect.height + 'px';
+      input.value = selectorFor(el, [box, bar]);
+      const srcEl = el.matches('[src],[href]') ? el : el.querySelector('[src],[href]');
+      detectedSrcHost = '';
+      if (srcEl) {
+        try {
+          const u = new URL(srcEl.src || srcEl.href, location.href);
+          if (u.hostname && u.hostname !== location.hostname) detectedSrcHost = u.hostname;
+        } catch {}
+      }
+      if (detectedSrcHost) {
+        blockSrcBtn.textContent = `Block ${detectedSrcHost}`;
+        blockSrcBtn.style.display = 'inline-block';
+      } else {
+        blockSrcBtn.style.display = 'none';
+      }
+    };
+
     const stop = () => {
       document.removeEventListener('mousemove', move, true);
       document.removeEventListener('click', choose, true);
@@ -336,22 +638,60 @@
       box.remove();
       bar.remove();
     };
+    closeBtn.addEventListener('click', stop);
+
     const move = event => {
+      if (lockedEl) return;
       const target = event.target;
-      if (!(target instanceof Element) || target === bar) return;
-      const rect = target.getBoundingClientRect();
-      box.style.left = rect.left + 'px';
-      box.style.top = rect.top + 'px';
-      box.style.width = rect.width + 'px';
-      box.style.height = rect.height + 'px';
+      if (!(target instanceof Element) || bar.contains(target)) return;
+      highlight(target);
     };
     const choose = event => {
+      if (bar.contains(event.target)) return;
       event.preventDefault();
       event.stopPropagation();
-      const selector = selectorFor(event.target);
-      stop();
-      if (selector) notifyExtension({ type: 'save-cosmetic-rule', data: { domain: location.hostname, selector } });
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      lockedEl = target;
+      stack = [target];
+      titleText.textContent = 'Target Locked — Adjust selector or Hide';
+      highlight(target);
     };
+    widenBtn.addEventListener('click', () => {
+      if (lockedEl && lockedEl.parentElement && lockedEl.parentElement !== document.documentElement) {
+        lockedEl = lockedEl.parentElement;
+        stack.push(lockedEl);
+        highlight(lockedEl);
+      }
+    });
+    narrowBtn.addEventListener('click', () => {
+      if (stack.length > 1) {
+        stack.pop();
+        lockedEl = stack[stack.length - 1];
+        highlight(lockedEl);
+      }
+    });
+    blockSrcBtn.addEventListener('click', () => {
+      if (!detectedSrcHost) return;
+      notifyExtension({
+        type: 'set-item-firewall-rule',
+        data: { scopeHost: location.hostname, targetType: 'domain', target: detectedSrcHost, resourceType: '*', action: 'block' }
+      });
+      if (lockedEl) lockedEl.style.setProperty('display', 'none', 'important');
+      stop();
+    });
+    hideBtn.addEventListener('click', () => {
+      const sel = input.value.trim();
+      if (sel) {
+        notifyExtension({ type: 'save-cosmetic-rule', data: { domain: location.hostname, selector: sel } });
+        try {
+          document.querySelectorAll(sel).forEach(el => {
+            if (!bar.contains(el) && el !== box) el.style.setProperty('display', 'none', 'important');
+          });
+        } catch {}
+      }
+      stop();
+    });
     const cancel = event => { if (event.key === 'Escape') stop(); };
     document.addEventListener('mousemove', move, true);
     document.addEventListener('click', choose, true);
@@ -384,8 +724,18 @@
               const badge = document.createElement('div');
               badge.id = 'morph-proxy-tunnel-badge';
               badge.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);background:#181818;color:#ffffff;border:1px solid #ff0b2a;box-shadow:0 4px 20px rgba(255,11,42,0.4);border-radius:8px;padding:10px 18px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:12px;z-index:9999999;display:flex;align-items:center;gap:10px;pointer-events:none;';
-              const dot = '<span style="display:inline-block;width:8px;height:8px;background:#ff0b2a;border-radius:50%;box-shadow:0 0 8px #ff0b2a;"></span>';
-              badge.innerHTML = `${dot}<span style="font-weight:700;letter-spacing:0.5px;color:#ff0b2a;">MORPHAGENT TUNNEL:</span> Connecting anonymously to <span style="font-weight:600;color:#fff;">${morphTarget}</span> via <span style="color:#10b981;font-weight:600;">${morphCountry.toUpperCase()}</span> exit node...`;
+              const dotEl = document.createElement('span');
+              dotEl.style.cssText = 'display:inline-block;width:8px;height:8px;background:#ff0b2a;border-radius:50%;box-shadow:0 0 8px #ff0b2a;';
+              const labelEl = document.createElement('span');
+              labelEl.style.cssText = 'font-weight:700;letter-spacing:0.5px;color:#ff0b2a;';
+              labelEl.textContent = 'MORPHAGENT TUNNEL:';
+              const targetEl = document.createElement('span');
+              targetEl.style.cssText = 'font-weight:600;color:#fff;';
+              targetEl.textContent = morphTarget;
+              const countryEl = document.createElement('span');
+              countryEl.style.cssText = 'color:#10b981;font-weight:600;';
+              countryEl.textContent = morphCountry.toUpperCase();
+              badge.append(dotEl, labelEl, document.createTextNode(' Connecting anonymously to '), targetEl, document.createTextNode(' via '), countryEl, document.createTextNode(' exit node...'));
               document.body.appendChild(badge);
             }
 

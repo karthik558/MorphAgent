@@ -39,7 +39,30 @@
             font-size: 13px;
             margin: 0;
             white-space: pre-wrap;
+            overflow-wrap: anywhere;
             color: var(--text-primary);
+        }
+        .lab-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 18px;
+            padding: 14px 16px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-primary);
+            border-radius: var(--radius);
+        }
+        .lab-toolbar-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .lab-toolbar select {
+            min-width: 240px;
+            max-width: 380px;
         }
         
         .theme-toggle-btn {
@@ -68,8 +91,8 @@
         <header class="header">
             <div class="header-content" style="display: flex; justify-content: space-between; align-items: center;">
                 <div class="title-section">
-                    <h1>MorphAgent Ultimate Privacy Test</h1>
-                    <p>Enable <strong>Detection Shield</strong> and <strong>Location Spoofing</strong> in the extension, reload this page, and check the values below.</p>
+                    <h1>MorphAgent Spoof &amp; Stealth Lab</h1>
+                    <p>Compare configured system, GPU, WebAuthn, and SafetyNet overrides against any open HTTP/HTTPS website tab in real time.</p>
                 </div>
                 <button class="theme-toggle-btn" id="themeToggle" title="Toggle theme">
                     <svg class="light-icon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
@@ -84,7 +107,18 @@
 
         <!-- Main Content -->
         <main class="main-content">
-            <section class="settings-section">
+            <section class="settings-section active-section">
+                <div class="lab-toolbar">
+                    <div style="font-size: 12px; color: var(--text-secondary);">
+                        <strong>Target Website Tab</strong> · Select an open webpage to inspect live injected values in <code>MAIN</code> world:
+                    </div>
+                    <div class="lab-toolbar-controls">
+                        <select id="lab-target-tab" class="custom-select" aria-label="Target website tab">
+                            <option value="">Loading website tabs...</option>
+                        </select>
+                        <button type="button" id="profile-diff-run" class="btn btn-solid" style="height: 34px; font-size: 12px;">Inspect Website Tab</button>
+                    </div>
+                </div>
                 <div class="test-grid">
                     <div class="test-card">
                         <h3>1. Hardware Info</h3>
@@ -142,15 +176,25 @@
                     </div>
 
                     <div class="test-card">
-                        <h3>12. Profile diff</h3>
-                        <pre id="profile-diff">Checking the active website…</pre>
-                        <button type="button" id="profile-diff-run" class="btn btn-outline" style="margin-top:12px;">Check active tab</button>
+                        <h3>12. Profile &amp; Worker Parity Diff</h3>
+                        <pre id="profile-diff">Checking open website tabs…</pre>
+                    </div>
+
+                    <div class="test-card">
+                        <h3>13. Hardware Auth / WebAuthn Shield</h3>
+                        <div id="webauthn-info"><pre id="webauthn-out">Checking WebAuthn...</pre></div>
+                    </div>
+
+                    <div class="test-card">
+                        <h3>14. SafetyNet &amp; Environment Integrity</h3>
+                        <div id="safetynet-info"><pre id="safetynet-out">Checking integrity signals...</pre></div>
                     </div>
                 </div>
             </section>
         </main>
     </div>
 
+    <script type="module" src="js/identity.mjs"></script>
     <script src="js/spoof-test.js"></script>
 
 </body>

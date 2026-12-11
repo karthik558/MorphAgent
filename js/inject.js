@@ -10,16 +10,85 @@
     // Wait for extension-owned preferences. Page storage may be stale or modified by the site.
     window.__MORPH_SYNC_LOADED = isSettingsLoaded;
     window.__MORPH_AGENT_SETTINGS__ = {};
+    window.__MORPH_FLAGS__ = {};
+    window.__MORPH_ACTIVE_HARDWARE__ = { ua: '', cores: 0, memory: 0, languages: [], screen: null, webgl: null, webgpu: null, arch: '' };
+
+    const nativeToString = Function.prototype.toString;
+    const spoofedFuncNames = new Map();
+    const cloak = (fn, name) => {
+      if (typeof fn === 'function') {
+        spoofedFuncNames.set(fn, name !== undefined ? name : (fn.name || ''));
+      }
+      return fn;
+    };
+    const safeToString = function toString() {
+      if (spoofedFuncNames.has(this)) {
+        const n = spoofedFuncNames.get(this);
+        return n ? `function ${n}() { [native code] }` : 'function () { [native code] }';
+      }
+      return nativeToString.apply(this, arguments);
+    };
+    spoofedFuncNames.set(safeToString, 'toString');
+    try { Function.prototype.toString = safeToString; } catch (e) { }
+
+    const defineNativeGetter = (target, prop, getter) => {
+      if (!target) return;
+      try {
+        cloak(getter, `get ${prop}`);
+        Object.defineProperty(target, prop, { get: getter, enumerable: true, configurable: true });
+      } catch (e) { }
+    };
+
+    const lastThreatAt = new Map();
+    const emitThreat = (type, details = '') => {
+      try {
+        const now = Date.now();
+        const prev = lastThreatAt.get(type) || 0;
+        if (now - prev < 5000) return;
+        lastThreatAt.set(type, now);
+        const actionMap = {
+          'Canvas DataURL': 'Cryptographic sub-pixel noise injected into toDataURL()',
+          'Canvas Pixel Read': 'Noise matrix applied to getImageData() / toBlob()',
+          'Canvas Font Metrics': 'Micro-jitter applied to TextMetrics measurements',
+          'WebGL Parameter': 'Masked UNMASKED_RENDERER_WEBGL & Vendor strings',
+          'WebGL Pixel Read': 'Pixel readback buffer scrambled with noise',
+          'Audio Analyser': 'Frequency micro-jitter applied to AnalyserNode',
+          'Battery API': 'Static 85% discharging level returned',
+          'Timing (performance.now)': 'Spectre-mitigating micro-jitter added',
+          'Clipboard Read': 'Silent rejection (NotAllowedError returned)',
+          'DRM Access': 'Proprietary KeySystems blocked to conceal OS',
+          'ClientRects': 'Sub-pixel bounding box layout jitter added',
+          'WebAuthn Probe': 'Platform authenticator capabilities normalized/masked',
+          'SafetyNet / Integrity': 'Environment attestation and webdriver probes concealed',
+          'Hardware Peripherals': 'USB/HID/Bluetooth/Serial hardware APIs masked'
+        };
+        window.dispatchEvent(new CustomEvent('morph-threat-detected', {
+          detail: {
+            type,
+            domain: window.location.hostname || 'localhost',
+            actionTaken: actionMap[type] || 'Protected by MorphAgent Stealth Matrix',
+            details: details || '',
+            timestamp: now
+          }
+        }));
+      } catch (e) { }
+    };
+
+    function snapHardware(value, steps) {
+      return steps.reduce((best, item) => Math.abs(item - value) < Math.abs(best - value) ? item : best, steps[0]);
+    }
 
     function applyStealthSettings(s) {
       if (!s) return;
+      window.__MORPH_FLAGS__ = s;
       if (window.location.hostname && (window.location.hostname === 'proxyium.com' || window.location.hostname.endsWith('.proxyium.com'))) {
         s.touchSpoofEnabled = false;
         s.geoSpoofEnabled = false;
       }
       const uaSpoofEnabled = s.uaSpoofEnabled !== false;
       const ua = s.selectedUA || '';
-      const isMobile = ua ? /Android|iPhone|iPad|iPod|Mobile/i.test(ua) : false;
+      const activeUA = (uaSpoofEnabled && ua) ? ua : (navigator.userAgent || '');
+      const isMobile = activeUA ? /Android|iPhone|iPad|iPod|Mobile/i.test(activeUA) : false;
 
       // Tracking Protection: Global Privacy Control & Do Not Track Signals
       if (s.sendDntGpcEnabled !== false) {
@@ -107,103 +176,124 @@
         };
 
         const getVendor = (str) => {
-          if (str.includes('Safari') && !str.includes('Chrome') && !str.includes('Edg')) return 'Apple Computer, Inc.';
-          if (str.includes('Firefox')) return '';
+          if (str.includes('Safari') && !/(?:Chrome|Chromium|Edg|EdgA|OPR)\//.test(str)) return 'Apple Computer, Inc.';
+          if (str.includes('Firefox') || str.includes('FxiOS')) return '';
           return 'Google Inc.';
         };
 
-        Object.defineProperty(Navigator.prototype, 'userAgent', { get: () => ua, configurable: true });
-        Object.defineProperty(Navigator.prototype, 'appVersion', { get: () => ua.replace(/^Mozilla\//, ''), configurable: true });
-        Object.defineProperty(Navigator.prototype, 'platform', { get: () => getPlatform(ua), configurable: true });
-        Object.defineProperty(Navigator.prototype, 'vendor', { get: () => getVendor(ua), configurable: true });
+        const getOscpu = (str) => {
+          if (str.includes('Windows NT 10.0')) return 'Windows NT 10.0; Win64; x64';
+          if (str.includes('Macintosh') || str.includes('Mac OS X')) return 'Intel Mac OS X 10.15';
+          if (str.includes('Android')) return 'Linux armv81';
+          if (str.includes('Linux')) return 'Linux x86_64';
+          return 'Windows NT 10.0; Win64; x64';
+        };
+
+        defineNativeGetter(Navigator.prototype, 'userAgent', () => ua);
+        defineNativeGetter(Navigator.prototype, 'appVersion', () => ua.replace(/^Mozilla\//, ''));
+        defineNativeGetter(Navigator.prototype, 'platform', () => getPlatform(ua));
+        defineNativeGetter(Navigator.prototype, 'vendor', () => getVendor(ua));
+        if (ua.includes('Firefox')) {
+          defineNativeGetter(Navigator.prototype, 'oscpu', () => getOscpu(ua));
+        }
 
         let brandName = 'Google Chrome';
         let majorVer = '145';
         let fullVer = '145.0.0.0';
         let osName = 'Windows';
 
-        if (ua.includes('Edg')) { brandName = 'Microsoft Edge'; const m = ua.match(/Edg\/([0-9.]+)/); if (m) { fullVer = m[1]; majorVer = fullVer.split('.')[0]; } }
-        else if (ua.includes('Chrome')) { brandName = 'Google Chrome'; const m = ua.match(/Chrome\/([0-9.]+)/); if (m) { fullVer = m[1]; majorVer = fullVer.split('.')[0]; } }
-        else if (ua.includes('Firefox')) { brandName = 'Mozilla Firefox'; const m = ua.match(/Firefox\/([0-9.]+)/); if (m) { fullVer = m[1]; majorVer = fullVer.split('.')[0]; } }
+        if (/(?:Edg|EdgA)\/([0-9.]+)/.test(ua)) {
+          brandName = 'Microsoft Edge';
+          const m = ua.match(/(?:Edg|EdgA)\/([0-9.]+)/);
+          if (m) { fullVer = m[1]; majorVer = fullVer.split('.')[0]; }
+        } else if (/OPR\/([0-9.]+)/.test(ua)) {
+          brandName = 'Opera';
+          const m = ua.match(/OPR\/([0-9.]+)/);
+          if (m) { fullVer = m[1]; majorVer = fullVer.split('.')[0]; }
+        } else if (ua.includes('Chrome')) {
+          brandName = 'Google Chrome';
+          const m = ua.match(/Chrome\/([0-9.]+)/);
+          if (m) { fullVer = m[1]; majorVer = fullVer.split('.')[0]; }
+        } else if (ua.includes('Firefox')) {
+          brandName = 'Mozilla Firefox';
+          const m = ua.match(/Firefox\/([0-9.]+)/);
+          if (m) { fullVer = m[1]; majorVer = fullVer.split('.')[0]; }
+        }
 
         if (ua.includes('Windows')) osName = 'Windows';
         else if (ua.includes('iPhone') || ua.includes('iPad')) osName = 'iOS';
         else if (ua.includes('Mac OS X') || ua.includes('Macintosh')) osName = 'macOS';
         else if (ua.includes('Android')) osName = 'Android';
+        else if (ua.includes('CrOS')) osName = 'Chrome OS';
         else if (ua.includes('Linux')) osName = 'Linux';
 
         const brands = [
+          { brand: 'Not(A:Brand', version: '99' },
           { brand: 'Chromium', version: majorVer },
           { brand: brandName, version: majorVer }
         ];
 
         const fullVersionList = [
+          { brand: 'Not(A:Brand', version: '99.0.0.0' },
           { brand: 'Chromium', version: fullVer },
           { brand: brandName, version: fullVer }
         ];
 
+        const isChromiumUA = /(?:Chrome|Chromium|Edg|EdgA|OPR)\//.test(ua) && !/CriOS|FxiOS/.test(ua);
+        const resolvedArch = (s.customArch && s.customArch !== 'auto')
+          ? s.customArch
+          : (s.identityBundle && (s.identityBundle.arch || s.identityBundle.architecture)) || (/Android|iPhone|iPad|arm|aarch/i.test(ua) ? 'arm' : 'x86');
+        const resolvedBitness = /arm64|aarch64|Win64|x64|x86_64|Intel Mac/i.test(ua) || resolvedArch === 'arm' ? '64' : '64';
+        const winPlatVer = ua.includes('Windows NT 10.0') ? '15.0.0' : '';
+        const platVer = ua.match(/Android ([\d.]+)/)?.[1]
+          || winPlatVer
+          || ua.match(/Mac OS X ([\d_]+)/)?.[1]?.replaceAll('_', '.')
+          || '';
+
         const userAgentDataObj = {
-          brands: brands,
-          mobile: /Mobile/.test(ua),
+          brands,
+          mobile: /Android|Mobile/i.test(ua),
           platform: osName,
-          getHighEntropyValues: function (hints) {
+          getHighEntropyValues: cloak(function getHighEntropyValues(hints) {
             const values = {
-              platformVersion: (ua.match(/Android ([\d.]+)/)?.[1] || ua.match(/Windows NT ([\d.]+)/)?.[1] || ua.match(/Mac OS X ([\d_]+)/)?.[1]?.replaceAll('_','.') || ''),
-              architecture: /Android|iPhone|iPad|arm|aarch/i.test(ua) ? 'arm' : 'x86',
-              bitness: /Win64|x64|x86_64|aarch64/.test(ua) ? '64' : '',
+              platformVersion: platVer,
+              architecture: resolvedArch,
+              bitness: resolvedBitness,
+              formFactors: /Android|Mobile/i.test(ua) ? ['Mobile'] : ['Desktop'],
               model: ua.match(/Android[^;]*;\s*([^;)]+?)(?: Build\/|\))/)?.[1] || '',
-              fullVersionList, uaFullVersion:fullVer, wow64:/WOW64/.test(ua)
+              fullVersionList,
+              uaFullVersion: fullVer,
+              wow64: /WOW64/.test(ua)
             };
-            return Promise.resolve({brands,mobile:/Mobile/.test(ua),platform:osName,...Object.fromEntries(Array.from(hints || []).filter(k=>Object.hasOwn(values,k)).map(k=>[k,values[k]]))});
-          },
-          toJSON: function () {
-            return { brands: brands, mobile: /Mobile/.test(ua), platform: osName };
-          }
+            return Promise.resolve({
+              brands,
+              mobile: /Android|Mobile/i.test(ua),
+              platform: osName,
+              ...Object.fromEntries(Array.from(hints || []).filter(k => Object.hasOwn(values, k)).map(k => [k, values[k]]))
+            });
+          }, 'getHighEntropyValues'),
+          toJSON: cloak(function toJSON() {
+            return { brands, mobile: /Android|Mobile/i.test(ua), platform: osName };
+          }, 'toJSON')
         };
 
-        Object.defineProperty(Navigator.prototype, 'userAgentData', { get: () => /(?:Chrome|Chromium)\//.test(ua) ? userAgentDataObj : undefined, configurable: true });
+        defineNativeGetter(Navigator.prototype, 'userAgentData', () => isChromiumUA ? userAgentDataObj : undefined);
       }
 
       // Touch Spoofing
       if (s.touchSpoofEnabled) {
-        const maxTouchPoints = s.maxTouchPoints ?? (s.selectedUA && /Android|iPhone|iPad/i.test(s.selectedUA) ? 5 : 0);
-        Object.defineProperty(Navigator.prototype, 'maxTouchPoints', { get: () => maxTouchPoints, configurable: true });
+        const maxTouchPoints = s.maxTouchPoints ?? (activeUA && /Android|iPhone|iPad/i.test(activeUA) ? 5 : 0);
+        defineNativeGetter(Navigator.prototype, 'maxTouchPoints', () => maxTouchPoints);
       }
 
-      // Threat Telemetry Emitter with rich vector details
-      const emitThreat = (type, details = '') => {
-        try {
-          const actionMap = {
-            'Canvas DataURL': 'Cryptographic sub-pixel noise injected into toDataURL()',
-            'Canvas Pixel Read': 'Noise matrix applied to getImageData() / toBlob()',
-            'WebGL Parameter': 'Masked UNMASKED_RENDERER_WEBGL & Vendor strings',
-            'WebGL Pixel Read': 'Pixel readback buffer scrambled with noise',
-            'Audio Analyser': 'Frequency micro-jitter applied to AnalyserNode',
-            'Battery API': 'Static 85% discharging level returned',
-            'Timing (performance.now)': 'Spectre-mitigating micro-jitter added',
-            'Clipboard Read': 'Silent rejection (NotAllowedError returned)',
-            'DRM Access': 'Proprietary KeySystems blocked to conceal OS',
-            'ClientRects': 'Sub-pixel bounding box layout jitter added'
-          };
-          window.dispatchEvent(new CustomEvent('morph-threat-detected', {
-            detail: {
-              type,
-              domain: window.location.hostname || 'localhost',
-              actionTaken: actionMap[type] || 'Protected by MorphAgent Stealth Matrix',
-              details: details || '',
-              timestamp: Date.now()
-            }
-          }));
-        } catch (e) { }
-      };
-
       // CSS Media Query Spoofing
-      if (s.mediaQuerySpoofEnabled && window.matchMedia) {
+      if (s.mediaQuerySpoofEnabled && window.matchMedia && !window.__MORPH_MATCHMEDIA_WRAPPED__) {
+        window.__MORPH_MATCHMEDIA_WRAPPED__ = true;
         const origMatchMedia = window.matchMedia;
-        window.matchMedia = function (query) {
-          if (typeof query === 'string' && query.includes('prefers-color-scheme')) {
+        window.matchMedia = cloak(function matchMedia(query) {
+          if (window.__MORPH_FLAGS__.mediaQuerySpoofEnabled && typeof query === 'string' && query.includes('prefers-color-scheme')) {
             return {
-              matches: query.includes('dark') ? false : true, // Force light mode default or whatever spoof
+              matches: !query.includes('dark'),
               media: query,
               onchange: null,
               addListener: function () { },
@@ -214,79 +304,97 @@
             };
           }
           return origMatchMedia.apply(this, arguments);
-        };
+        }, 'matchMedia');
       }
 
-      if (s.hardwareHarmonizeEnabled !== false && uaSpoofEnabled && ua) {
-        // Hardware & Memory Harmonization Engine
-        let cores = s.hardwareConcurrency;
-        let memory = s.deviceMemory;
+      // Resolve & Harmonize CPU Cores, RAM, GPU & Screen Metrics (Works out of the box and updates live)
+      let resolvedCores = s.identityBundle && s.identityBundle.cores ? Number(s.identityBundle.cores) : (s.hardwareConcurrency ? Number(s.hardwareConcurrency) : 0);
+      let resolvedMemory = s.identityBundle && s.identityBundle.memory ? Number(s.identityBundle.memory) : (s.deviceMemory ? Number(s.deviceMemory) : 0);
 
-        if (!cores) {
-          if (ua.includes('iPhone') || ua.includes('iPad')) {
-            cores = 6; // Apple Silicon mobile A/M chip
-            memory = 8;
-          } else if (ua.includes('Android')) {
-            cores = 8; // Modern Octa-core Android
-            memory = 8;
-          } else if (ua.includes('PlayStation') || ua.includes('Xbox')) {
-            cores = 8;
-            memory = 16;
-          } else if (ua.includes('Macintosh') || ua.includes('Mac OS X')) {
-            cores = 8; // Apple Silicon M2/M3 base
-            memory = 16;
-          } else {
-            cores = 8; // Modern Desktop PC
-            memory = 16;
-          }
+      if (!resolvedCores || !resolvedMemory) {
+        if (/iPhone|iPad/i.test(activeUA)) {
+          resolvedCores = resolvedCores || 6;
+          resolvedMemory = resolvedMemory || 8;
+        } else if (/Android/i.test(activeUA)) {
+          resolvedCores = resolvedCores || 8;
+          resolvedMemory = resolvedMemory || 8;
+        } else if (/PlayStation|Xbox/i.test(activeUA)) {
+          resolvedCores = resolvedCores || 8;
+          resolvedMemory = resolvedMemory || 16;
+        } else {
+          resolvedCores = resolvedCores || 8;
+          resolvedMemory = resolvedMemory || 16;
         }
+      }
 
-        if (s.customHardwareCores && s.customHardwareCores !== 'auto') {
-          cores = Number(s.customHardwareCores) || cores;
-        }
-        if (s.customDeviceMemory && s.customDeviceMemory !== 'auto') {
-          memory = Number(s.customDeviceMemory) || memory;
-        }
-        const snap = (value, steps) => steps.reduce((best, item) => Math.abs(item - value) < Math.abs(best - value) ? item : best, steps[0]);
-        cores = snap(cores, [2, 4, 6, 8, 10, 12, 16, 24, 32, 64, 128]);
-        memory = snap(memory, [2, 4, 8, 16, 32, 64, 128]);
+      if (s.customHardwareCores && s.customHardwareCores !== 'auto') {
+        const parsedCores = Number(s.customHardwareCores);
+        if (parsedCores > 0) resolvedCores = parsedCores;
+      }
+      if (s.customDeviceMemory && s.customDeviceMemory !== 'auto') {
+        const parsedMem = Number(s.customDeviceMemory);
+        if (parsedMem > 0) resolvedMemory = parsedMem;
+      }
 
-        Object.defineProperty(Navigator.prototype, 'hardwareConcurrency', { get: () => cores, configurable: true });
-        Object.defineProperty(Navigator.prototype, 'deviceMemory', { get: () => memory, configurable: true });
+      resolvedCores = snapHardware(resolvedCores, [2, 4, 6, 8, 10, 12, 16, 24, 32, 64, 128]);
+      resolvedMemory = snapHardware(resolvedMemory, [2, 4, 8, 12, 16, 32, 64, 128]);
 
+      const hwState = {
+        ua: activeUA,
+        cores: resolvedCores,
+        memory: resolvedMemory,
+        languages: (s.identityBundle && s.identityBundle.languages) || [],
+        screen: (s.identityBundle && s.identityBundle.screen) || null,
+        webgl: (s.identityBundle && s.identityBundle.webgl) || null,
+        webgpu: (s.identityBundle && s.identityBundle.webgpu) || null,
+        arch: (s.customArch && s.customArch !== 'auto') ? s.customArch : ((s.identityBundle && (s.identityBundle.arch || s.identityBundle.architecture)) || (/arm|aarch|iPhone|iPad|Android/i.test(activeUA) ? 'arm' : 'x86'))
+      };
+      window.__MORPH_ACTIVE_HARDWARE__ = hwState;
+
+      if (s.hardwareHarmonizeEnabled !== false) {
+        defineNativeGetter(Navigator.prototype, 'hardwareConcurrency', () => window.__MORPH_ACTIVE_HARDWARE__.cores);
+        defineNativeGetter(Navigator.prototype, 'deviceMemory', () => window.__MORPH_ACTIVE_HARDWARE__.memory);
       }
 
       // Hardware & Screen Stealth Protections
-      if (s.jsProtectEnabled) {
+      if (s.jsProtectEnabled !== false) {
         const domainHash = Array.from(window.location.hostname || "localhost").reduce((acc, char) => (acc * 31 + char.charCodeAt(0)) % 100000, 0);
 
         // Precision Timing Shield (Anti-Spectre)
-        if (s.timingShieldEnabled && !window.__MORPH_TIMING_PROTECTED && window.performance && performance.now) {
+        if (s.timingShieldEnabled !== false && !window.__MORPH_TIMING_PROTECTED && window.performance && performance.now) {
           window.__MORPH_TIMING_PROTECTED = true;
           const origNow = performance.now;
           let lastNow = 0;
-          performance.now = function () {
+          performance.now = cloak(function now() {
+            if (window.__MORPH_FLAGS__.jsProtectEnabled === false || window.__MORPH_FLAGS__.timingShieldEnabled === false) {
+              return origNow.call(this);
+            }
             emitThreat('Timing (performance.now)');
-            const now = origNow.call(this);
-            const jitter = (Math.random() * 0.1) - 0.05; // +/- 0.05ms
-            lastNow = Math.max(lastNow, now + jitter);
+            const val = origNow.call(this);
+            const jitter = (Math.random() * 0.1) - 0.05;
+            lastNow = Math.max(lastNow, val + jitter);
             return lastNow;
-          };
+          }, 'now');
         }
 
         // Clipboard Defender
-        if (!window.__MORPH_CLIPBOARD_PROTECTED && window.navigator && navigator.clipboard) {
+        if (s.clipboardProtectEnabled !== false && !window.__MORPH_CLIPBOARD_PROTECTED && window.navigator && navigator.clipboard) {
           window.__MORPH_CLIPBOARD_PROTECTED = true;
           if (navigator.clipboard.readText) {
-            navigator.clipboard.readText = function () {
+            const origReadText = navigator.clipboard.readText;
+            navigator.clipboard.readText = cloak(function readText() {
+              if (window.__MORPH_FLAGS__.jsProtectEnabled === false || window.__MORPH_FLAGS__.clipboardProtectEnabled === false) {
+                return origReadText.apply(this, arguments);
+              }
               emitThreat('Clipboard Read');
               return Promise.reject(new DOMException('Read permission denied.', 'NotAllowedError'));
-            };
+            }, 'readText');
           }
         }
 
         // Navigator Plugins & MimeTypes Spoofing
-        if (window.navigator) {
+        if (window.navigator && !window.__MORPH_PLUGINS_PROTECTED) {
+          window.__MORPH_PLUGINS_PROTECTED = true;
           const fakePlugin = {
             description: "Portable Document Format",
             filename: "internal-pdf-viewer",
@@ -305,145 +413,192 @@
           const fakeMimeArray = { 0: fakeMime, length: 1, 'application/pdf': fakeMime };
           Object.setPrototypeOf(fakeMimeArray, MimeTypeArray.prototype);
 
-          try {
-            Object.defineProperty(Navigator.prototype, 'plugins', { get: () => fakePluginArray, configurable: true });
-            Object.defineProperty(Navigator.prototype, 'mimeTypes', { get: () => fakeMimeArray, configurable: true });
-          } catch (e) { }
+          defineNativeGetter(Navigator.prototype, 'plugins', () => fakePluginArray);
+          defineNativeGetter(Navigator.prototype, 'mimeTypes', () => fakeMimeArray);
         }
 
-        // Spoof Screen Metrics. A matched profile replaces the default desktop size.
-        const screenSpec = s.identityBundle && s.identityBundle.screen;
-        const screenWidth = screenSpec && Number.isFinite(Number(screenSpec.width)) ? Number(screenSpec.width) : 1920;
-        const screenHeight = screenSpec && Number.isFinite(Number(screenSpec.height)) ? Number(screenSpec.height) : 1080;
-        const screenDepth = screenSpec && Number.isFinite(Number(screenSpec.colorDepth)) ? Number(screenSpec.colorDepth) : 24;
-        if (window.Screen) {
-          Object.defineProperty(Screen.prototype, 'width', { get: () => screenWidth, configurable: true });
-          Object.defineProperty(Screen.prototype, 'height', { get: () => screenHeight, configurable: true });
-          Object.defineProperty(Screen.prototype, 'colorDepth', { get: () => screenDepth, configurable: true });
-          Object.defineProperty(Screen.prototype, 'pixelDepth', { get: () => screenDepth, configurable: true });
-          if (screenSpec) {
-            Object.defineProperty(Screen.prototype, 'availWidth', { get: () => screenWidth, configurable: true });
-            Object.defineProperty(Screen.prototype, 'availHeight', { get: () => screenHeight, configurable: true });
-          }
-        }
-        Object.defineProperty(window, 'innerWidth', { get: () => screenWidth, configurable: true });
-        Object.defineProperty(window, 'innerHeight', { get: () => screenHeight, configurable: true });
-        if (screenSpec && Number.isFinite(Number(screenSpec.devicePixelRatio))) {
-          Object.defineProperty(window, 'devicePixelRatio', { get: () => Number(screenSpec.devicePixelRatio), configurable: true });
+        // Spoof Screen Metrics dynamically from active hardware bundle & align outer geometry
+        const getScreenMetrics = () => {
+          const spec = (window.__MORPH_ACTIVE_HARDWARE__ && window.__MORPH_ACTIVE_HARDWARE__.screen) || null;
+          return {
+            width: spec && Number.isFinite(Number(spec.width)) ? Number(spec.width) : 1920,
+            height: spec && Number.isFinite(Number(spec.height)) ? Number(spec.height) : 1080,
+            colorDepth: spec && Number.isFinite(Number(spec.colorDepth)) ? Number(spec.colorDepth) : 24,
+            dpr: spec && Number.isFinite(Number(spec.devicePixelRatio)) ? Number(spec.devicePixelRatio) : null
+          };
+        };
+        if (!window.__MORPH_SCREEN_PROTECTED && window.Screen) {
+          window.__MORPH_SCREEN_PROTECTED = true;
+          defineNativeGetter(Screen.prototype, 'width', () => getScreenMetrics().width);
+          defineNativeGetter(Screen.prototype, 'height', () => getScreenMetrics().height);
+          defineNativeGetter(Screen.prototype, 'availWidth', () => getScreenMetrics().width);
+          defineNativeGetter(Screen.prototype, 'availHeight', () => getScreenMetrics().height);
+          defineNativeGetter(Screen.prototype, 'colorDepth', () => getScreenMetrics().colorDepth);
+          defineNativeGetter(Screen.prototype, 'pixelDepth', () => getScreenMetrics().colorDepth);
+          defineNativeGetter(window, 'outerWidth', () => getScreenMetrics().width);
+          defineNativeGetter(window, 'outerHeight', () => getScreenMetrics().height);
+          const origInnerW = Object.getOwnPropertyDescriptor(window, 'innerWidth');
+          const origInnerH = Object.getOwnPropertyDescriptor(window, 'innerHeight');
+          const origDPR = Object.getOwnPropertyDescriptor(window, 'devicePixelRatio');
+          defineNativeGetter(window, 'innerWidth', () => {
+            const flags = window.__MORPH_FLAGS__ || {};
+            if (flags.activeCategory === 'mobile' || flags.activeCategory === 'tablet' || flags.customScreenPreset) {
+              return getScreenMetrics().width;
+            }
+            return origInnerW && origInnerW.get ? origInnerW.get.call(window) : (origInnerW ? origInnerW.value : getScreenMetrics().width);
+          });
+          defineNativeGetter(window, 'innerHeight', () => {
+            const flags = window.__MORPH_FLAGS__ || {};
+            if (flags.activeCategory === 'mobile' || flags.activeCategory === 'tablet' || flags.customScreenPreset) {
+              return getScreenMetrics().height;
+            }
+            return origInnerH && origInnerH.get ? origInnerH.get.call(window) : (origInnerH ? origInnerH.value : getScreenMetrics().height);
+          });
+          defineNativeGetter(window, 'devicePixelRatio', () => {
+            const dpr = getScreenMetrics().dpr;
+            if (dpr !== null) return dpr;
+            return origDPR && origDPR.get ? origDPR.get.call(window) : (origDPR ? origDPR.value : 1);
+          });
         }
 
         // Spoof Media Devices (Webcams/Mics)
-        if (window.MediaDevices && MediaDevices.prototype.enumerateDevices) {
-          MediaDevices.prototype.enumerateDevices = function () {
+        if (!window.__MORPH_MEDIA_DEVICES_PROTECTED && window.MediaDevices && MediaDevices.prototype.enumerateDevices) {
+          window.__MORPH_MEDIA_DEVICES_PROTECTED = true;
+          MediaDevices.prototype.enumerateDevices = cloak(function enumerateDevices() {
             return Promise.resolve([
               { deviceId: 'default', kind: 'audioinput', label: 'Default Microphone', groupId: 'default' },
               { deviceId: 'default', kind: 'videoinput', label: 'Default Webcam', groupId: 'default' },
               { deviceId: 'default', kind: 'audiooutput', label: 'Default Speaker', groupId: 'default' }
             ]);
-          };
+          }, 'enumerateDevices');
         }
 
         // DRM (Encrypted Media Extensions) Spoofing
-        if (window.Navigator && Navigator.prototype.requestMediaKeySystemAccess) {
+        if (s.mediaDrmProtectEnabled !== false && !window.__MORPH_DRM_PROTECTED && window.Navigator && Navigator.prototype.requestMediaKeySystemAccess) {
+          window.__MORPH_DRM_PROTECTED = true;
           const originalRequestMediaKeySystemAccess = Navigator.prototype.requestMediaKeySystemAccess;
-          Navigator.prototype.requestMediaKeySystemAccess = function (keySystem, supportedConfigurations) {
-            emitThreat('DRM Access');
-            // Block proprietary DRMs to prevent OS identification, allow Widevine
-            if (keySystem === 'com.microsoft.playready' || keySystem === 'com.apple.fps.1_0') {
-              return Promise.reject(new DOMException('Unsupported keySystem', 'NotSupportedError'));
+          Navigator.prototype.requestMediaKeySystemAccess = cloak(function requestMediaKeySystemAccess(keySystem, supportedConfigurations) {
+            if (window.__MORPH_FLAGS__.jsProtectEnabled !== false && window.__MORPH_FLAGS__.mediaDrmProtectEnabled !== false) {
+              emitThreat('DRM Access');
+              if (keySystem === 'com.microsoft.playready' || keySystem === 'com.apple.fps.1_0') {
+                return Promise.reject(new DOMException('Unsupported keySystem', 'NotSupportedError'));
+              }
+              if (supportedConfigurations && Array.isArray(supportedConfigurations)) {
+                supportedConfigurations.forEach(config => {
+                  if (config.videoCapabilities && Array.isArray(config.videoCapabilities)) {
+                    config.videoCapabilities.forEach(cap => {
+                      if (!cap.robustness) cap.robustness = 'SW_SECURE_CRYPTO';
+                    });
+                  }
+                  if (config.audioCapabilities && Array.isArray(config.audioCapabilities)) {
+                    config.audioCapabilities.forEach(cap => {
+                      if (!cap.robustness) cap.robustness = 'SW_SECURE_CRYPTO';
+                    });
+                  }
+                });
+              }
             }
-
-            // Suppress DRM robustness warnings from Chrome
-            if (supportedConfigurations && Array.isArray(supportedConfigurations)) {
-              supportedConfigurations.forEach(config => {
-                if (config.videoCapabilities && Array.isArray(config.videoCapabilities)) {
-                  config.videoCapabilities.forEach(cap => {
-                    if (!cap.robustness) cap.robustness = 'SW_SECURE_CRYPTO';
-                  });
-                }
-                if (config.audioCapabilities && Array.isArray(config.audioCapabilities)) {
-                  config.audioCapabilities.forEach(cap => {
-                    if (!cap.robustness) cap.robustness = 'SW_SECURE_CRYPTO';
-                  });
-                }
-              });
-            }
-
             return originalRequestMediaKeySystemAccess.call(this, keySystem, supportedConfigurations);
-          };
+          }, 'requestMediaKeySystemAccess');
         }
 
-        if (!window.__MORPH_CANVAS_PROTECTED) {
+        if (s.canvasProtectEnabled !== false && !window.__MORPH_CANVAS_PROTECTED) {
           window.__MORPH_CANVAS_PROTECTED = true;
 
           const origGetContext = HTMLCanvasElement.prototype.getContext;
-          HTMLCanvasElement.prototype.getContext = function (type, attributes) {
+          HTMLCanvasElement.prototype.getContext = cloak(function getContext(type, attributes) {
             if (type === '2d') {
               attributes = attributes || {};
-              attributes.willReadFrequently = true; // Suppresses readback warnings
+              attributes.willReadFrequently = true;
             }
             return origGetContext.call(this, type, attributes);
-          };
+          }, 'getContext');
 
           const originalToDataURL = HTMLCanvasElement.prototype.toDataURL;
-          HTMLCanvasElement.prototype.toDataURL = function (...args) {
-            emitThreat('Canvas DataURL');
-            const ctx = origGetContext.call(this, '2d');
-            if (ctx) {
-              try {
-                const w = Math.min(this.width || 10, 10);
-                const h = Math.min(this.height || 10, 10);
-                if (w > 0 && h > 0) {
-                  const imgData = ctx.getImageData(0, 0, w, h);
-                  if (imgData.data.length > 0) {
-                    imgData.data[0] = (imgData.data[0] + (domainHash % 3) + 1) % 255;
-                    ctx.putImageData(imgData, 0, 0); // Apply the noise so toDataURL captures it
+          HTMLCanvasElement.prototype.toDataURL = cloak(function toDataURL(...args) {
+            if (window.__MORPH_FLAGS__.jsProtectEnabled !== false && window.__MORPH_FLAGS__.canvasProtectEnabled !== false) {
+              emitThreat('Canvas DataURL');
+              const ctx = origGetContext.call(this, '2d');
+              if (ctx) {
+                try {
+                  const w = Math.min(this.width || 10, 10);
+                  const h = Math.min(this.height || 10, 10);
+                  if (w > 0 && h > 0) {
+                    const imgData = ctx.getImageData(0, 0, w, h);
+                    if (imgData.data.length > 0) {
+                      imgData.data[0] = (imgData.data[0] + (domainHash % 3) + 1) % 255;
+                      ctx.putImageData(imgData, 0, 0);
+                    }
                   }
-                }
-              } catch (e) { }
+                } catch (e) { }
+              }
             }
             return originalToDataURL.apply(this, args);
-          };
+          }, 'toDataURL');
 
           if (window.CanvasRenderingContext2D) {
             const originalGetImageData = CanvasRenderingContext2D.prototype.getImageData;
-            CanvasRenderingContext2D.prototype.getImageData = function (...args) {
-              emitThreat('Canvas Pixel Read');
+            CanvasRenderingContext2D.prototype.getImageData = cloak(function getImageData(...args) {
+              if (window.__MORPH_FLAGS__.jsProtectEnabled !== false && window.__MORPH_FLAGS__.canvasProtectEnabled !== false) {
+                emitThreat('Canvas Pixel Read');
+              }
               const imageData = originalGetImageData.apply(this, args);
-              // Inject microscopic, domain-specific noise (e.g. modify every 17th pixel slightly)
-              if (imageData && imageData.data) {
+              if (window.__MORPH_FLAGS__.jsProtectEnabled !== false && window.__MORPH_FLAGS__.canvasProtectEnabled !== false && imageData && imageData.data) {
                 for (let i = 0; i < imageData.data.length; i += (17 * 4)) {
                   imageData.data[i] = (imageData.data[i] + (domainHash % 3)) % 255;
                 }
               }
               return imageData;
-            };
+            }, 'getImageData');
+
+            const originalMeasureText = CanvasRenderingContext2D.prototype.measureText;
+            if (originalMeasureText) {
+              CanvasRenderingContext2D.prototype.measureText = cloak(function measureText(text) {
+                const metrics = originalMeasureText.apply(this, arguments);
+                if (window.__MORPH_FLAGS__.jsProtectEnabled !== false && window.__MORPH_FLAGS__.fontProtectEnabled !== false && metrics) {
+                  emitThreat('Canvas Font Metrics');
+                  try {
+                    const jitter = ((domainHash % 7) - 3) * 0.0001;
+                    return new Proxy(metrics, {
+                      get(target, prop) {
+                        if (prop === 'width') return target.width + jitter;
+                        const val = target[prop];
+                        return typeof val === 'function' ? val.bind(target) : val;
+                      }
+                    });
+                  } catch { }
+                }
+                return metrics;
+              }, 'measureText');
+            }
           }
         }
 
-        if (!window.__MORPH_AUDIO_PROTECTED && window.AnalyserNode) {
+        if (s.audioProtectEnabled !== false && !window.__MORPH_AUDIO_PROTECTED && window.AnalyserNode) {
           window.__MORPH_AUDIO_PROTECTED = true;
           const origGetFloatFreq = AnalyserNode.prototype.getFloatFrequencyData;
-          AnalyserNode.prototype.getFloatFrequencyData = function (array) {
-            emitThreat('Audio Analyser');
+          AnalyserNode.prototype.getFloatFrequencyData = cloak(function getFloatFrequencyData(array) {
             origGetFloatFreq.apply(this, arguments);
-            for (let i = 0; i < array.length; i += 100) {
-              array[i] += (domainHash % 10 - 5) * 0.001;
+            if (window.__MORPH_FLAGS__.jsProtectEnabled !== false && window.__MORPH_FLAGS__.audioProtectEnabled !== false) {
+              emitThreat('Audio Analyser');
+              for (let i = 0; i < array.length; i += 100) {
+                array[i] += (domainHash % 10 - 5) * 0.001;
+              }
             }
-          };
+          }, 'getFloatFrequencyData');
         }
 
         if (!window.__MORPH_RTC_PROTECTED && window.RTCPeerConnection && s.webrtcPreventLeakEnabled !== false) {
           window.__MORPH_RTC_PROTECTED = true;
           const origCreateOffer = RTCPeerConnection.prototype.createOffer;
-          RTCPeerConnection.prototype.createOffer = function (options) {
+          RTCPeerConnection.prototype.createOffer = cloak(function createOffer(options) {
             return origCreateOffer.apply(this, arguments).then(offer => {
               if (offer && offer.sdp) {
                 offer.sdp = offer.sdp.replace(/\b(192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2[0-9]|3[0-1])\.\d+\.\d+)\b/g, '0.0.0.0');
               }
               return offer;
             });
-          };
+          }, 'createOffer');
         }
 
         if (!window.__MORPH_NETWORK_PROTECTED && window.navigator && s.webrtcPreventLeakEnabled !== false) {
@@ -457,100 +612,116 @@
               type: isMobile ? 'cellular' : 'wifi',
               onchange: null
             };
-            Object.defineProperty(navigator, 'connection', { get: () => fakeConn, configurable: true });
+            defineNativeGetter(Navigator.prototype, 'connection', () => fakeConn);
           }
         }
 
         // Offline AudioContext Spoofing
-        if (window.OfflineAudioContext) {
+        if (s.audioProtectEnabled !== false && !window.__MORPH_OFFLINE_AUDIO_PROTECTED && window.OfflineAudioContext && window.AudioBuffer) {
+          window.__MORPH_OFFLINE_AUDIO_PROTECTED = true;
           const originalGetChannelData = AudioBuffer.prototype.getChannelData;
-          AudioBuffer.prototype.getChannelData = function () {
+          AudioBuffer.prototype.getChannelData = cloak(function getChannelData() {
             const results = originalGetChannelData.apply(this, arguments);
-            for (let i = 0; i < results.length; i += 100) {
-              results[i] = results[i] + ((domainHash % 10 - 5) * 0.0000001);
+            if (window.__MORPH_FLAGS__.jsProtectEnabled !== false && window.__MORPH_FLAGS__.audioProtectEnabled !== false) {
+              for (let i = 0; i < results.length; i += 100) {
+                results[i] = results[i] + ((domainHash % 10 - 5) * 0.0000001);
+              }
             }
             return results;
-          };
+          }, 'getChannelData');
         }
 
-        // WebGL Spoofing
-        if (!window.__MORPH_WEBGL_PROTECTED && window.WebGLRenderingContext) {
+        // WebGL Spoofing (reads live GPU from __MORPH_ACTIVE_HARDWARE__)
+        if (s.webglProtectEnabled !== false && !window.__MORPH_WEBGL_PROTECTED && window.WebGLRenderingContext) {
           window.__MORPH_WEBGL_PROTECTED = true;
           const spoofWebGL = (ctxProto) => {
             if (!ctxProto) return;
             const originalGetParameter = ctxProto.getParameter;
             const originalReadPixels = ctxProto.readPixels;
 
-            const webglSpec = s.identityBundle && s.identityBundle.webgl;
-            ctxProto.getParameter = function (parameter) {
-              emitThreat('WebGL Parameter');
-              if (parameter === 37445) return webglSpec && webglSpec.vendor ? webglSpec.vendor : 'Google Inc. (Intel)';
-              if (parameter === 37446) return webglSpec && webglSpec.renderer ? webglSpec.renderer : 'ANGLE (Intel, Intel(R) UHD Graphics 630 Direct3D11 vs_5_0 ps_5_0, D3D11)';
+            ctxProto.getParameter = cloak(function getParameter(parameter) {
+              if (window.__MORPH_FLAGS__.jsProtectEnabled !== false && window.__MORPH_FLAGS__.webglProtectEnabled !== false) {
+                const webglSpec = window.__MORPH_ACTIVE_HARDWARE__ && window.__MORPH_ACTIVE_HARDWARE__.webgl;
+                if (parameter === 37445) {
+                  emitThreat('WebGL Parameter');
+                  return webglSpec && webglSpec.vendor ? webglSpec.vendor : 'Google Inc. (Intel)';
+                }
+                if (parameter === 37446) {
+                  emitThreat('WebGL Parameter');
+                  return webglSpec && webglSpec.renderer ? webglSpec.renderer : 'ANGLE (Intel, Intel(R) UHD Graphics 630 Direct3D11 vs_5_0 ps_5_0, D3D11)';
+                }
+              }
               return originalGetParameter.apply(this, arguments);
-            };
+            }, 'getParameter');
 
             if (originalReadPixels) {
-              ctxProto.readPixels = function (...args) {
-                emitThreat('WebGL Pixel Read');
+              ctxProto.readPixels = cloak(function readPixels(...args) {
                 originalReadPixels.apply(this, args);
-                const pixels = args[6];
-                if (pixels && pixels.length > 0) {
-                  pixels[0] = (pixels[0] + (domainHash % 5)) % 255;
+                if (window.__MORPH_FLAGS__.jsProtectEnabled !== false && window.__MORPH_FLAGS__.webglProtectEnabled !== false) {
+                  emitThreat('WebGL Pixel Read');
+                  const pixels = args[6];
+                  if (pixels && pixels.length > 0) {
+                    pixels[0] = (pixels[0] + (domainHash % 5)) % 255;
+                  }
                 }
-              };
+              }, 'readPixels');
             }
           };
           spoofWebGL(window.WebGLRenderingContext.prototype);
           spoofWebGL(window.WebGL2RenderingContext ? window.WebGL2RenderingContext.prototype : null);
         }
 
-        if (window.OffscreenCanvasRenderingContext2D && !window.__MORPH_OFFSCREEN_PROTECTED) {
+        if (s.canvasProtectEnabled !== false && window.OffscreenCanvasRenderingContext2D && !window.__MORPH_OFFSCREEN_PROTECTED) {
           window.__MORPH_OFFSCREEN_PROTECTED = true;
           const originalOffscreenRead = OffscreenCanvasRenderingContext2D.prototype.getImageData;
           if (originalOffscreenRead) {
-            OffscreenCanvasRenderingContext2D.prototype.getImageData = function () {
+            OffscreenCanvasRenderingContext2D.prototype.getImageData = cloak(function getImageData() {
               const imageData = originalOffscreenRead.apply(this, arguments);
-              if (imageData && imageData.data && imageData.data.length) {
+              if (window.__MORPH_FLAGS__.jsProtectEnabled !== false && window.__MORPH_FLAGS__.canvasProtectEnabled !== false && imageData && imageData.data && imageData.data.length) {
                 imageData.data[0] = (imageData.data[0] + (domainHash % 3)) % 255;
               }
               return imageData;
-            };
+            }, 'getImageData');
           }
         }
 
-        if (!window.__MORPH_WEBGPU_PROTECTED && navigator.gpu && typeof navigator.gpu.requestAdapter === 'function') {
+        if (s.webglProtectEnabled !== false && !window.__MORPH_WEBGPU_PROTECTED && navigator.gpu && typeof navigator.gpu.requestAdapter === 'function') {
           window.__MORPH_WEBGPU_PROTECTED = true;
-          const gpuInfo = (s.identityBundle && s.identityBundle.webgpu) || {
-            vendor: 'intel', architecture: 'gen-9', device: '', description: 'Intel(R) UHD Graphics 630'
-          };
           const originalRequestAdapter = navigator.gpu.requestAdapter.bind(navigator.gpu);
-          navigator.gpu.requestAdapter = function () {
+          navigator.gpu.requestAdapter = cloak(function requestAdapter() {
             const pending = originalRequestAdapter.apply(navigator.gpu, arguments);
             if (!pending || typeof pending.then !== 'function') return pending;
             return pending.then(adapter => {
               if (!adapter) return adapter;
+              const gpuInfo = (window.__MORPH_ACTIVE_HARDWARE__ && window.__MORPH_ACTIVE_HARDWARE__.webgpu) || {
+                vendor: 'intel', architecture: 'gen-9', device: '', description: 'Intel(R) UHD Graphics 630'
+              };
               try { Object.defineProperty(adapter, 'info', { configurable: true, get: () => gpuInfo }); } catch (e) { }
-              if (typeof adapter.requestAdapterInfo === 'function') adapter.requestAdapterInfo = function () { return Promise.resolve(gpuInfo); };
+              if (typeof adapter.requestAdapterInfo === 'function') adapter.requestAdapterInfo = cloak(function requestAdapterInfo() { return Promise.resolve(gpuInfo); }, 'requestAdapterInfo');
               return adapter;
             });
-          };
+          }, 'requestAdapter');
         }
 
-        if (s.identityBundle && s.identityBundle.coverWorkers && !window.__MORPH_WORKER_COVERED && window.Worker) {
+        // Harmonized Classic Worker Prelude (reads latest __MORPH_ACTIVE_HARDWARE__ on spawn!)
+        if (!window.__MORPH_WORKER_COVERED && window.Worker) {
           window.__MORPH_WORKER_COVERED = true;
           const nativeWorker = window.Worker;
-          const prelude = `try{const s=${JSON.stringify({
-            ua: s.identityBundle.ua || s.selectedUA || '',
-            cores: s.identityBundle.cores || 0,
-            memory: s.identityBundle.memory || 0,
-            languages: s.identityBundle.languages || []
-          })};const proto=self.WorkerNavigator&&WorkerNavigator.prototype;if(proto){if(s.ua){Object.defineProperty(proto,'userAgent',{get:function(){return s.ua;},configurable:true});}if(s.languages&&s.languages.length){Object.defineProperty(proto,'language',{get:function(){return s.languages[0];},configurable:true});Object.defineProperty(proto,'languages',{get:function(){return s.languages.slice();},configurable:true});}if(s.cores)Object.defineProperty(proto,'hardwareConcurrency',{get:function(){return s.cores;},configurable:true});if(s.memory)Object.defineProperty(proto,'deviceMemory',{get:function(){return s.memory;},configurable:true});}}catch(e){}\n`;
           function CoveredWorker(url, options) {
             try {
               const opts = options || {};
               if (opts.type === 'module') return new nativeWorker(url, opts);
               const absolute = new URL(String(url), document.baseURI);
               if (absolute.origin !== location.origin || absolute.protocol === 'blob:' || absolute.protocol === 'data:') return new nativeWorker(url, opts);
+              const activeHw = window.__MORPH_ACTIVE_HARDWARE__ || {};
+              const workerCfg = {
+                ua: activeHw.ua || '',
+                cores: activeHw.cores || 0,
+                memory: activeHw.memory || 0,
+                languages: activeHw.languages || [],
+                webgl: activeHw.webgl || null
+              };
+              const prelude = `try{const s=${JSON.stringify(workerCfg)};const proto=self.WorkerNavigator&&WorkerNavigator.prototype;if(proto){if(s.ua){Object.defineProperty(proto,'userAgent',{get:function(){return s.ua;},configurable:true});}if(s.languages&&s.languages.length){Object.defineProperty(proto,'language',{get:function(){return s.languages[0];},configurable:true});Object.defineProperty(proto,'languages',{get:function(){return s.languages.slice();},configurable:true});}if(s.cores)Object.defineProperty(proto,'hardwareConcurrency',{get:function(){return s.cores;},configurable:true});if(s.memory)Object.defineProperty(proto,'deviceMemory',{get:function(){return s.memory;},configurable:true});}if(s.webgl&&typeof WebGLRenderingContext!=='undefined'){const gp=WebGLRenderingContext.prototype.getParameter;WebGLRenderingContext.prototype.getParameter=function(p){if(p===37445)return s.webgl.vendor;if(p===37446)return s.webgl.renderer;return gp.apply(this,arguments);};}}catch(e){}\n`;
               const blobUrl = URL.createObjectURL(new Blob([prelude + 'importScripts(' + JSON.stringify(absolute.href) + ');\n'], { type: 'text/javascript' }));
               return new nativeWorker(blobUrl, opts);
             } catch (error) {
@@ -558,29 +729,148 @@
             }
           }
           CoveredWorker.prototype = nativeWorker.prototype;
-          window.Worker = CoveredWorker;
+          window.Worker = cloak(CoveredWorker, 'Worker');
         }
 
         if (s.identityBundle && Array.isArray(s.identityBundle.voices) && window.SpeechSynthesis && !window.__MORPH_VOICES_PROTECTED) {
           window.__MORPH_VOICES_PROTECTED = true;
           const voices = s.identityBundle.voices;
-          SpeechSynthesis.prototype.getVoices = function () { return voices; };
+          SpeechSynthesis.prototype.getVoices = cloak(function getVoices() { return voices; }, 'getVoices');
         }
 
         if (s.identityBundle && Array.isArray(s.identityBundle.keyboard) && navigator.keyboard && typeof navigator.keyboard.getLayoutMap === 'function' && !window.__MORPH_KEYBOARD_PROTECTED) {
           window.__MORPH_KEYBOARD_PROTECTED = true;
           const layout = new Map(s.identityBundle.keyboard);
-          navigator.keyboard.getLayoutMap = function () { return Promise.resolve(layout); };
+          navigator.keyboard.getLayoutMap = cloak(function getLayoutMap() { return Promise.resolve(layout); }, 'getLayoutMap');
         }
 
-        if (s.identityBundle && s.identityBundle.peripherals === 'none') {
-          ['usb', 'hid', 'serial', 'bluetooth'].forEach(key => {
-            try { Object.defineProperty(Navigator.prototype, key, { get: () => undefined, configurable: true }); } catch (e) { }
+        // Peripherals Shield (USB / HID / Serial / Bluetooth / WebXR / Gamepads)
+        if (s.peripheralsShieldEnabled !== false && !window.__MORPH_PERIPHERALS_PROTECTED) {
+          window.__MORPH_PERIPHERALS_PROTECTED = true;
+          ['usb', 'hid', 'serial', 'bluetooth', 'xr'].forEach(key => {
+            if (key in navigator || key in Navigator.prototype) {
+              defineNativeGetter(Navigator.prototype, key, () => {
+                if (window.__MORPH_FLAGS__.jsProtectEnabled === false || window.__MORPH_FLAGS__.peripheralsShieldEnabled === false) {
+                  return undefined;
+                }
+                emitThreat('Hardware Peripherals');
+                return undefined;
+              });
+            }
           });
+          if (Navigator.prototype.getGamepads) {
+            const origGamepads = Navigator.prototype.getGamepads;
+            Navigator.prototype.getGamepads = cloak(function getGamepads() {
+              if (window.__MORPH_FLAGS__.jsProtectEnabled !== false && window.__MORPH_FLAGS__.peripheralsShieldEnabled !== false) {
+                emitThreat('Hardware Peripherals');
+                return [];
+              }
+              return origGamepads.apply(this, arguments);
+            }, 'getGamepads');
+          }
+        }
+
+        // Hardware Authentication / WebAuthn Shield (PublicKeyCredential)
+        if (s.webAuthnSpoofEnabled !== false && !window.__MORPH_WEBAUTHN_PROTECTED && window.PublicKeyCredential) {
+          window.__MORPH_WEBAUTHN_PROTECTED = true;
+          const pkc = window.PublicKeyCredential;
+          const shouldSpoofAuth = () => window.__MORPH_FLAGS__.jsProtectEnabled !== false && window.__MORPH_FLAGS__.webAuthnSpoofEnabled !== false;
+          const authMode = () => (window.__MORPH_FLAGS__ && window.__MORPH_FLAGS__.webAuthnMode) || 'harmonized';
+          const platformSupportsUVPA = () => {
+            if (authMode() === 'conceal') return false;
+            const currentUa = (window.__MORPH_ACTIVE_HARDWARE__ && window.__MORPH_ACTIVE_HARDWARE__.ua) || navigator.userAgent || '';
+            return !/Linux x86_64|PlayStation|Xbox/i.test(currentUa);
+          };
+
+          if (typeof pkc.isUserVerifyingPlatformAuthenticatorAvailable === 'function') {
+            const origUVPA = pkc.isUserVerifyingPlatformAuthenticatorAvailable.bind(pkc);
+            pkc.isUserVerifyingPlatformAuthenticatorAvailable = cloak(function isUserVerifyingPlatformAuthenticatorAvailable() {
+              if (!shouldSpoofAuth()) return origUVPA();
+              emitThreat('WebAuthn Probe', `Mode: ${authMode()}`);
+              return Promise.resolve(platformSupportsUVPA());
+            }, 'isUserVerifyingPlatformAuthenticatorAvailable');
+          }
+          if (typeof pkc.isConditionalMediationAvailable === 'function') {
+            const origCMA = pkc.isConditionalMediationAvailable.bind(pkc);
+            pkc.isConditionalMediationAvailable = cloak(function isConditionalMediationAvailable() {
+              if (!shouldSpoofAuth()) return origCMA();
+              emitThreat('WebAuthn Probe', `Mode: ${authMode()}`);
+              return Promise.resolve(authMode() !== 'conceal');
+            }, 'isConditionalMediationAvailable');
+          }
+          if (typeof pkc.getClientCapabilities === 'function') {
+            const origCaps = pkc.getClientCapabilities.bind(pkc);
+            pkc.getClientCapabilities = cloak(function getClientCapabilities() {
+              if (!shouldSpoofAuth()) return origCaps();
+              emitThreat('WebAuthn Probe', `Mode: ${authMode()}`);
+              const uvpa = platformSupportsUVPA();
+              return Promise.resolve({
+                conditionalGet: authMode() !== 'conceal',
+                conditionalCreate: false,
+                hybridTransport: false,
+                passkeyPlatformAuthenticator: uvpa,
+                userVerifyingPlatformAuthenticator: uvpa,
+                relatedOrigins: true,
+                signalAllAcceptedCredentials: false,
+                signalCurrentUserDetails: false,
+                signalUnknownCredential: false
+              });
+            }, 'getClientCapabilities');
+          }
+          if (navigator.credentials && typeof navigator.credentials.get === 'function') {
+            const origCredGet = navigator.credentials.get.bind(navigator.credentials);
+            navigator.credentials.get = cloak(function get(options) {
+              if (shouldSpoofAuth() && authMode() === 'conceal' && options && options.publicKey && options.mediation === 'conditional') {
+                emitThreat('WebAuthn Probe', 'Blocked silent conditional passkey probe');
+                return Promise.reject(new DOMException('Credential access suppressed by privacy shield.', 'NotAllowedError'));
+              }
+              return origCredGet(options);
+            }, 'get');
+          }
+        }
+
+        // SafetyNet & Environment Integrity Shield
+        if (s.safetyNetSpoofEnabled !== false && !window.__MORPH_SAFETYNET_PROTECTED) {
+          window.__MORPH_SAFETYNET_PROTECTED = true;
+          defineNativeGetter(Navigator.prototype, 'webdriver', () => {
+            if (window.__MORPH_FLAGS__.jsProtectEnabled === false || window.__MORPH_FLAGS__.safetyNetSpoofEnabled === false) {
+              return false;
+            }
+            emitThreat('SafetyNet / Integrity', 'webdriver normalized to false');
+            return false;
+          });
+
+          // Scrub Selenium / ChromeDriver / Puppeteer automation markers
+          try {
+            for (const target of [window, document]) {
+              for (const key of Object.getOwnPropertyNames(target)) {
+                if (/^(?:\$?cdc_|__webdriver|__selenium|__fxdriver|_Selenium_IDE|__nightmare|callPhantom|_phantom)/i.test(key)) {
+                  try { delete target[key]; } catch { }
+                }
+              }
+            }
+          } catch { }
+
+          // Guard Play Integrity / Web Environment Integrity API
+          if (typeof Navigator.prototype.getEnvironmentIntegrity === 'function' || 'getEnvironmentIntegrity' in navigator) {
+            const origIntegrity = Navigator.prototype.getEnvironmentIntegrity;
+            Navigator.prototype.getEnvironmentIntegrity = cloak(function getEnvironmentIntegrity() {
+              if (window.__MORPH_FLAGS__.jsProtectEnabled !== false && window.__MORPH_FLAGS__.safetyNetSpoofEnabled !== false) {
+                emitThreat('SafetyNet / Integrity', 'Attestation probe masked');
+                return Promise.reject(new DOMException('Environment integrity attestation disabled', 'NotSupportedError'));
+              }
+              return origIntegrity ? origIntegrity.apply(this, arguments) : Promise.reject(new DOMException('Unavailable', 'NotSupportedError'));
+            }, 'getEnvironmentIntegrity');
+          }
+
+          // Conceal window.chrome when spoofing Firefox or Safari
+          if (uaSpoofEnabled && ua && !/(?:Chrome|Chromium|Edg|EdgA|OPR)\//.test(ua) && /Firefox|Safari/.test(ua)) {
+            defineNativeGetter(window, 'chrome', () => undefined);
+          }
         }
 
         // ClientRects Bounding Box Spoofing
-        if (!window.__MORPH_CLIENTRECTS_PROTECTED && window.Element) {
+        if (s.clientRectsProtectEnabled !== false && !window.__MORPH_CLIENTRECTS_PROTECTED && window.Element) {
           window.__MORPH_CLIENTRECTS_PROTECTED = true;
           const origGetBoundingClientRect = Element.prototype.getBoundingClientRect;
           let rectWarnCount = 0;
@@ -597,29 +887,35 @@
             Object.setPrototypeOf(modified, DOMRect.prototype);
             return modified;
           };
-          Element.prototype.getBoundingClientRect = function () {
-            if (rectWarnCount++ < 5) emitThreat('ClientRects'); // Throttle telemetry to avoid spam
-            return applyNoiseToRect(origGetBoundingClientRect.apply(this, arguments));
-          };
+          Element.prototype.getBoundingClientRect = cloak(function getBoundingClientRect() {
+            const rect = origGetBoundingClientRect.apply(this, arguments);
+            if (window.__MORPH_FLAGS__.jsProtectEnabled !== false && window.__MORPH_FLAGS__.clientRectsProtectEnabled !== false) {
+              if (rectWarnCount++ < 5) emitThreat('ClientRects');
+              return applyNoiseToRect(rect);
+            }
+            return rect;
+          }, 'getBoundingClientRect');
         }
 
-        // Font Enumeration Defender
-        if (!window.__MORPH_FONT_PROTECTED && window.HTMLElement) {
+        // Font Enumeration Defender (Targeted to font-probe spans so page layout never shifts)
+        if (s.fontProtectEnabled !== false && !window.__MORPH_FONT_PROTECTED && window.HTMLElement) {
           window.__MORPH_FONT_PROTECTED = true;
           const origOffsetWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth');
           const origOffsetHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight');
           if (origOffsetWidth && origOffsetHeight) {
-            Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {
-              get: function () {
-                const val = origOffsetWidth.get.call(this);
+            defineNativeGetter(HTMLElement.prototype, 'offsetWidth', function () {
+              const val = origOffsetWidth.get.call(this);
+              if (window.__MORPH_FLAGS__.jsProtectEnabled !== false && window.__MORPH_FLAGS__.fontProtectEnabled !== false && this.tagName === 'SPAN' && this.style && this.style.fontFamily) {
                 return val + (domainHash % 3 === 0 && val > 10 ? 1 : 0);
-              }, configurable: true
+              }
+              return val;
             });
-            Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
-              get: function () {
-                const val = origOffsetHeight.get.call(this);
+            defineNativeGetter(HTMLElement.prototype, 'offsetHeight', function () {
+              const val = origOffsetHeight.get.call(this);
+              if (window.__MORPH_FLAGS__.jsProtectEnabled !== false && window.__MORPH_FLAGS__.fontProtectEnabled !== false && this.tagName === 'SPAN' && this.style && this.style.fontFamily) {
                 return val + (domainHash % 2 === 0 && val > 10 ? 1 : 0);
-              }, configurable: true
+              }
+              return val;
             });
           }
         }
@@ -630,19 +926,271 @@
           const origClientX = Object.getOwnPropertyDescriptor(MouseEvent.prototype, 'clientX');
           const origClientY = Object.getOwnPropertyDescriptor(MouseEvent.prototype, 'clientY');
           if (origClientX && origClientY) {
-            Object.defineProperty(MouseEvent.prototype, 'clientX', {
-              get: function () {
-                const val = origClientX.get.call(this);
-                return this.isTrusted ? val + (domainHash % 3) : val;
-              }, configurable: true
+            defineNativeGetter(MouseEvent.prototype, 'clientX', function () {
+              const val = origClientX.get.call(this);
+              return (window.__MORPH_FLAGS__.jsProtectEnabled !== false && this.isTrusted) ? val + (domainHash % 3) : val;
             });
-            Object.defineProperty(MouseEvent.prototype, 'clientY', {
-              get: function () {
-                const val = origClientY.get.call(this);
-                return this.isTrusted ? val + (domainHash % 3) : val;
-              }, configurable: true
+            defineNativeGetter(MouseEvent.prototype, 'clientY', function () {
+              const val = origClientY.get.call(this);
+              return (window.__MORPH_FLAGS__.jsProtectEnabled !== false && this.isTrusted) ? val + (domainHash % 3) : val;
             });
           }
+        }
+      }
+
+      // CSP-Safe MV3 Scriptlet Runner, Anti-AdBlock Shield & JSON Ad-Payload Pruner
+      const currentHost = window.location.hostname || '';
+      const adExcluded = (Array.isArray(s.adBlockWhitelist) ? s.adBlockWhitelist : []).some(d => currentHost === d || currentHost.endsWith('.' + d));
+      const siteMatrix = (s.__morphInjections && s.__morphInjections.siteMatrix)
+        || (s.siteBlockerMatrix && s.siteBlockerMatrix[currentHost])
+        || {};
+      const isBenchmarkHost = /turtlecute\.org|d3ward\.github\.io|adblock-tester\.com|canyoublockit\.com|checkadblock/i.test(currentHost);
+
+      const safePathParent = (root, parts) => {
+        let cur = root;
+        for (let i = 0; i < parts.length - 1; i++) {
+          const seg = parts[i];
+          if (!seg || seg === '__proto__' || seg === 'constructor' || seg === 'prototype') return null;
+          if (cur[seg] == null || typeof cur[seg] !== 'object') cur[seg] = {};
+          cur = cur[seg];
+        }
+        const leaf = parts[parts.length - 1];
+        if (!leaf || leaf === '__proto__' || leaf === 'constructor' || leaf === 'prototype') return null;
+        return { parent: cur, prop: leaf };
+      };
+
+      const parseConstArg = (raw) => {
+        if (raw === undefined || raw === 'undefined') return undefined;
+        if (raw === 'true') return true;
+        if (raw === 'false') return false;
+        if (raw === 'null') return null;
+        if (raw === 'emptyStr' || raw === "''" || raw === '""') return '';
+        if (raw === 'emptyArr' || raw === '[]') return [];
+        if (raw === 'emptyObj' || raw === '{}') return {};
+        if (raw === 'noopFunc') return function () {};
+        if (raw === 'trueFunc') return function () { return true; };
+        if (raw === 'falseFunc') return function () { return false; };
+        const n = Number(raw);
+        if (raw !== '' && !Number.isNaN(n) && Math.abs(n) < 1e9) return n;
+        return String(raw).replace(/^['"]|['"]$/g, '');
+      };
+
+      const ensureJsonPruner = () => {
+        if (window.__MORPH_JSON_PRUNER_INSTALLED__) return;
+        window.__MORPH_JSON_PRUNER_INSTALLED__ = true;
+        const specs = (window.__MORPH_JSON_PRUNE_SPECS__ = window.__MORPH_JSON_PRUNE_SPECS__ || []);
+        const deletePath = (obj, pathStr) => {
+          if (!obj || typeof obj !== 'object') return;
+          const parts = pathStr.split('.').filter(Boolean);
+          if (!parts.length) return;
+          let cur = obj;
+          for (let i = 0; i < parts.length - 1; i++) {
+            const seg = parts[i];
+            if (!seg || seg === '__proto__' || seg === 'constructor' || seg === 'prototype') return;
+            cur = cur[seg];
+            if (!cur || typeof cur !== 'object') return;
+          }
+          const leaf = parts[parts.length - 1];
+          if (leaf && leaf !== '__proto__' && leaf !== 'constructor' && leaf !== 'prototype' && Object.prototype.hasOwnProperty.call(cur, leaf)) {
+            delete cur[leaf];
+          }
+        };
+        const hasPath = (obj, pathStr) => {
+          const parts = pathStr.split('.').filter(Boolean);
+          let cur = obj;
+          for (const seg of parts) {
+            if (!cur || typeof cur !== 'object' || !(seg in cur)) return false;
+            cur = cur[seg];
+          }
+          return true;
+        };
+        const pruneObject = (root) => {
+          if (!root || typeof root !== 'object' || !specs.length) return root;
+          for (const spec of specs) {
+            if (spec.requiredPaths.length && !spec.requiredPaths.every(rp => hasPath(root, rp))) continue;
+            for (const p of spec.removePaths) deletePath(root, p);
+          }
+          return root;
+        };
+        const origParse = JSON.parse;
+        JSON.parse = cloak(function parse() {
+          const parsed = origParse.apply(this, arguments);
+          return pruneObject(parsed);
+        }, 'parse');
+        if (typeof Response !== 'undefined' && Response.prototype && typeof Response.prototype.json === 'function') {
+          const origJson = Response.prototype.json;
+          Response.prototype.json = cloak(function json() {
+            return origJson.apply(this, arguments).then(data => pruneObject(data));
+          }, 'json');
+        }
+      };
+
+      const ensureFetchXhrNoop = () => {
+        if (!window.__MORPH_NOOP_FETCH_INSTALLED__ && typeof window.fetch === 'function') {
+          window.__MORPH_NOOP_FETCH_INSTALLED__ = true;
+          const patterns = (window.__MORPH_NOOP_FETCH_PATTERNS__ = window.__MORPH_NOOP_FETCH_PATTERNS__ || []);
+          const origFetch = window.fetch;
+          window.fetch = cloak(function fetch(input, init) {
+            try {
+              const url = typeof input === 'string' ? input : (input && input.url) || '';
+              if (url && patterns.some(re => re.test(url))) {
+                return Promise.resolve(new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } }));
+              }
+            } catch {}
+            return origFetch.apply(this, arguments);
+          }, 'fetch');
+        }
+        if (!window.__MORPH_NOOP_XHR_INSTALLED__ && typeof XMLHttpRequest !== 'undefined' && XMLHttpRequest.prototype) {
+          window.__MORPH_NOOP_XHR_INSTALLED__ = true;
+          const patterns = (window.__MORPH_NOOP_XHR_PATTERNS__ = window.__MORPH_NOOP_XHR_PATTERNS__ || []);
+          const origOpen = XMLHttpRequest.prototype.open;
+          const origSend = XMLHttpRequest.prototype.send;
+          XMLHttpRequest.prototype.open = cloak(function open(method, url) {
+            this.__morphUrl = String(url || '');
+            return origOpen.apply(this, arguments);
+          }, 'open');
+          XMLHttpRequest.prototype.send = cloak(function send() {
+            if (this.__morphUrl && patterns.some(re => re.test(this.__morphUrl))) {
+              Object.defineProperty(this, 'readyState', { value: 4, configurable: true });
+              Object.defineProperty(this, 'status', { value: 200, configurable: true });
+              Object.defineProperty(this, 'responseText', { value: '{}', configurable: true });
+              try { if (typeof this.onload === 'function') this.onload(); } catch {}
+              return;
+            }
+            return origSend.apply(this, arguments);
+          }, 'send');
+        }
+      };
+
+      const toSafeRegex = (pat) => {
+        const sPat = String(pat || '').trim();
+        if (!sPat) return null;
+        if (sPat.startsWith('/') && sPat.lastIndexOf('/') > 0) {
+          const last = sPat.lastIndexOf('/');
+          try { return new RegExp(sPat.slice(1, last), sPat.slice(last + 1)); } catch { return null; }
+        }
+        const escaped = sPat.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        return new RegExp(escaped, 'i');
+      };
+
+      const runMorphScriptlet = (name, args = []) => {
+        try {
+          const id = String(name || '').replace(/\.js$/i, '').toLowerCase();
+          if (id === 'set-constant' || id === 'set') {
+            const propPath = String(args[0] || '').trim();
+            if (!propPath) return;
+            const resolved = safePathParent(window, propPath.split('.'));
+            if (!resolved) return;
+            const val = parseConstArg(args[1]);
+            try {
+              Object.defineProperty(resolved.parent, resolved.prop, { get: () => val, set: () => {}, configurable: true });
+            } catch {
+              try { resolved.parent[resolved.prop] = val; } catch {}
+            }
+          } else if (id === 'abort-on-property-read' || id === 'aopr') {
+            const propPath = String(args[0] || '').trim();
+            const resolved = safePathParent(window, propPath.split('.'));
+            if (!resolved) return;
+            Object.defineProperty(resolved.parent, resolved.prop, {
+              get: () => { throw new ReferenceError('MorphAgent aborted property read'); },
+              set: () => {},
+              configurable: true
+            });
+          } else if (id === 'abort-on-property-write' || id === 'aopw') {
+            const propPath = String(args[0] || '').trim();
+            const resolved = safePathParent(window, propPath.split('.'));
+            if (!resolved) return;
+            Object.defineProperty(resolved.parent, resolved.prop, {
+              get: () => undefined,
+              set: () => { throw new ReferenceError('MorphAgent aborted property write'); },
+              configurable: true
+            });
+          } else if (id === 'no-fetch-if' || id === 'noop-fetch') {
+            const re = toSafeRegex(args[0] || '');
+            if (!re) return;
+            ensureFetchXhrNoop();
+            window.__MORPH_NOOP_FETCH_PATTERNS__.push(re);
+          } else if (id === 'no-xhr-if' || id === 'noop-xhr') {
+            const re = toSafeRegex(args[0] || '');
+            if (!re) return;
+            ensureFetchXhrNoop();
+            window.__MORPH_NOOP_XHR_PATTERNS__.push(re);
+          } else if (id === 'remove-attr' || id === 'ra' || id === 'remove-class' || id === 'rc') {
+            const isClass = id === 'remove-class' || id === 'rc';
+            const tokens = String(args[0] || '').split('|').map(t => t.trim()).filter(Boolean);
+            const sel = args[1] || (isClass ? tokens.map(t => '.' + CSS.escape(t)).join(',') : tokens.map(t => `[${CSS.escape(t)}]`).join(','));
+            if (!tokens.length || !sel) return;
+            const stripNow = () => {
+              try {
+                document.querySelectorAll(sel).forEach(el => {
+                  tokens.forEach(tok => isClass ? el.classList.remove(tok) : el.removeAttribute(tok));
+                });
+              } catch {}
+            };
+            if (document.documentElement) stripNow();
+            document.addEventListener('DOMContentLoaded', stripNow, { once: true });
+          } else if (id === 'json-prune') {
+            const removePaths = String(args[0] || '').split(/[\s,]+/).filter(Boolean);
+            const requiredPaths = String(args[1] || '').split(/[\s,]+/).filter(Boolean);
+            if (!removePaths.length) return;
+            ensureJsonPruner();
+            window.__MORPH_JSON_PRUNE_SPECS__.push({ removePaths, requiredPaths });
+          }
+        } catch {}
+      };
+
+      if (s.adBlockEnabled !== false && !adExcluded && !siteMatrix.scriptletsDisabled) {
+        const applied = (window.__MORPH_APPLIED_SCRIPTLETS__ = window.__MORPH_APPLIED_SCRIPTLETS__ || new Set());
+        const customScriptlets = (s.__morphInjections && Array.isArray(s.__morphInjections.scriptlets)) ? s.__morphInjections.scriptlets : [];
+        for (const sc of customScriptlets) {
+          const sig = JSON.stringify(sc);
+          if (!applied.has(sig)) {
+            applied.add(sig);
+            runMorphScriptlet(sc.name, sc.args);
+          }
+        }
+
+        if (!isBenchmarkHost && s.adBlockAntiAdblockEnabled !== false && s.scriptletProtectEnabled !== false && !window.__MORPH_ANTI_ADBLOCK__) {
+          window.__MORPH_ANTI_ADBLOCK__ = true;
+          try {
+            if (typeof window.canRunAds === 'undefined') window.canRunAds = true;
+            if (typeof window.isAdBlockActive === 'undefined') window.isAdBlockActive = false;
+            if (typeof window.noAdBlock === 'undefined') window.noAdBlock = true;
+            if (typeof window.adBlockEnabled === 'undefined') window.adBlockEnabled = false;
+            if (typeof window.adblockDetected === 'undefined') window.adblockDetected = false;
+            if (!window.adsbygoogle) {
+              window.adsbygoogle = Object.assign([], { loaded: true, push: function () { return 0; } });
+            }
+            const noopBait = {
+              on: function () { return this; },
+              onDetected: function () { return this; },
+              onNotDetected: function (fn) { try { if (typeof fn === 'function') fn(); } catch {} return this; },
+              check: function () { return false; },
+              emitEvent: function () { return this; },
+              setOption: function () { return this; }
+            };
+            ['fuckAdBlock', 'blockAdBlock', 'sniffAdBlock', 'adblockDetector'].forEach(k => {
+              if (typeof window[k] === 'undefined') {
+                try { Object.defineProperty(window, k, { get: () => noopBait, set: () => {}, configurable: true }); } catch {}
+              }
+            });
+            const origOpen = window.open;
+            if (typeof origOpen === 'function') {
+              window.open = cloak(function open(url, target, features) {
+                const userActive = navigator.userActivation && navigator.userActivation.isActive;
+                if (!userActive && (!url || String(url) === 'about:blank' || /doubleclick|popads|popcash|adsterra|exoclick|propellerads|admaven|hilltopads|trafficjunky|juicyads/i.test(String(url)))) {
+                  return null;
+                }
+                return origOpen.apply(this, arguments);
+              }, 'open');
+            }
+          } catch {}
+        }
+
+        const isVideoHost = /(?:^|\.)(?:youtube\.com|youtu\.be|twitch\.tv|dailymotion\.com)$/i.test(currentHost);
+        if (!isBenchmarkHost && isVideoHost && s.jsonPruneAdEnabled !== false && !window.__MORPH_VIDEO_PRUNE__) {
+          window.__MORPH_VIDEO_PRUNE__ = true;
+          runMorphScriptlet('json-prune', ['adPlacements playerAds adSlots']);
         }
       }
 
@@ -999,18 +1547,15 @@
       });
     }
 
-    // Function Cloaking
-    const nativeToString = Function.prototype.toString;
-    const spoofedFuncs = new Set();
-    if (HTMLCanvasElement.prototype.toDataURL) spoofedFuncs.add(HTMLCanvasElement.prototype.toDataURL);
-    if (typeof Geolocation !== 'undefined' && Geolocation.prototype.getCurrentPosition) spoofedFuncs.add(Geolocation.prototype.getCurrentPosition);
-
-    Function.prototype.toString = function () {
-      if (spoofedFuncs.has(this)) {
-        return 'function ' + (this.name || '') + '() { [native code] }';
-      }
-      return nativeToString.apply(this, arguments);
-    };
+    // Cloak Geolocation / Permissions proxies and wrap Battery API safely
+    if (typeof Geolocation !== 'undefined' && Geolocation.prototype) {
+      cloak(Geolocation.prototype.getCurrentPosition, 'getCurrentPosition');
+      cloak(Geolocation.prototype.watchPosition, 'watchPosition');
+      cloak(Geolocation.prototype.clearWatch, 'clearWatch');
+    }
+    if (navigator.permissions && navigator.permissions.query) {
+      cloak(navigator.permissions.query, 'query');
+    }
 
     // Bulletproof Top-Level Battery API Spoofing (Bypasses all sync race conditions)
     if (!window.__MORPH_BATTERY_PROTECTED && window.navigator && window.Navigator) {
@@ -1020,13 +1565,12 @@
       else if (window.navigator.getBattery) origGetBattery = window.navigator.getBattery;
 
       if (origGetBattery) {
-        const spoofBattery = function (...args) {
-          // Battery wrapper lives outside applyStealthSettings; emit only when protection runs.
+        const spoofBattery = cloak(function getBattery(...args) {
           return new Promise((resolve, reject) => {
             const checkAndResolve = () => {
               const s = window.__MORPH_AGENT_SETTINGS__ || {};
-              if (s.jsProtectEnabled) {
-                window.dispatchEvent(new CustomEvent('morph-threat-detected', {detail:{type:'Battery API',details:'Battery values masked'}}));
+              if (s.jsProtectEnabled !== false && s.batteryProtectEnabled !== false) {
+                emitThreat('Battery API', 'Battery values masked');
                 const domainHash = Array.from(window.location.hostname || "localhost").reduce((acc, char) => (acc * 31 + char.charCodeAt(0)) % 100000, 0);
                 const hashVal = isNaN(domainHash) ? 0 : domainHash;
                 resolve({
@@ -1056,7 +1600,7 @@
               }, 10);
             }
           });
-        };
+        }, 'getBattery');
 
         try {
           Object.defineProperty(Navigator.prototype, 'getBattery', { value: spoofBattery, configurable: true });

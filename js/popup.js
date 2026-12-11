@@ -35,7 +35,15 @@ function startPopup() {
   const settingsBtn = document.getElementById('settings-btn');
   const jsBlockToggle = document.getElementById('js-block-toggle');
   const jsProtectToggle = document.getElementById('js-protect-toggle');
+  const webAuthnSpoofToggle = document.getElementById('webauthn-spoof-toggle');
+  const webAuthnControls = document.getElementById('webauthn-controls');
+  const webAuthnModeSelect = document.getElementById('webauthn-mode-select');
+  const safetyNetSpoofToggle = document.getElementById('safetynet-spoof-toggle');
   const uaSpoofToggle = document.getElementById('ua-spoof-toggle');
+  const hwChipCpu = document.getElementById('hw-chip-cpu');
+  const hwChipRam = document.getElementById('hw-chip-ram');
+  const hwChipGpu = document.getElementById('hw-chip-gpu');
+  const hwChipGuard = document.getElementById('hw-chip-guard');
   const geoToggle = document.getElementById('geo-toggle');
   const geoControls = document.getElementById('geo-controls');
   const geoPreset = document.getElementById('geo-preset');
@@ -238,22 +246,81 @@ function startPopup() {
     });
   }
 
+  let localHardwarePrefs = {
+    cores: null,
+    memory: null,
+    webglPreset: '',
+    screenPreset: '',
+    arch: 'auto'
+  };
+
+  function shortGpuLabel(webgl) {
+    const renderer = (webgl && webgl.renderer) ? String(webgl.renderer) : 'Intel UHD 630';
+    return renderer
+      .replace(/^ANGLE\s*\([^,]+,\s*/i, '')
+      .replace(/\s*Direct3D.*$/i, '')
+      .replace(/\s*\)\s*$/, '')
+      .replace(/NVIDIA\s+GeForce\s+/i, '')
+      .replace(/AMD\s+Radeon\s+/i, '')
+      .replace(/\(R\)|\(TM\)|Graphics\s*/gi, '')
+      .trim()
+      .slice(0, 20) || 'Default GPU';
+  }
+
+  function updateHardwareStrip(settings = {}) {
+    const identity = globalThis.MorphIdentity;
+    const ua = (customUAInput && customUAInput.value.trim()) || settings.selectedUA || navigator.userAgent;
+    const cat = currentCategory || settings.activeCategory || 'desktop';
+    let bundle = settings.identityBundle;
+    if (!bundle && identity && ua) {
+      bundle = identity.buildBundle(ua, cat, {
+        cores: localHardwarePrefs.cores && localHardwarePrefs.cores !== 'auto' ? Number(localHardwarePrefs.cores) : null,
+        memory: localHardwarePrefs.memory && localHardwarePrefs.memory !== 'auto' ? Number(localHardwarePrefs.memory) : null,
+        webgl: localHardwarePrefs.webglPreset && identity.WEBGL_PRESETS ? identity.WEBGL_PRESETS[localHardwarePrefs.webglPreset] : null,
+        screen: localHardwarePrefs.screenPreset && identity.SCREEN_PRESETS ? identity.SCREEN_PRESETS[localHardwarePrefs.screenPreset] : null,
+        arch: localHardwarePrefs.arch && localHardwarePrefs.arch !== 'auto' ? localHardwarePrefs.arch : ''
+      });
+    }
+    const cores = (localHardwarePrefs.cores && localHardwarePrefs.cores !== 'auto') ? localHardwarePrefs.cores : (bundle && bundle.cores) || 8;
+    const ram = (localHardwarePrefs.memory && localHardwarePrefs.memory !== 'auto') ? localHardwarePrefs.memory : (bundle && bundle.memory) || 16;
+    const webgl = (localHardwarePrefs.webglPreset && identity && identity.WEBGL_PRESETS && identity.WEBGL_PRESETS[localHardwarePrefs.webglPreset]) || (bundle && bundle.webgl);
+    if (hwChipCpu) hwChipCpu.textContent = `CPU ${cores}c`;
+    if (hwChipRam) hwChipRam.textContent = `${ram} GB`;
+    if (hwChipGpu) {
+      const label = shortGpuLabel(webgl);
+      hwChipGpu.textContent = label;
+      hwChipGpu.title = (webgl && webgl.renderer) || label;
+    }
+    if (hwChipGuard) {
+      const stealthOn = (jsProtectToggle ? jsProtectToggle.checked : true) && ((safetyNetSpoofToggle ? safetyNetSpoofToggle.checked : true) || (webAuthnSpoofToggle ? webAuthnSpoofToggle.checked : true));
+      hwChipGuard.textContent = stealthOn ? 'Integrity On' : 'Stealth Limited';
+      hwChipGuard.classList.toggle('off', !stealthOn);
+    }
+  }
+
   async function saveBrowserWideControls(event) {
     event.stopPropagation();
     if (ghostControls) ghostControls.style.display = ghostModeToggle.checked ? 'block' : 'none';
+    if (webAuthnControls && webAuthnSpoofToggle) webAuthnControls.style.display = webAuthnSpoofToggle.checked ? 'block' : 'none';
+    updateHardwareStrip();
     if (!isInitialized) return;
     const interval = Number(ghostInterval.value);
-    if (!Number.isInteger(interval) || interval < 1 || interval > 1440) { showStatus('Use a rotation interval from 1 to 1440 minutes'); return; }
+    if (!Number.isInteger(interval) || interval < 1 || interval > 1440) { showStatus('Rotation interval 1–1440m', 'error'); return; }
     try {
       const response = await browser.runtime.sendMessage({ type: 'set-settings', data: {
         webrtcPreventLeakEnabled: rtcProtectToggle.checked,
         ghostModeEnabled: ghostModeToggle.checked,
-        ghostInterval: interval
+        ghostInterval: interval,
+        webAuthnSpoofEnabled: webAuthnSpoofToggle ? webAuthnSpoofToggle.checked : true,
+        webAuthnMode: webAuthnModeSelect ? webAuthnModeSelect.value : 'harmonized',
+        safetyNetSpoofEnabled: safetyNetSpoofToggle ? safetyNetSpoofToggle.checked : true
       } });
-      showStatus(response?.success ? 'Saved for all websites' : 'Could not save settings');
-    } catch { showStatus('Could not save settings'); }
+      showStatus(response?.success ? 'Saved for all sites' : 'Save failed', response?.success ? 'success' : 'error');
+    } catch { showStatus('Save failed', 'error'); }
   }
-  for (const control of [rtcProtectToggle, ghostModeToggle, ghostInterval]) control?.addEventListener('change', saveBrowserWideControls);
+  for (const control of [rtcProtectToggle, ghostModeToggle, ghostInterval, webAuthnSpoofToggle, webAuthnModeSelect, safetyNetSpoofToggle]) {
+    control?.addEventListener('change', saveBrowserWideControls);
+  }
 
   if (geoPreset && customGeoInputs && geoLat && geoLng) {
     geoPreset.addEventListener('change', () => {
@@ -276,14 +343,28 @@ function startPopup() {
   // Site exceptions affect both network and cosmetic filtering.
   const siteShieldButton = document.getElementById('site-shield-toggle');
   const shieldRuleStatus = document.getElementById('shield-rule-status');
+  const siteMatrixStrip = document.getElementById('site-matrix-strip');
+  const popupRuleGlobalEl = document.getElementById('popup-rule-global');
   let shieldHostname = '';
+  let popupLogFilter = 'all';
+
+  function syncSiteMatrixUI(siteBlockerMatrix = {}) {
+    if (!siteMatrixStrip) return;
+    const matrix = (shieldHostname && siteBlockerMatrix && siteBlockerMatrix[shieldHostname]) || {};
+    siteMatrixStrip.querySelectorAll('.matrix-chip').forEach(btn => {
+      const key = btn.dataset.matrixKey;
+      btn.disabled = !shieldHostname;
+      btn.classList.toggle('active', !!(key && matrix[key]));
+    });
+  }
+
   async function refreshSiteShield() {
     try {
       const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
       const url = new URL(tab?.url || '');
       if (!['http:', 'https:'].includes(url.protocol)) throw new Error('Open a website to manage its protection');
       shieldHostname = url.hostname;
-      const { adBlockWhitelist = [] } = await browser.storage.local.get('adBlockWhitelist');
+      const { adBlockWhitelist = [], siteBlockerMatrix = {} } = await browser.storage.local.get(['adBlockWhitelist', 'siteBlockerMatrix']);
       const excluded = adBlockWhitelist.some(domain => shieldHostname === domain || shieldHostname.endsWith('.' + domain));
       siteShieldButton.textContent = excluded ? 'Resume on site' : 'Pause on site';
       const siteName = document.getElementById('shield-site-name');
@@ -292,10 +373,13 @@ function startPopup() {
       siteShieldButton.setAttribute('aria-label', `${excluded ? 'Resume' : 'Pause'} ad blocking for ${shieldHostname}`);
       siteShieldButton.disabled = false;
       siteShieldButton.dataset.excluded = String(excluded);
+      syncSiteMatrixUI(siteBlockerMatrix);
     } catch {
+      shieldHostname = '';
       siteShieldButton.textContent = 'Unavailable';
       document.getElementById('shield-site-name').textContent = 'Open a website to use site controls';
       siteShieldButton.disabled = true;
+      syncSiteMatrixUI({});
     }
     try {
       const response = await browser.runtime.sendMessage({ type: 'get-dnr-rules' });
@@ -322,9 +406,19 @@ function startPopup() {
 
   const rotateIdentityButton = document.getElementById('rotate-identity-btn');
   if (rotateIdentityButton) {
-    rotateIdentityButton.addEventListener('click', () => {
+    rotateIdentityButton.addEventListener('click', async () => {
       if (!browser.runtime) return;
-      browser.runtime.sendMessage({ type: 'rotate-identity' }, () => window.close());
+      rotateIdentityButton.disabled = true;
+      try {
+        await browser.runtime.sendMessage({ type: 'rotate-identity' });
+        localHardwarePrefs = { cores: null, memory: null, webglPreset: '', screenPreset: '', arch: 'auto' };
+        loadGlobalSettings();
+        showStatus('Identity rotated');
+      } catch {
+        showStatus('Rotation failed', 'error');
+      } finally {
+        rotateIdentityButton.disabled = false;
+      }
     });
   }
 
@@ -340,15 +434,93 @@ function startPopup() {
       tabId = tab && tab.id;
     } catch { /* The popup can open without a normal tab. */ }
     let payload = { stats: {}, recent: [] };
-    try { payload = await browser.runtime.sendMessage({ type: 'get-block-log', tabId }) || payload; } catch { /* Stats stay at zero. */ }
+    let reqSummary = { byDomain: [], itemFirewallRules: [], siteBlockerMatrix: {} };
+    try {
+      const [logRes, reqRes] = await Promise.all([
+        browser.runtime.sendMessage({ type: 'get-block-log', tabId }),
+        browser.runtime.sendMessage({ type: 'get-tab-requests', tabId, host: shieldHostname })
+      ]);
+      if (logRes) payload = logRes;
+      if (reqRes) reqSummary = reqRes;
+    } catch { /* Stats stay at zero. */ }
+
+    if ((!reqSummary.byDomain || !reqSummary.byDomain.length) && tabId) {
+      try {
+        const domRes = await browser.tabs.sendMessage(tabId, { type: 'inspect-dom-items' });
+        if (domRes && Array.isArray(domRes.items) && domRes.items.length) {
+          const domMap = new Map();
+          for (const it of domRes.items) {
+            if (!it.host) continue;
+            let e = domMap.get(it.host);
+            if (!e) {
+              const tp = !!(shieldHostname && it.host !== shieldHostname && !it.host.endsWith('.' + shieldHostname));
+              e = { host: it.host, thirdParty: tp, totalCount: 0, blockedCount: 0, allowedCount: 0, types: new Set(), ruleSources: new Set() };
+              domMap.set(it.host, e);
+            }
+            e.totalCount++;
+            e.allowedCount++;
+            e.types.add(it.type);
+          }
+          reqSummary.byDomain = [...domMap.values()].map(d => ({ ...d, types: [...d.types], ruleSources: [] }));
+        }
+      } catch {}
+    }
+
     const stats = payload.stats || {};
     const byCategory = stats.byCategory || {};
     ads.textContent = `Ads ${stats.adsBlocked || 0}`;
     trackers.textContent = `Trackers ${stats.trackersBlocked || 0}`;
     elements.textContent = `Elements ${byCategory.cosmetic || 0}`;
     log.replaceChildren();
+
+    const applyScopeHost = () => (popupRuleGlobalEl && popupRuleGlobalEl.checked) ? '*' : (shieldHostname || '*');
+
     try {
-      const stored = await browser.storage.local.get('customCosmeticRules');
+      const stored = await browser.storage.local.get(['customCosmeticRules', 'customBlockedDomains', 'itemFirewallRules']);
+      const fwRules = Array.isArray(stored.itemFirewallRules) ? stored.itemFirewallRules : (reqSummary.itemFirewallRules || []);
+
+      fwRules
+        .filter(r => r && (r.scopeHost === '*' || !shieldHostname || r.scopeHost === shieldHostname))
+        .slice(0, 6)
+        .forEach(rule => {
+          const row = document.createElement('div');
+          row.className = 'block-log-row';
+          const label = document.createElement('span');
+          const strong = document.createElement('strong');
+          strong.className = rule.action === 'block' ? 'item-badge-blocked' : 'item-badge-allowed';
+          strong.textContent = String(rule.action || '').toUpperCase() + ' ';
+          const metaText = `${rule.target}${rule.resourceType && rule.resourceType !== '*' ? ' · ' + rule.resourceType : ''}${rule.scopeHost === '*' ? ' (Global)' : ''}`;
+          label.append(strong, document.createTextNode(metaText));
+          const resetBtn = document.createElement('button');
+          resetBtn.type = 'button';
+          resetBtn.textContent = 'Reset';
+          resetBtn.addEventListener('click', async () => {
+            await browser.runtime.sendMessage({ type: 'remove-item-firewall-rule', data: { id: rule.id } });
+            await refreshSiteShield();
+          });
+          row.append(label, resetBtn);
+          log.appendChild(row);
+        });
+
+      (stored.customBlockedDomains || []).slice(0, 4).forEach(domain => {
+        const row = document.createElement('div');
+        row.className = 'block-log-row';
+        const label = document.createElement('span');
+        label.textContent = `${domain} · blocked domain`;
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.textContent = 'Remove';
+        remove.addEventListener('click', async () => {
+          const latest = await browser.storage.local.get('customBlockedDomains');
+          const next = (latest.customBlockedDomains || []).filter(item => item !== domain);
+          await browser.storage.local.set({ customBlockedDomains: next });
+          await browser.runtime.sendMessage({ type: 'reload-dnr-rules' });
+          await refreshSiteShield();
+        });
+        row.append(label, remove);
+        log.appendChild(row);
+      });
+
       (stored.customCosmeticRules || []).filter(rule => !shieldHostname || rule.domain === shieldHostname).slice(0, 4).forEach(rule => {
         const row = document.createElement('div');
         row.className = 'block-log-row';
@@ -365,26 +537,115 @@ function startPopup() {
         log.appendChild(row);
       });
     } catch { /* Saved element rules are optional. */ }
-    (payload.recent || []).slice(0, 4).forEach(entry => {
-      const row = document.createElement('div');
-      row.className = 'block-log-row';
-      const label = document.createElement('span');
-      label.textContent = `${entry.domain || 'Request'} · ${entry.category || 'block'}`;
-      row.appendChild(label);
-      if (entry.domain && entry.domain.includes('.')) {
-        const allow = document.createElement('button');
-        allow.type = 'button';
-        allow.textContent = 'Allow site';
-        allow.addEventListener('click', async () => {
-          const stored = await browser.storage.local.get('adBlockWhitelist');
-          const adBlockWhitelist = stored.adBlockWhitelist || [];
-          await browser.storage.local.set({ adBlockWhitelist: [...new Set([...adBlockWhitelist, entry.domain])] });
-          try { await browser.runtime.sendMessage({ type: 'reload-dnr-rules' }); } catch { /* The shield reloads on the next popup open. */ }
+
+    const domains = (reqSummary.byDomain || []).filter(entry => {
+      if (popupLogFilter === 'blocked') return entry.blockedCount > 0;
+      if (popupLogFilter === '3p') return entry.thirdParty;
+      return true;
+    }).slice(0, 14);
+
+    if (domains.length) {
+      domains.forEach(entry => {
+        const row = document.createElement('div');
+        row.className = 'block-log-row';
+        const label = document.createElement('span');
+        const typesStr = (entry.types || []).slice(0, 2).join(',');
+        const tag = entry.blockedCount > 0
+          ? `[Blocked ${entry.blockedCount}/${entry.totalCount}]`
+          : (entry.thirdParty ? '[3P]' : '[1P]');
+        label.textContent = `${entry.host} ${tag}${typesStr ? ' · ' + typesStr : ''}`;
+        label.title = entry.sampleUrl || entry.host;
+        if (entry.blockedCount > 0) label.classList.add('item-badge-blocked');
+
+        const actions = document.createElement('div');
+        actions.className = 'item-actions';
+
+        const blockBtn = document.createElement('button');
+        blockBtn.type = 'button';
+        blockBtn.className = 'btn-block-item';
+        blockBtn.textContent = 'Block';
+        blockBtn.title = `Block all requests to ${entry.host}`;
+        blockBtn.addEventListener('click', async () => {
+          await browser.runtime.sendMessage({
+            type: 'set-item-firewall-rule',
+            data: { scopeHost: applyScopeHost(), targetType: 'domain', target: entry.host, resourceType: '*', action: 'block' }
+          });
           await refreshSiteShield();
         });
-        row.appendChild(allow);
-      }
-      log.appendChild(row);
+
+        const allowBtn = document.createElement('button');
+        allowBtn.type = 'button';
+        allowBtn.className = 'btn-allow-item';
+        allowBtn.textContent = 'Allow';
+        allowBtn.title = `Explicitly allow ${entry.host}`;
+        allowBtn.addEventListener('click', async () => {
+          await browser.runtime.sendMessage({
+            type: 'set-item-firewall-rule',
+            data: { scopeHost: applyScopeHost(), targetType: 'domain', target: entry.host, resourceType: '*', action: 'allow' }
+          });
+          await refreshSiteShield();
+        });
+
+        actions.append(blockBtn, allowBtn);
+        row.append(label, actions);
+        log.appendChild(row);
+      });
+    } else {
+      (payload.recent || []).slice(0, 4).forEach(entry => {
+        const row = document.createElement('div');
+        row.className = 'block-log-row';
+        const label = document.createElement('span');
+        label.textContent = `${entry.domain || 'Request'} · ${entry.category || 'block'}`;
+        row.appendChild(label);
+        if (entry.domain && entry.domain.includes('.')) {
+          const allow = document.createElement('button');
+          allow.type = 'button';
+          allow.className = 'btn-allow-item';
+          allow.textContent = 'Allow site';
+          allow.addEventListener('click', async () => {
+            const stored = await browser.storage.local.get('adBlockWhitelist');
+            const adBlockWhitelist = stored.adBlockWhitelist || [];
+            await browser.storage.local.set({ adBlockWhitelist: [...new Set([...adBlockWhitelist, entry.domain])] });
+            try { await browser.runtime.sendMessage({ type: 'reload-dnr-rules' }); } catch { /* The shield reloads on the next popup open. */ }
+            await refreshSiteShield();
+          });
+          row.appendChild(allow);
+        }
+        log.appendChild(row);
+      });
+    }
+  }
+
+  if (siteMatrixStrip) {
+    siteMatrixStrip.querySelectorAll('.matrix-chip').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        if (!shieldHostname) return;
+        const key = btn.dataset.matrixKey;
+        const nextVal = !btn.classList.contains('active');
+        btn.disabled = true;
+        try {
+          const res = await browser.runtime.sendMessage({
+            type: 'set-site-blocker-matrix',
+            data: { host: shieldHostname, patch: { [key]: nextVal } }
+          });
+          syncSiteMatrixUI(res && res.siteBlockerMatrix ? res.siteBlockerMatrix : {});
+          const r = await browser.runtime.sendMessage({ type: 'get-dnr-rules' });
+          if (r && r.success && shieldRuleStatus) shieldRuleStatus.textContent = `${r.count} network rules active`;
+        } finally {
+          btn.disabled = !shieldHostname;
+        }
+      });
+    });
+  }
+
+  const popupLogControls = document.getElementById('popup-log-controls');
+  if (popupLogControls) {
+    popupLogControls.querySelectorAll('.log-filter-pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        popupLogFilter = pill.dataset.logFilter || 'all';
+        popupLogControls.querySelectorAll('.log-filter-pill').forEach(p => p.classList.toggle('active', p === pill));
+        renderBlockLog();
+      });
     });
   }
 
@@ -401,6 +662,23 @@ function startPopup() {
         window.close();
       } catch {
         if (shieldRuleStatus) shieldRuleStatus.textContent = 'Reload the page, then pick an element';
+      }
+    });
+  }
+
+  const zapElementButton = document.getElementById('zap-element-btn');
+  if (zapElementButton) {
+    zapElementButton.addEventListener('click', async () => {
+      try {
+        const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
+        if (!tab || !tab.id || !/^https?:/i.test(tab.url || '')) {
+          if (shieldRuleStatus) shieldRuleStatus.textContent = 'Open a website to zap elements';
+          return;
+        }
+        await browser.tabs.sendMessage(tab.id, { type: 'zap-element' });
+        window.close();
+      } catch {
+        if (shieldRuleStatus) shieldRuleStatus.textContent = 'Reload the page, then zap elements';
       }
     });
   }
@@ -743,7 +1021,7 @@ function startPopup() {
   let isInitialized = false;
 
   // Set version from manifest
-  const manifest = (browser.runtime && browser.runtime.getManifest) ? browser.runtime.getManifest() : { version: '5.0.0' };
+  const manifest = (browser.runtime && browser.runtime.getManifest) ? browser.runtime.getManifest() : { version: '5.0.2' };
   const versionBadge = document.getElementById('version-badge');
   if (versionBadge && manifest.version) {
     versionBadge.textContent = 'v' + manifest.version;
@@ -816,6 +1094,20 @@ function startPopup() {
         }
         if (changes.ghostInterval && ghostInterval) ghostInterval.value = changes.ghostInterval.newValue || 15;
         if (changes.webrtcPreventLeakEnabled && rtcProtectToggle) rtcProtectToggle.checked = changes.webrtcPreventLeakEnabled.newValue !== false;
+        if (changes.webAuthnSpoofEnabled && webAuthnSpoofToggle) {
+          webAuthnSpoofToggle.checked = changes.webAuthnSpoofEnabled.newValue !== false;
+          if (webAuthnControls) webAuthnControls.style.display = webAuthnSpoofToggle.checked ? 'block' : 'none';
+        }
+        if (changes.webAuthnMode && webAuthnModeSelect) webAuthnModeSelect.value = changes.webAuthnMode.newValue || 'harmonized';
+        if (changes.safetyNetSpoofEnabled && safetyNetSpoofToggle) safetyNetSpoofToggle.checked = changes.safetyNetSpoofEnabled.newValue !== false;
+        if (changes.customHardwareCores) localHardwarePrefs.cores = changes.customHardwareCores.newValue;
+        if (changes.customDeviceMemory) localHardwarePrefs.memory = changes.customDeviceMemory.newValue;
+        if (changes.customWebglPreset) localHardwarePrefs.webglPreset = changes.customWebglPreset.newValue || '';
+        if (changes.customScreenPreset) localHardwarePrefs.screenPreset = changes.customScreenPreset.newValue || '';
+        if (changes.customArch) localHardwarePrefs.arch = changes.customArch.newValue || 'auto';
+        if (changes.identityBundle || changes.customHardwareCores || changes.customDeviceMemory || changes.customWebglPreset || changes.safetyNetSpoofEnabled || changes.webAuthnSpoofEnabled) {
+          updateHardwareStrip({ identityBundle: changes.identityBundle ? changes.identityBundle.newValue : undefined });
+        }
         if (changes.adBlockEnabled && adblockToggle) {
           adblockToggle.checked = changes.adBlockEnabled.newValue !== false;
         }
@@ -1050,7 +1342,12 @@ function startPopup() {
 
     // Update UI
     customUAInput.value = profile.ua;
-    touchPointsInput.value = profile.touchPoints || 0;
+    const tp = profile.touchPoints || 0;
+    touchPointsInput.value = tp;
+    if (touchToggle) {
+      touchToggle.checked = tp > 0;
+      if (touchControls) touchControls.style.display = touchToggle.checked ? 'block' : 'none';
+    }
 
     // Update selects
     platformSelect.value = platform;
@@ -1058,6 +1355,7 @@ function startPopup() {
       browserSelect.value = browserType;
     }
     profileSelect.value = resolvedIndex;
+    updateHardwareStrip({ selectedUA: profile.ua, activeCategory: category });
   }
 
   function normalizeHost(value) {
@@ -1114,23 +1412,20 @@ function startPopup() {
   // Status Messages
   function showStatus(message, type = 'success') {
     if (saveIndicator && saveIndicatorText) {
-      let cleanMessage = message;
-      if (cleanMessage && cleanMessage.length > 15) {
-        cleanMessage = type === 'error' ? 'Error' : 'Saved';
-      }
-      saveIndicatorText.textContent = cleanMessage;
+      const text = String(message || (type === 'error' ? 'Error' : 'Saved')).trim();
+      const shortText = text.length > 26 ? text.slice(0, 23) + '…' : text;
+      saveIndicatorText.textContent = shortText;
+      saveIndicator.title = text;
       saveIndicator.className = `save-indicator visible ${type}`;
 
-      // Clear any existing timeout
       if (saveIndicator.timeoutId) {
         clearTimeout(saveIndicator.timeoutId);
       }
 
-      // Set new timeout
       saveIndicator.timeoutId = setTimeout(() => {
         saveIndicator.classList.remove('visible');
         saveIndicator.timeoutId = null;
-      }, 2000);
+      }, type === 'error' ? 3200 : 2200);
     }
   }
 
@@ -1332,7 +1627,27 @@ function startPopup() {
           touchControls.style.display = touchToggle.checked ? 'block' : 'none';
         }
         jsBlockToggle.checked = !!settings.jsBlockEnabled;
-        jsProtectToggle.checked = !!settings.jsProtectEnabled;
+        jsProtectToggle.checked = settings.jsProtectEnabled !== false;
+
+        localHardwarePrefs = {
+          cores: settings.customHardwareCores ?? null,
+          memory: settings.customDeviceMemory ?? null,
+          webglPreset: settings.customWebglPreset || '',
+          screenPreset: settings.customScreenPreset || '',
+          arch: settings.customArch || 'auto'
+        };
+
+        if (webAuthnSpoofToggle) {
+          webAuthnSpoofToggle.checked = settings.webAuthnSpoofEnabled !== false;
+          if (webAuthnControls) webAuthnControls.style.display = webAuthnSpoofToggle.checked ? 'block' : 'none';
+        }
+        if (webAuthnModeSelect) {
+          webAuthnModeSelect.value = settings.webAuthnMode === 'conceal' ? 'conceal' : 'harmonized';
+        }
+        if (safetyNetSpoofToggle) {
+          safetyNetSpoofToggle.checked = settings.safetyNetSpoofEnabled !== false;
+        }
+        updateHardwareStrip(settings);
 
         if (rtcProtectToggle) rtcProtectToggle.checked = settings.webrtcPreventLeakEnabled !== false;
         if (ghostModeToggle) {
@@ -1405,7 +1720,14 @@ function startPopup() {
         touchPointsInput.value = 0;
         touchControls.style.display = 'none';
         jsBlockToggle.checked = false;
-        jsProtectToggle.checked = false;
+        jsProtectToggle.checked = true;
+        if (webAuthnSpoofToggle) {
+          webAuthnSpoofToggle.checked = true;
+          if (webAuthnControls) webAuthnControls.style.display = 'block';
+        }
+        if (webAuthnModeSelect) webAuthnModeSelect.value = 'harmonized';
+        if (safetyNetSpoofToggle) safetyNetSpoofToggle.checked = true;
+        updateHardwareStrip();
         if (rtcProtectToggle) rtcProtectToggle.checked = true;
         if (ghostModeToggle) {
           ghostModeToggle.checked = false;
@@ -1455,20 +1777,30 @@ function startPopup() {
   let setupHardware = null;
   function identitySettings(ua) {
     const identity = globalThis.MorphIdentity;
-    const bundle = identity && ua ? identity.buildBundle(ua, currentCategory || 'desktop') : null;
-    if (!bundle) return {};
-    if (selectedProfile && selectedProfile.profile) {
-      if (selectedProfile.profile.cores) bundle.cores = selectedProfile.profile.cores;
-      if (selectedProfile.profile.memory) bundle.memory = selectedProfile.profile.memory;
+    if (!identity || !ua) return {};
+    const overrides = {
+      cores: setupHardware && setupHardware.cores && setupHardware.cores !== 'auto'
+        ? Number(setupHardware.cores)
+        : (localHardwarePrefs.cores && localHardwarePrefs.cores !== 'auto' ? Number(localHardwarePrefs.cores) : null),
+      memory: setupHardware && setupHardware.memory && setupHardware.memory !== 'auto'
+        ? Number(setupHardware.memory)
+        : (localHardwarePrefs.memory && localHardwarePrefs.memory !== 'auto' ? Number(localHardwarePrefs.memory) : null),
+      webgl: localHardwarePrefs.webglPreset && identity.WEBGL_PRESETS ? identity.WEBGL_PRESETS[localHardwarePrefs.webglPreset] : null,
+      screen: localHardwarePrefs.screenPreset && identity.SCREEN_PRESETS ? identity.SCREEN_PRESETS[localHardwarePrefs.screenPreset] : null,
+      arch: localHardwarePrefs.arch && localHardwarePrefs.arch !== 'auto' ? localHardwarePrefs.arch : ''
+    };
+    if (!overrides.cores && selectedProfile && selectedProfile.profile && selectedProfile.profile.cores) {
+      overrides.cores = selectedProfile.profile.cores;
     }
+    if (!overrides.memory && selectedProfile && selectedProfile.profile && selectedProfile.profile.memory) {
+      overrides.memory = selectedProfile.profile.memory;
+    }
+    const bundle = identity.buildBundle(ua, currentCategory || 'desktop', overrides);
+    if (!bundle) return {};
     const hardware = {};
     if (setupHardware) {
-      const cores = setupHardware.cores || 'auto';
-      const memory = setupHardware.memory || 'auto';
-      if (cores !== 'auto') bundle.cores = Number(cores);
-      if (memory !== 'auto') bundle.memory = Number(memory);
-      hardware.customHardwareCores = cores;
-      hardware.customDeviceMemory = memory;
+      hardware.customHardwareCores = setupHardware.cores || 'auto';
+      hardware.customDeviceMemory = setupHardware.memory || 'auto';
       setupHardware = null;
     }
     if (geoToggle && geoToggle.checked) {
@@ -1533,6 +1865,9 @@ function startPopup() {
         touchSpoofEnabled,
         jsBlockEnabled,
         jsProtectEnabled,
+        webAuthnSpoofEnabled: webAuthnSpoofToggle ? webAuthnSpoofToggle.checked : true,
+        webAuthnMode: webAuthnModeSelect ? webAuthnModeSelect.value : 'harmonized',
+        safetyNetSpoofEnabled: safetyNetSpoofToggle ? safetyNetSpoofToggle.checked : true,
         webrtcPreventLeakEnabled,
         ghostModeEnabled,
         ghostInterval: ghostIntervalVal,
@@ -1546,6 +1881,7 @@ function startPopup() {
         dnsProvider: dnsProviderSelect ? dnsProviderSelect.value : 'adguard',
         dnsCustomEndpoint: dnsCustomEndpoint ? dnsCustomEndpoint.value.trim() : '',
         activeCategory: currentCategory || 'desktop',
+        siteIdentities: {},
         uiState: {
           category: currentCategory,
           platform: currentPlatform,
@@ -1554,6 +1890,7 @@ function startPopup() {
         }
       };
       Object.assign(settings, identitySettings(finalUA));
+      updateHardwareStrip(settings);
 
       if (browser && browser.runtime && browser.runtime.sendMessage) {
         try {
@@ -1602,7 +1939,8 @@ function startPopup() {
             return;
           }
 
-          // Create site-specific rule
+          // Create site-specific rule preserving per-site hardware/stealth overrides without overwriting global bundle
+          const resolvedIdentity = identitySettings(finalUA || (navigator ? navigator.userAgent : ''));
           const rule = {
             id: Date.now(),
             website: hostname,
@@ -1615,6 +1953,7 @@ function startPopup() {
             geoSpoofEnabled,
             geoPresetValue,
             geoCoords,
+            identityBundle: resolvedIdentity.identityBundle || null,
             uiState: {
               category: currentCategory,
               platform: currentPlatform,
@@ -1636,12 +1975,14 @@ function startPopup() {
 
               // Save updated rules
               browser.storage.sync.set({ websiteRules }, () => {
-                if (browser.storage.local) browser.storage.local.set(identitySettings(finalUA));
-                showStatus('Saved');
+                if (browser.runtime && browser.runtime.sendMessage) {
+                  try { browser.runtime.sendMessage({ type: 'reload-dnr-rules' }); } catch {}
+                }
+                showStatus('Saved for site');
               });
             });
           } else {
-            showStatus('Saved');
+            showStatus('Saved for site');
           }
         });
       } else {
@@ -1682,7 +2023,13 @@ function startPopup() {
       }
     }
     jsBlockToggle.checked = false;
-    jsProtectToggle.checked = false;
+    jsProtectToggle.checked = true;
+    if (webAuthnSpoofToggle) {
+      webAuthnSpoofToggle.checked = true;
+      if (webAuthnControls) webAuthnControls.style.display = 'block';
+    }
+    if (webAuthnModeSelect) webAuthnModeSelect.value = 'harmonized';
+    if (safetyNetSpoofToggle) safetyNetSpoofToggle.checked = true;
     if (rtcProtectToggle) rtcProtectToggle.checked = true;
     if (ghostModeToggle) {
       ghostModeToggle.checked = false;
@@ -1690,13 +2037,17 @@ function startPopup() {
       if (ghostInterval) ghostInterval.value = 15;
     }
 
-    // Reset to browser default user agent (not the selected profile)
+    localHardwarePrefs = { cores: null, memory: null, webglPreset: '', screenPreset: '', arch: 'auto' };
     const resetData = {
-      selectedUA: navigator.userAgent, // Use browser's original UA
+      selectedUA: navigator.userAgent,
       maxTouchPoints: 0,
       touchSpoofEnabled: false,
       jsBlockEnabled: false,
-      jsProtectEnabled: false,
+      jsProtectEnabled: true,
+      webAuthnSpoofEnabled: true,
+      webAuthnMode: 'harmonized',
+      safetyNetSpoofEnabled: true,
+      peripheralsShieldEnabled: true,
       webrtcPreventLeakEnabled: true,
       ghostModeEnabled: false,
       ghostInterval: 15,
@@ -1704,10 +2055,15 @@ function startPopup() {
       geoPresetValue: '40.7128,-74.0060',
       geoCoords: { lat: 40.7128, lng: -74.0060 },
       applyScope: 'current',
-      identityBundle: null,
+      identityBundle: (globalThis.MorphIdentity && globalThis.MorphIdentity.buildBundle(navigator.userAgent, 'desktop')) || null,
       customHardwareCores: null,
-      customDeviceMemory: null
+      customDeviceMemory: null,
+      customWebglPreset: '',
+      customScreenPreset: '',
+      customArch: 'auto',
+      siteIdentities: {}
     };
+    updateHardwareStrip(resetData);
 
     // Clear the custom UA input
     customUAInput.value = '';
@@ -1768,7 +2124,13 @@ function startPopup() {
   }
 
   // Event Listeners
+  const NON_PROFILE_FORM_CONTROLS = new Set([
+    'domain-block-input', 'shield-mode', 'setup-select', 'dns-provider-select',
+    'dns-custom-endpoint', 'adblock-toggle', 'popup-import-file',
+    'proxyium-node-select', 'browser-proxy-toggle'
+  ]);
   form.addEventListener('change', (e) => {
+    if (e && e.target && NON_PROFILE_FORM_CONTROLS.has(e.target.id)) return;
     if (isInitialized) {
       saveSettings();
     }
@@ -1853,23 +2215,26 @@ function startPopup() {
 
   const shieldModeSelect = document.getElementById('shield-mode');
   if (shieldModeSelect) {
-    shieldModeSelect.addEventListener('change', () => {
+    shieldModeSelect.addEventListener('change', (e) => {
+      e.stopPropagation();
       const strict = shieldModeSelect.value === 'strict';
       browser.storage.local.set({
         shieldMode: strict ? 'strict' : 'balanced',
         filtersState: [
-          { id: 'ads', subfilters: [{ id: 'ads', enabled: true }] },
+          { id: 'adblocking', subfilters: [{ id: 'ads', enabled: true }] },
           { id: 'privacy', subfilters: [{ id: 'trackers', enabled: true }] },
           { id: 'security', subfilters: [{ id: 'miners', enabled: true }] },
           { id: 'social', subfilters: [{ id: 'social', enabled: strict }] },
           { id: 'annoyances', subfilters: [{ id: 'annoyances', enabled: strict }] },
           { id: 'shared-services', subfilters: [{ id: 'shared-services', enabled: strict }] }
         ]
-      });
-      if (browser.runtime && browser.runtime.sendMessage) {
-        const pending = browser.runtime.sendMessage({ type: 'reload-dnr-rules' });
-        if (pending && pending.catch) pending.catch(() => {});
-      }
+      }).then(() => {
+        if (browser.runtime && browser.runtime.sendMessage) {
+          const pending = browser.runtime.sendMessage({ type: 'reload-dnr-rules' });
+          if (pending && pending.catch) pending.catch(() => {});
+        }
+        showStatus(strict ? 'Shield: Strict mode' : 'Shield: Balanced mode');
+      }).catch(() => {});
     });
   }
 
@@ -1890,7 +2255,7 @@ function startPopup() {
     browser.storage.local.get(['setups', 'seenRelease'], res => {
       fillSetups(res.setups);
       const note = document.getElementById('release-note');
-      if (note && res.seenRelease !== '5.0.0') note.hidden = false;
+      if (note && res.seenRelease !== '5.0.2') note.hidden = false;
     });
   }
   const dismissRelease = document.getElementById('release-note-dismiss');
@@ -1898,7 +2263,7 @@ function startPopup() {
     dismissRelease.addEventListener('click', () => {
       const note = document.getElementById('release-note');
       if (note) note.hidden = true;
-      browser.storage.local.set({ seenRelease: '5.0.0' });
+      browser.storage.local.set({ seenRelease: '5.0.2' });
     });
   }
   if (setupSelect) {
@@ -1936,20 +2301,24 @@ function startPopup() {
   const domainBlockBtn = document.getElementById('domain-block-btn');
   const domainBlockInput = document.getElementById('domain-block-input');
   if (domainBlockBtn && domainBlockInput) {
-    domainBlockBtn.addEventListener('click', () => {
+    domainBlockBtn.addEventListener('click', async () => {
       const website = normalizeHost(domainBlockInput.value);
-      if (!website) { showStatus('Enter a domain'); return; }
-      browser.storage.sync.get(['blockList', 'whiteList'], (result) => {
-        const blockList = (result && result.blockList) || [];
-        if (blockList.some(item => item.website === website)) { showStatus('Already blocked'); return; }
-        if (blockList.length >= 500) { showStatus('Block list is full'); return; }
-        blockList.push({ id: Date.now(), website, created: new Date().toISOString() });
-        const whiteList = ((result && result.whiteList) || []).filter(item => item.website !== website);
-        browser.storage.sync.set({ blockList, whiteList }, () => {
-          domainBlockInput.value = '';
-          showStatus('Saved');
-        });
-      });
+      if (!website) { showStatus('Enter a valid domain', 'error'); return; }
+      try {
+        const stored = await browser.storage.local.get('customBlockedDomains');
+        const list = Array.isArray(stored.customBlockedDomains) ? stored.customBlockedDomains : [];
+        if (list.includes(website)) { showStatus('Already in blocklist', 'error'); return; }
+        if (list.length >= 500) { showStatus('Domain blocklist full', 'error'); return; }
+        await browser.storage.local.set({ customBlockedDomains: [website, ...list] });
+        if (browser.runtime && browser.runtime.sendMessage) {
+          await browser.runtime.sendMessage({ type: 'reload-dnr-rules' }).catch(() => {});
+        }
+        domainBlockInput.value = '';
+        await refreshSiteShield();
+        showStatus(`Blocked ${website}`);
+      } catch {
+        showStatus('Failed to block domain', 'error');
+      }
     });
   }
 

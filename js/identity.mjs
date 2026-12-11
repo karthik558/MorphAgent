@@ -54,58 +54,142 @@ export function badgeFor(ua, category) {
   return 'UA';
 }
 
-export function screenFor(ua, category) {
+export const WEBGL_PRESETS = {
+  'apple-m5': {
+    label: 'Apple M5 GPU (Metal)',
+    vendor: 'Apple Inc.',
+    renderer: 'Apple M5 GPU',
+    webgpu: { vendor: 'apple', architecture: 'metal', device: '', description: 'Apple M5 GPU' }
+  },
+  'nvidia-rtx5090': {
+    label: 'NVIDIA GeForce RTX 5090 (D3D11)',
+    vendor: 'Google Inc. (NVIDIA)',
+    renderer: 'ANGLE (NVIDIA, NVIDIA GeForce RTX 5090 Direct3D11 vs_5_0 ps_5_0, D3D11)',
+    webgpu: { vendor: 'nvidia', architecture: 'blackwell', device: '', description: 'NVIDIA GeForce RTX 5090' }
+  },
+  'amd-rx8900': {
+    label: 'AMD Radeon RX 8900 XTX (D3D11)',
+    vendor: 'Google Inc. (AMD)',
+    renderer: 'ANGLE (AMD, AMD Radeon RX 8900 XTX Direct3D11 vs_5_0 ps_5_0, D3D11)',
+    webgpu: { vendor: 'amd', architecture: 'rdna4', device: '', description: 'AMD Radeon RX 8900 XTX' }
+  },
+  'intel-arc': {
+    label: 'Intel Arc Graphics (D3D11)',
+    vendor: 'Google Inc. (Intel)',
+    renderer: 'ANGLE (Intel, Intel(R) Arc(TM) Graphics Direct3D11 vs_5_0 ps_5_0, D3D11)',
+    webgpu: { vendor: 'intel', architecture: 'xe2', device: '', description: 'Intel(R) Arc(TM) Graphics' }
+  },
+  'qualcomm-adreno': {
+    label: 'Qualcomm Adreno 830 (Mobile)',
+    vendor: 'Qualcomm',
+    renderer: 'Adreno (TM) 830',
+    webgpu: { vendor: 'qualcomm', architecture: 'adreno', device: '', description: 'Adreno (TM) 830' }
+  },
+  'mesa-intel': {
+    label: 'Intel Iris Xe (Mesa / Linux)',
+    vendor: 'Intel',
+    renderer: 'Mesa Intel(R) Iris(R) Xe Graphics (ADL GT2)',
+    webgpu: { vendor: 'intel', architecture: 'xe', device: '', description: 'Mesa Intel(R) Iris(R) Xe Graphics' }
+  }
+};
+
+export const SCREEN_PRESETS = {
+  '1920x1080': { width: 1920, height: 1080, colorDepth: 24, pixelDepth: 24, devicePixelRatio: 1 },
+  '2560x1440': { width: 2560, height: 1440, colorDepth: 24, pixelDepth: 24, devicePixelRatio: 1 },
+  '3840x2160': { width: 3840, height: 2160, colorDepth: 24, pixelDepth: 24, devicePixelRatio: 2 },
+  '1440x900': { width: 1440, height: 900, colorDepth: 30, pixelDepth: 30, devicePixelRatio: 2 },
+  '1280x720': { width: 1280, height: 720, colorDepth: 24, pixelDepth: 24, devicePixelRatio: 1 },
+  '393x852': { width: 393, height: 852, colorDepth: 30, pixelDepth: 30, devicePixelRatio: 3 },
+  '1024x1366': { width: 1024, height: 1366, colorDepth: 24, pixelDepth: 24, devicePixelRatio: 2 }
+};
+
+export function screenFor(ua, category, preset = 'auto') {
+  if (preset && preset !== 'auto' && SCREEN_PRESETS[preset]) {
+    return { ...SCREEN_PRESETS[preset] };
+  }
   const value = String(ua || '');
   if (value.includes('Surface Duo')) return { width: 540, height: 720, colorDepth: 24, pixelDepth: 24, devicePixelRatio: 2.5 };
   const tablet = /iPad|Tablet/i.test(value) || category === 'tablet';
   const mobile = /iPhone|Mobile|Android/i.test(value) && !tablet;
   if (mobile) return { width: 393, height: 852, colorDepth: 30, pixelDepth: 30, devicePixelRatio: 3 };
   if (tablet) return { width: 1024, height: 1366, colorDepth: 24, pixelDepth: 24, devicePixelRatio: 2 };
+  if (/Macintosh|Mac OS X/i.test(value)) return { width: 1440, height: 900, colorDepth: 30, pixelDepth: 30, devicePixelRatio: 2 };
   return { width: 1920, height: 1080, colorDepth: 24, pixelDepth: 24, devicePixelRatio: 1 };
 }
 
-export function webglFor(ua) {
+export function webglFor(ua, preset = 'auto') {
+  if (preset && preset !== 'auto' && WEBGL_PRESETS[preset]) {
+    const chosen = WEBGL_PRESETS[preset];
+    return { vendor: chosen.vendor, renderer: chosen.renderer };
+  }
   const value = String(ua || '');
   if (/iPhone|iPad|Macintosh|Mac OS X/i.test(value)) return { vendor: 'Apple Inc.', renderer: 'Apple M5 GPU' };
   if (/Android/i.test(value)) return { vendor: 'Qualcomm', renderer: 'Adreno (TM) 830' };
+  if (/Linux|X11/i.test(value) && !/Windows/i.test(value)) return { vendor: 'Intel', renderer: 'Mesa Intel(R) Iris(R) Xe Graphics (ADL GT2)' };
   return { vendor: 'Google Inc. (NVIDIA)', renderer: 'ANGLE (NVIDIA, NVIDIA GeForce RTX 5090 Direct3D11 vs_5_0 ps_5_0, D3D11)' };
 }
 
-export function webgpuFor(ua) {
+export function webgpuFor(ua, preset = 'auto') {
+  if (preset && preset !== 'auto' && WEBGL_PRESETS[preset]) {
+    return { ...WEBGL_PRESETS[preset].webgpu };
+  }
   const gl = webglFor(ua);
   if (/Apple/i.test(gl.vendor)) return { vendor: 'apple', architecture: 'metal', device: '', description: gl.renderer };
   if (/Qualcomm/i.test(gl.vendor)) return { vendor: 'qualcomm', architecture: 'adreno', device: '', description: gl.renderer };
-  return { vendor: 'nvidia', architecture: 'lovelace', device: '', description: gl.renderer };
+  if (/AMD/i.test(gl.vendor)) return { vendor: 'amd', architecture: 'rdna4', device: '', description: gl.renderer };
+  if (/Intel/i.test(gl.vendor)) return { vendor: 'intel', architecture: 'xe', device: '', description: gl.renderer };
+  return { vendor: 'nvidia', architecture: 'blackwell', device: '', description: gl.renderer };
 }
 
-function hardwareFor(ua) {
+export function hardwareFor(ua) {
   const value = String(ua || '');
   if (/iPhone|iPad/i.test(value)) return { cores: 6, memory: 8 };
   if (/Android/i.test(value)) return { cores: 8, memory: 8 };
   if (/PlayStation|Xbox/i.test(value)) return { cores: 8, memory: 16 };
-  if (/Macintosh|Mac OS X/i.test(value)) return { cores: 8, memory: 16 };
+  if (/Macintosh|Mac OS X/i.test(value)) return { cores: 10, memory: 16 };
   return { cores: 8, memory: 16 };
 }
 
-export function buildBundle(ua, category = 'desktop') {
+export function archFor(ua, customArch = 'auto') {
+  if (customArch && customArch !== 'auto') return customArch;
+  const value = String(ua || '');
+  if (/iPhone|iPad|Android|ARM64|arm|aarch64|Macintosh|Mac OS X/i.test(value)) return 'arm';
+  return 'x86';
+}
+
+export function buildBundle(ua, category = 'desktop', overrides = {}) {
   const value = String(ua || '').trim();
   if (!value) return null;
-  const screen = screenFor(value, category);
+  const screenObj = (overrides.screen && typeof overrides.screen === 'object' && overrides.screen.width)
+    ? { ...overrides.screen }
+    : screenFor(value, category, overrides.screenPreset || 'auto');
   const hardware = hardwareFor(value);
   const tablet = category === 'tablet' || /iPad|Tablet/i.test(value);
   const mobile = tablet || (/iPhone|Android|Mobile/i.test(value));
-  const languages = ['en-US', 'en'];
+  const languages = Array.isArray(overrides.languages) && overrides.languages.length ? overrides.languages : ['en-US', 'en'];
+  const customCores = overrides.cores && overrides.cores !== 'auto' ? Number(overrides.cores) : null;
+  const customMem = overrides.memory && overrides.memory !== 'auto' ? Number(overrides.memory) : null;
+  const cores = Number.isFinite(customCores) && customCores > 0 ? customCores : hardware.cores;
+  const memory = Number.isFinite(customMem) && customMem > 0 ? customMem : hardware.memory;
+  const webglPreset = overrides.webglPreset || 'auto';
+  const glObj = (overrides.webgl && typeof overrides.webgl === 'object' && overrides.webgl.renderer)
+    ? { vendor: overrides.webgl.vendor, renderer: overrides.webgl.renderer }
+    : webglFor(value, webglPreset);
+  const gpuObj = (overrides.webgl && overrides.webgl.webgpu)
+    ? { ...overrides.webgl.webgpu }
+    : (overrides.webgpu ? { ...overrides.webgpu } : webgpuFor(value, webglPreset));
   return {
     ua: value,
     category: category || 'desktop',
-    screen,
-    webgl: webglFor(value),
-    webgpu: webgpuFor(value),
-    cores: hardware.cores,
-    memory: hardware.memory,
+    screen: screenObj,
+    webgl: glObj,
+    webgpu: gpuObj,
+    cores,
+    memory,
+    arch: archFor(value, overrides.arch || 'auto'),
     touchPoints: mobile ? 5 : 0,
     languages,
-    acceptLanguage: 'en-US,en;q=0.9',
+    acceptLanguage: typeof overrides.acceptLanguage === 'string' ? overrides.acceptLanguage : 'en-US,en;q=0.9',
     voices: [{ name: 'Samantha', lang: 'en-US', default: true }, { name: 'Alex', lang: 'en-US', default: false }],
     keyboard: [['KeyA', 'a'], ['KeyB', 'b'], ['Space', ' '], ['Enter', '\n']],
     peripherals: mobile ? 'none' : 'native',
@@ -150,5 +234,5 @@ export function cosmeticRule(domain, selector) {
   return { domain: host, selector: sel };
 }
 
-const api = { BUNDLED_VERSIONS, refreshUserAgent, badgeFor, screenFor, webglFor, webgpuFor, buildBundle, contradictions, workerPrelude, cosmeticRule };
+const api = { BUNDLED_VERSIONS, WEBGL_PRESETS, SCREEN_PRESETS, refreshUserAgent, badgeFor, screenFor, webglFor, webgpuFor, hardwareFor, archFor, buildBundle, contradictions, workerPrelude, cosmeticRule };
 globalThis.MorphIdentity = api;
