@@ -1624,13 +1624,13 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }
 
-    // Sidebar Navigation
-    const sidebarLinks = document.querySelectorAll('.sidebar-link');
+    // Sidebar Navigation (scoped to in-page section buttons)
+    const sidebarLinks = document.querySelectorAll('.sidebar-link[data-target]');
     const settingsSections = document.querySelectorAll('.settings-section');
 
     sidebarLinks.forEach(link => {
       link.addEventListener('click', (e) => {
-        const btn = e.target.closest('.sidebar-link');
+        const btn = e.target.closest('.sidebar-link[data-target]');
         if (!btn) return;
         sidebarLinks.forEach(l => l.classList.remove('active'));
         settingsSections.forEach(s => s.classList.remove('active-section'));

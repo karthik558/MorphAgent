@@ -163,12 +163,13 @@
         } catch (e) { }
       }
 
+      let resolvedUaDataSpec = null;
       // User Agent & Navigator Platform Spoofing
       if (uaSpoofEnabled && ua) {
         const getPlatform = (str) => {
           if (str.includes('iPhone')) return 'iPhone';
           if (str.includes('iPad')) return 'iPad';
-          if (str.includes('Android')) return 'Linux armv81';
+          if (str.includes('Android')) return 'Linux armv8l';
           if (str.includes('Windows')) return 'Win32';
           if (str.includes('Macintosh') || str.includes('Mac OS X')) return 'MacIntel';
           if (str.includes('Linux')) return 'Linux x86_64';
@@ -184,7 +185,7 @@
         const getOscpu = (str) => {
           if (str.includes('Windows NT 10.0')) return 'Windows NT 10.0; Win64; x64';
           if (str.includes('Macintosh') || str.includes('Mac OS X')) return 'Intel Mac OS X 10.15';
-          if (str.includes('Android')) return 'Linux armv81';
+          if (str.includes('Android')) return 'Linux armv8l';
           if (str.includes('Linux')) return 'Linux x86_64';
           return 'Windows NT 10.0; Win64; x64';
         };
@@ -250,30 +251,49 @@
           || ua.match(/Mac OS X ([\d_]+)/)?.[1]?.replaceAll('_', '.')
           || '';
 
+        const uaModel = ua.match(/Android[^;]*;\s*([^;)]+?)(?: Build\/|\))/)?.[1] || '';
+        const uaIsMobile = /Android|Mobile/i.test(ua);
+        const uaIsWow64 = /WOW64/.test(ua);
+        const uaFormFactors = uaIsMobile ? ['Mobile'] : ['Desktop'];
+        resolvedUaDataSpec = {
+          isChromium: isChromiumUA,
+          brands,
+          fullVersionList,
+          mobile: uaIsMobile,
+          platform: osName,
+          platformVersion: platVer,
+          architecture: resolvedArch,
+          bitness: resolvedBitness,
+          model: uaModel,
+          uaFullVersion: fullVer,
+          wow64: uaIsWow64,
+          formFactors: uaFormFactors
+        };
+
         const userAgentDataObj = {
           brands,
-          mobile: /Android|Mobile/i.test(ua),
+          mobile: uaIsMobile,
           platform: osName,
           getHighEntropyValues: cloak(function getHighEntropyValues(hints) {
             const values = {
               platformVersion: platVer,
               architecture: resolvedArch,
               bitness: resolvedBitness,
-              formFactors: /Android|Mobile/i.test(ua) ? ['Mobile'] : ['Desktop'],
-              model: ua.match(/Android[^;]*;\s*([^;)]+?)(?: Build\/|\))/)?.[1] || '',
+              formFactors: uaFormFactors,
+              model: uaModel,
               fullVersionList,
               uaFullVersion: fullVer,
-              wow64: /WOW64/.test(ua)
+              wow64: uaIsWow64
             };
             return Promise.resolve({
               brands,
-              mobile: /Android|Mobile/i.test(ua),
+              mobile: uaIsMobile,
               platform: osName,
               ...Object.fromEntries(Array.from(hints || []).filter(k => Object.hasOwn(values, k)).map(k => [k, values[k]]))
             });
           }, 'getHighEntropyValues'),
           toJSON: cloak(function toJSON() {
-            return { brands, mobile: /Android|Mobile/i.test(ua), platform: osName };
+            return { brands, mobile: uaIsMobile, platform: osName };
           }, 'toJSON')
         };
 
@@ -379,7 +399,9 @@
         webgpu: (s.identityBundle && s.identityBundle.webgpu) || null,
         keyboard: (s.identityBundle && Array.isArray(s.identityBundle.keyboard) && s.identityBundle.keyboard) || null,
         storageQuotaBytes: (s.identityBundle && Number(s.identityBundle.storageQuotaBytes)) || (isMobileOrTablet ? 8589934592 : 137438953472),
-        arch: (s.customArch && s.customArch !== 'auto') ? s.customArch : ((s.identityBundle && (s.identityBundle.arch || s.identityBundle.architecture)) || (/arm|aarch|iPhone|iPad|Android/i.test(activeUA) ? 'arm' : 'x86'))
+        arch: (s.customArch && s.customArch !== 'auto') ? s.customArch : ((s.identityBundle && (s.identityBundle.arch || s.identityBundle.architecture)) || (/arm|aarch|iPhone|iPad|Android/i.test(activeUA) ? 'arm' : 'x86')),
+        uaData: resolvedUaDataSpec,
+        timeZone: null
       };
       window.__MORPH_ACTIVE_HARDWARE__ = hwState;
 
@@ -758,12 +780,33 @@
           }, 'requestAdapter');
         }
 
-        // Harmonized Classic Worker & SharedWorker Prelude (reads latest __MORPH_ACTIVE_HARDWARE__ on spawn)
+        // Harmonized Classic Worker & SharedWorker Prelude (covers http(s), blob, and data workers; reads latest __MORPH_ACTIVE_HARDWARE__)
+        const internalWorkerUrls = new Set();
+        const deferredRevokeUrls = new Set();
+        const origRevokeObjectURL = URL.revokeObjectURL;
+        if (!window.__MORPH_URL_REVOKE_PATCHED && typeof origRevokeObjectURL === 'function') {
+          window.__MORPH_URL_REVOKE_PATCHED = true;
+          URL.revokeObjectURL = cloak(function revokeObjectURL(url) {
+            const key = String(url || '');
+            if (deferredRevokeUrls.has(key)) {
+              setTimeout(() => {
+                deferredRevokeUrls.delete(key);
+                try { origRevokeObjectURL.call(URL, key); } catch {}
+              }, 1500);
+              return;
+            }
+            return origRevokeObjectURL.apply(URL, arguments);
+          }, 'revokeObjectURL');
+        }
         const buildCoveredWorkerUrl = (url, options) => {
           const opts = options || {};
           if (opts.type === 'module') return null;
-          const absolute = new URL(String(url), document.baseURI);
-          if (absolute.origin !== location.origin || absolute.protocol === 'blob:' || absolute.protocol === 'data:') return null;
+          const rawUrl = String(url || '');
+          if (internalWorkerUrls.has(rawUrl)) return null;
+          const absolute = new URL(rawUrl, document.baseURI);
+          const isInlineWorker = absolute.protocol === 'blob:' || absolute.protocol === 'data:';
+          if (!isInlineWorker && absolute.origin !== location.origin) return null;
+          if (absolute.protocol === 'blob:') deferredRevokeUrls.add(absolute.href);
           const activeHw = window.__MORPH_ACTIVE_HARDWARE__ || {};
           const workerCfg = {
             ua: activeHw.ua || '',
@@ -771,10 +814,15 @@
             cores: activeHw.cores || 0,
             memory: activeHw.memory || 0,
             languages: activeHw.languages || [],
-            webgl: activeHw.webgl || null
+            webgl: activeHw.webgl || null,
+            uaData: activeHw.uaData || null,
+            timeZone: activeHw.timeZone || ''
           };
-          const prelude = `try{const s=${JSON.stringify(workerCfg)};const proto=self.WorkerNavigator&&WorkerNavigator.prototype;if(proto){if(s.ua){Object.defineProperty(proto,'userAgent',{get:function(){return s.ua;},configurable:true});Object.defineProperty(proto,'appVersion',{get:function(){return String(s.ua).replace(/^Mozilla\\//,'');},configurable:true});}if(s.platform)Object.defineProperty(proto,'platform',{get:function(){return s.platform;},configurable:true});if(s.languages&&s.languages.length){Object.defineProperty(proto,'language',{get:function(){return s.languages[0];},configurable:true});Object.defineProperty(proto,'languages',{get:function(){return s.languages.slice();},configurable:true});}if(s.cores)Object.defineProperty(proto,'hardwareConcurrency',{get:function(){return s.cores;},configurable:true});if(s.memory)Object.defineProperty(proto,'deviceMemory',{get:function(){return s.memory;},configurable:true});}if(s.webgl&&typeof WebGLRenderingContext!=='undefined'){const gp=WebGLRenderingContext.prototype.getParameter;WebGLRenderingContext.prototype.getParameter=function(p){if(p===37445)return s.webgl.vendor;if(p===37446)return s.webgl.renderer;return gp.apply(this,arguments);};}}catch(e){}\n`;
-          return URL.createObjectURL(new Blob([prelude + 'importScripts(' + JSON.stringify(absolute.href) + ');\n'], { type: 'text/javascript' }));
+          const prelude = `try{const s=${JSON.stringify(workerCfg)};const proto=self.WorkerNavigator&&WorkerNavigator.prototype;if(proto){if(s.ua){Object.defineProperty(proto,'userAgent',{get:function(){return s.ua;},configurable:true});Object.defineProperty(proto,'appVersion',{get:function(){return String(s.ua).replace(/^Mozilla\\//,'');},configurable:true});}if(s.platform)Object.defineProperty(proto,'platform',{get:function(){return s.platform;},configurable:true});if(s.languages&&s.languages.length){Object.defineProperty(proto,'language',{get:function(){return s.languages[0];},configurable:true});Object.defineProperty(proto,'languages',{get:function(){return s.languages.slice();},configurable:true});}if(s.cores)Object.defineProperty(proto,'hardwareConcurrency',{get:function(){return s.cores;},configurable:true});if(s.memory)Object.defineProperty(proto,'deviceMemory',{get:function(){return s.memory;},configurable:true});if(s.uaData){Object.defineProperty(proto,'userAgentData',{get:function(){if(!s.uaData.isChromium)return undefined;const d=s.uaData;return{brands:d.brands,mobile:d.mobile,platform:d.platform,getHighEntropyValues:function(hints){const v={platformVersion:d.platformVersion,architecture:d.architecture,bitness:d.bitness,formFactors:d.formFactors,model:d.model,fullVersionList:d.fullVersionList,uaFullVersion:d.uaFullVersion,wow64:d.wow64};const out={brands:d.brands,mobile:d.mobile,platform:d.platform};Array.from(hints||[]).forEach(function(k){if(Object.prototype.hasOwnProperty.call(v,k))out[k]=v[k];});return Promise.resolve(out);},toJSON:function(){return{brands:d.brands,mobile:d.mobile,platform:d.platform};}};},configurable:true});}}if(s.webgl){const patchGl=function(C){if(!C||!C.prototype)return;const gp=C.prototype.getParameter;C.prototype.getParameter=function(p){if(p===37445)return s.webgl.vendor;if(p===37446)return s.webgl.renderer;return gp.apply(this,arguments);};};patchGl(self.WebGLRenderingContext);patchGl(self.WebGL2RenderingContext);}if(s.timeZone&&self.Intl&&Intl.DateTimeFormat){const NativeDTF=Intl.DateTimeFormat;const optsFor=function(o){return Object.assign({},o,{timeZone:(o&&o.timeZone)||s.timeZone});};Intl.DateTimeFormat=new Proxy(NativeDTF,{construct:function(t,a){return Reflect.construct(t,[a[0],optsFor(a[1])]);},apply:function(t,ta,a){return Reflect.apply(t,ta,[a[0],optsFor(a[1])]);}});Date.prototype.getTimezoneOffset=function(){if(!Number.isFinite(this.getTime()))return NaN;const parts=new NativeDTF('en-US',{timeZone:s.timeZone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(this);const p={};parts.forEach(function(v){p[v.type]=v.value;});return(Math.floor(this.getTime()/1000)*1000-Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute,+p.second))/60000;};}}catch(e){}\n`;
+          const wrappedUrl = URL.createObjectURL(new Blob([prelude + 'importScripts(' + JSON.stringify(absolute.href) + ');\n'], { type: 'text/javascript' }));
+          if (internalWorkerUrls.size > 128) internalWorkerUrls.clear();
+          internalWorkerUrls.add(wrappedUrl);
+          return wrappedUrl;
         };
         if (!window.__MORPH_WORKER_COVERED && window.Worker) {
           window.__MORPH_WORKER_COVERED = true;
@@ -1290,6 +1338,12 @@
         const lng = Number.isFinite(Number(coords.lng)) && Math.abs(Number(coords.lng)) <= 180 ? Number(coords.lng) : 0;
 
         const tzInfo = resolveTimezoneAndLocale(lat, lng, s.geoTimezone, s.geoLocale);
+        if (window.__MORPH_ACTIVE_HARDWARE__) {
+          window.__MORPH_ACTIVE_HARDWARE__.timeZone = tzInfo.timeZone;
+          if (tzInfo.languages && tzInfo.languages.length) {
+            window.__MORPH_ACTIVE_HARDWARE__.languages = tzInfo.languages.slice();
+          }
+        }
 
         const NativeDateTimeFormat = Intl.DateTimeFormat;
         Date.prototype.getTimezoneOffset = function () {

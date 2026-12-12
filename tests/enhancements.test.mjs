@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import vm from 'node:vm';
 import { WEBGPU_TIERS, webgpuFor, osPlatformFor, storageQuotaFor, keyboardLayoutFor, buildBundle, workerPrelude } from '../js/identity.mjs';
 import { buildProxyPacScript, buildBounceStripRules } from '../js/network-rules.mjs';
@@ -80,4 +81,28 @@ test('configuration schema accepts pinnedProfiles, tabPersonas, popupCollapsedGr
       proxyConfig: { enabled: true, mode: 'manual', protocol: 'socks5', host: '127.0.0.1', port: 9050, splitMode: 'bad' }
     }
   }), /routing mode/);
+});
+
+test('inject.js fixes Android platform typo and wraps blob/data workers cleanly', () => {
+  const injectSrc = fs.readFileSync(new URL('../js/inject.js', import.meta.url), 'utf8');
+  assert.equal(injectSrc.includes('Linux armv81'), false);
+  assert.ok(injectSrc.includes("if (str.includes('Android')) return 'Linux armv8l';"));
+  assert.ok(injectSrc.includes('deferredRevokeUrls'));
+  assert.ok(injectSrc.includes('WebGL2RenderingContext'));
+});
+
+test('popup hides scrollbars, footer uses love icon by Karthik, advanced links to spoof_test, and spoof_test loads custom select-controls', () => {
+  const popupCss = fs.readFileSync(new URL('../css/popup.css', import.meta.url), 'utf8');
+  const popupHtml = fs.readFileSync(new URL('../popup.html', import.meta.url), 'utf8');
+  const advHtml = fs.readFileSync(new URL('../advanced-settings.html', import.meta.url), 'utf8');
+  const labHtml = fs.readFileSync(new URL('../spoof_test.html', import.meta.url), 'utf8');
+
+  assert.ok(popupCss.includes('scrollbar-width: none;'));
+  assert.ok(popupCss.includes('::-webkit-scrollbar'));
+  assert.ok(popupHtml.includes('Made with') && popupHtml.includes('heart-icon') && popupHtml.includes('>Karthik</a>'));
+  assert.ok(advHtml.includes('Made with') && advHtml.includes('heart-icon') && advHtml.includes('>Karthik</a>'));
+  assert.ok(advHtml.includes('href="spoof_test.html"'));
+  assert.ok(labHtml.includes('js/select-controls.js'));
+  assert.ok(labHtml.includes('js/profiles.js'));
+  assert.ok(labHtml.includes('id="lab-autofix-btn"'));
 });

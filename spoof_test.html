@@ -1,335 +1,540 @@
 <!DOCTYPE html>
 <html lang="en" class="dark-mode">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MorphAgent — Spoof &amp; Stealth Lab</title>
-    <link rel="icon" type="image/png" href="icons/icon.png">
-    <link rel="stylesheet" href="css/tokens.css">
-    <link rel="stylesheet" href="css/advanced-settings.css">
-    <link rel="stylesheet" href="css/refinements.css">
-    <link rel="stylesheet" href="css/select-controls.css">
-    <style>
-        .lab-shell {
-            max-width: 1280px;
-            margin: 0 auto;
-            padding: 0 20px 28px;
-        }
-        .lab-header {
-            padding: 16px 0 14px;
-            border-bottom: 1px solid var(--border-light);
-            margin-bottom: 16px;
-        }
-        .lab-toolbar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            flex-wrap: wrap;
-            margin-bottom: 16px;
-            padding: 12px 16px;
-            background: var(--bg-card);
-            border: 1px solid var(--border-light);
-            border-radius: var(--radius-md);
-            box-shadow: var(--shadow-sm);
-        }
-        .lab-toolbar-info {
-            display: flex;
-            flex-direction: column;
-            gap: 2px;
-            min-width: 240px;
-            flex: 1;
-        }
-        .lab-toolbar-info strong {
-            font-size: 13px;
-            color: var(--text-primary);
-        }
-        .lab-toolbar-info span {
-            font-size: 11.5px;
-            color: var(--text-secondary);
-            line-height: 1.4;
-        }
-        .lab-toolbar-controls {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            flex-wrap: wrap;
-        }
-        .lab-toolbar select {
-            min-width: 240px;
-            max-width: 360px;
-            height: 32px;
-            padding: 4px 28px 4px 10px;
-            font-size: 12px;
-        }
-        .test-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-            gap: 12px;
-        }
-        .test-card {
-            background: var(--bg-card);
-            border-radius: var(--radius-md);
-            padding: 13px 15px;
-            border: 1px solid var(--border-light);
-            box-shadow: var(--shadow-sm);
-            display: flex;
-            flex-direction: column;
-            min-width: 0;
-        }
-        .test-card.card-wide {
-            grid-column: 1 / -1;
-        }
-        @media (max-width: 720px) {
-            .test-card.card-wide { grid-column: 1 / -1; }
-        }
-        .test-card-head {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-            margin-bottom: 9px;
-            padding-bottom: 7px;
-            border-bottom: 1px solid var(--border-light);
-        }
-        .test-card h3 {
-            margin: 0;
-            font-size: 12.5px;
-            font-weight: 650;
-            letter-spacing: 0.01em;
-            color: var(--text-primary);
-        }
-        .test-card-tag {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            height: 18px;
-            min-width: 54px;
-            padding: 0 8px;
-            font-size: 10px;
-            font-weight: 600;
-            border-radius: 999px;
-            background: var(--accent-red-soft);
-            color: var(--accent-red);
-            border: 1px solid var(--border-danger);
-        }
-        .test-card pre {
-            background: var(--bg-well);
-            padding: 10px 11px;
-            border-radius: var(--radius-sm);
-            overflow-x: auto;
-            border: 1px solid var(--border-light);
-            font-family: var(--font-mono);
-            font-size: 11.5px;
-            line-height: 1.5;
-            margin: 0;
-            white-space: pre-wrap;
-            overflow-wrap: anywhere;
-            color: var(--text-secondary);
-            flex: 1;
-        }
-        .parity-table-wrap {
-            width: 100%;
-            overflow-x: auto;
-            margin-bottom: 10px;
-            border: 1px solid var(--border-light);
-            border-radius: var(--radius-sm);
-        }
-        .parity-table {
-            width: 100%;
-            min-width: 620px;
-            border-collapse: collapse;
-            font-size: 11.5px;
-            margin-bottom: 0;
-        }
-        .parity-table th {
-            text-align: left;
-            padding: 7px 9px;
-            font-size: 10px;
-            text-transform: uppercase;
-            letter-spacing: 0.4px;
-            color: var(--text-tertiary);
-            background: var(--bg-well);
-            border-bottom: 1px solid var(--border-light);
-        }
-        .parity-table td {
-            padding: 7px 9px;
-            border-bottom: 1px solid var(--border-light);
-            color: var(--text-secondary);
-            font-family: var(--font-mono);
-            font-size: 11px;
-            max-width: 200px;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-        .parity-table tr:last-child td { border-bottom: none; }
-        .parity-pill {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            height: 18px;
-            min-width: 56px;
-            padding: 0 7px;
-            border-radius: 999px;
-            font-family: var(--font-sans);
-            font-size: 10px;
-            font-weight: 600;
-        }
-        .parity-pill.pass { background: var(--accent-green-soft); color: var(--accent-green); border: 1px solid rgba(34, 197, 94, 0.25); }
-        .parity-pill.warn { background: var(--accent-red-soft); color: var(--accent-red); border: 1px solid var(--border-danger); }
-        .lab-header-nav {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            flex-shrink: 0;
-        }
-        .dark-icon { display: none; }
-        body.dark-mode .dark-icon { display: block; }
-        body.dark-mode .light-icon { display: none; }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Spoof &amp; Stealth Lab - MorphAgent</title>
+  <link rel="icon" type="image/png" href="icons/icon.png">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/advanced-settings.css">
+  <link rel="stylesheet" href="css/refinements.css">
+  <link rel="stylesheet" href="css/select-controls.css">
 </head>
 <body class="dark-mode">
-    <div class="container lab-shell">
-        <header class="header lab-header">
-            <div class="header-left">
-                <div class="section-icon-badge">
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v5l-4.5 9A2 2 0 0 0 7.3 20h9.4a2 2 0 0 0 1.8-3L14 8V3"/></svg>
-                </div>
-                <div class="title-section">
-                    <h1>Spoof &amp; Stealth Lab</h1>
-                    <p>Compare configured device profiles against live injected values inside any open webpage tab.</p>
-                </div>
+  <div class="container">
+    <!-- Header -->
+    <header class="header">
+      <div class="header-left">
+        <div class="title-section">
+          <h1>Spoof &amp; Stealth Lab</h1>
+          <p>Configure spoofing live, eliminate page vs. worker leaks, and audit active tabs</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <a href="advanced-settings.html" class="btn btn-outline" id="backToAdvancedBtn" style="height: 30px; font-size: 11.5px; padding: 0 11px; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;" title="Open Advanced Settings">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          Advanced Settings
+        </a>
+        <button type="button" class="icon-btn" id="themeToggle" title="Toggle theme">
+          <svg class="theme-icon light-icon" style="display:none;" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+          <svg class="theme-icon dark-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="5"/>
+            <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+            <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+          </svg>
+        </button>
+        <button type="button" class="icon-btn" id="closeBtn" title="Close">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="layout-wrapper">
+      <!-- Sidebar -->
+      <aside class="sidebar">
+        <nav class="sidebar-nav">
+          <div class="sidebar-category">SPOOF LAB</div>
+          <button type="button" class="sidebar-link active" data-lab-scroll="lab-section-studio">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v5l-4.5 9A2 2 0 0 0 7.3 20h9.4a2 2 0 0 0 1.8-3L14 8V3"/></svg>
+            Spoof Configurator
+          </button>
+          <button type="button" class="sidebar-link" data-lab-scroll="lab-section-parity">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+            Parity &amp; Inconsistencies
+          </button>
+          <button type="button" class="sidebar-link" data-lab-scroll="lab-section-surfaces">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/></svg>
+            Live Surface Probes
+          </button>
+
+          <div class="sidebar-category">ADVANCED SETTINGS</div>
+          <a class="sidebar-link" href="advanced-settings.html#section-analytics">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><circle cx="12" cy="11" r="3"/></svg>
+            Threat Analytics
+          </a>
+          <a class="sidebar-link" href="advanced-settings.html#section-stealth">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l7 4v6c0 5-3.5 9.74-7 10-3.5-.26-7-5-7-10V6l7-4z"/><path d="M9.5 12.5l1.75 1.75L15 10.5"/></svg>
+            Stealth &amp; Integrity
+          </a>
+          <a class="sidebar-link" href="advanced-settings.html#section-rules">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            Website Rules
+          </a>
+          <a class="sidebar-link" href="advanced-settings.html#section-locations">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            Custom Locations
+          </a>
+          <a class="sidebar-link" href="advanced-settings.html#section-tools">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/><path d="m9 12 2 2 4-4"/></svg>
+            Privacy Tools
+          </a>
+
+          <div class="sidebar-brand">
+            <img src="icons/icon.png" alt="MorphAgent Logo" style="width: 36px; height: 36px; border-radius: 8px;">
+            <div class="sidebar-brand-text">
+              <span class="sidebar-brand-title">MorphAgent</span>
+              <span class="sidebar-brand-subtitle">Spoof &amp; Stealth Lab</span>
             </div>
-            <div class="lab-header-nav">
-                <a href="advanced-settings.html" class="btn btn-outline" style="height: 30px; font-size: 11.5px; padding: 0 11px; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">Advanced Settings</a>
-                <button type="button" class="icon-btn" id="themeToggle" title="Toggle theme">
-                    <svg class="light-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
-                    </svg>
-                    <svg class="dark-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="12" cy="12" r="5"/>
-                        <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
-                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
-                        <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
-                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
-                    </svg>
-                </button>
+          </div>
+
+          <div class="developer-credit">
+            Made with
+            <svg class="heart-icon" width="11" height="11" viewBox="0 0 24 24" fill="var(--accent-red)" stroke="var(--accent-red)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: middle; margin: 0 2px;" aria-label="love"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            by <a href="https://karthiklal.in" target="_blank">Karthik</a>
+          </div>
+        </nav>
+      </aside>
+
+      <!-- Main Content -->
+      <main class="main-content" id="lab-main-content">
+
+        <!-- Section 1: Interactive Spoof Studio -->
+        <section id="lab-section-studio" class="lab-section">
+          <div class="section-header-box">
+            <div class="section-icon-badge">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v5l-4.5 9A2 2 0 0 0 7.3 20h9.4a2 2 0 0 0 1.8-3L14 8V3"/></svg>
             </div>
-        </header>
+            <div class="section-header-text">
+              <h2>Spoof Studio &amp; Live Configurator</h2>
+              <p>Inspect any open website tab, detect real vs. spoofed contradictions, and apply fixes directly from this page.</p>
+            </div>
+          </div>
 
-        <main class="main-content" style="padding-bottom: 16px;">
-            <div class="lab-toolbar">
-                <div class="lab-toolbar-info">
-                    <strong>Live Website Tab Inspector</strong>
-                    <span>Select an open website tab to inspect real-time injected <code>MAIN</code>-world properties, Worker parity, WebAuthn, and SafetyNet defenses.</span>
-                </div>
-                <div class="lab-toolbar-controls">
-                    <select id="lab-target-tab" class="custom-select" aria-label="Target website tab">
-                        <option value="">Loading website tabs...</option>
-                    </select>
-                    <button type="button" id="profile-diff-run" class="btn btn-solid" style="height: 32px; font-size: 12px;">Inspect Website Tab</button>
-                </div>
+          <div id="lab-inconsistency-banner" class="lab-summary-banner">
+            <div class="lab-summary-text">
+              <strong id="lab-banner-title">Scanning identity configuration &amp; open tabs...</strong>
+              <span id="lab-banner-desc">Checking profile consistency, MAIN-world injection, Worker/SharedWorker parity, headers, and integrity defenses.</span>
+            </div>
+            <div class="lab-action-buttons">
+              <span id="lab-banner-pill" class="parity-pill muted">Checking</span>
+              <button type="button" id="lab-autofix-top-btn" class="btn btn-solid" style="height: 32px; font-size: 12px;">Auto-Fix All</button>
+            </div>
+          </div>
+
+          <div class="form-card">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; gap: 10px; flex-wrap: wrap;">
+              <div>
+                <h3 style="font-size: 13px; font-weight: 600; color: var(--text-primary); text-transform: uppercase; letter-spacing: 0.5px;">Target Website Tab</h3>
+                <p style="font-size: 12px; color: var(--text-secondary); margin-top: 2px;">All 13 probes measure the selected webpage tab so extension background APIs never leak into test results.</p>
+              </div>
+              <div class="lab-action-buttons">
+                <button type="button" id="profile-diff-run" class="btn btn-solid" style="height: 32px; font-size: 12px;">Inspect Website Tab</button>
+                <button type="button" id="lab-open-target-btn" class="btn btn-outline" style="height: 32px; font-size: 12px;">Open Test Tab</button>
+              </div>
+            </div>
+            <div class="lab-target-row">
+              <select id="lab-target-tab" class="custom-select" aria-label="Target website tab">
+                <option value="">Loading website tabs...</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-card">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 8px; flex-wrap: wrap;">
+              <div>
+                <h3 style="font-size: 13px; font-weight: 600; color: var(--text-primary); text-transform: uppercase; letter-spacing: 0.5px;">Configure Spoofing Identity</h3>
+                <p style="font-size: 12px; color: var(--text-secondary); margin-top: 2px;">Choose a clean device profile and hardware tier below, then apply to update DNR headers, MAIN world, and Workers together.</p>
+              </div>
+              <span id="lab-status-pill" class="parity-pill muted">Ready</span>
             </div>
 
-            <div class="test-grid">
-                <div class="test-card card-wide">
-                    <div class="test-card-head">
-                        <h3>Profile &amp; Worker Parity Diff</h3>
-                        <span class="test-card-tag">Live Diff</span>
-                    </div>
-                    <div class="parity-table-wrap">
-                        <table class="parity-table" id="parity-matrix-table">
-                            <thead>
-                                <tr>
-                                    <th>API Surface</th>
-                                    <th>Configured</th>
-                                    <th>Observed Page</th>
-                                    <th>Observed Worker</th>
-                                    <th>Status</th>
-                                </tr>
-                            </thead>
-                            <tbody id="parity-matrix-body"></tbody>
-                        </table>
-                    </div>
-                    <pre id="profile-diff">Checking open website tabs…</pre>
-                </div>
-
-                <div class="test-card">
-                    <div class="test-card-head">
-                        <h3>Hardware Auth / WebAuthn</h3>
-                        <span class="test-card-tag">FIDO2</span>
-                    </div>
-                    <div id="webauthn-info"><pre id="webauthn-out">Checking WebAuthn...</pre></div>
-                </div>
-
-                <div class="test-card">
-                    <div class="test-card-head">
-                        <h3>SafetyNet &amp; Environment</h3>
-                        <span class="test-card-tag">Integrity</span>
-                    </div>
-                    <div id="safetynet-info"><pre id="safetynet-out">Checking integrity signals...</pre></div>
-                </div>
-
-                <div class="test-card">
-                    <div class="test-card-head"><h3>Hardware Profile</h3></div>
-                    <div id="hw"></div>
-                </div>
-
-                <div class="test-card">
-                    <div class="test-card-head"><h3>WebGL Renderer</h3></div>
-                    <div id="webgl"></div>
-                </div>
-
-                <div class="test-card">
-                    <div class="test-card-head"><h3>Timezone &amp; Locale</h3></div>
-                    <div id="tz"></div>
-                </div>
-
-                <div class="test-card">
-                    <div class="test-card-head"><h3>Canvas Hash</h3></div>
-                    <div id="canvas"></div>
-                </div>
-
-                <div class="test-card">
-                    <div class="test-card-head"><h3>Screen Geometry</h3></div>
-                    <div id="screen-info"></div>
-                </div>
-
-                <div class="test-card">
-                    <div class="test-card-head"><h3>Media Devices</h3></div>
-                    <div id="media-info"><pre id="media-out">Checking...</pre></div>
-                </div>
-
-                <div class="test-card">
-                    <div class="test-card-head"><h3>DRM Probing</h3></div>
-                    <div id="drm-info"><pre id="drm-out">Checking DRM support...</pre></div>
-                </div>
-
-                <div class="test-card">
-                    <div class="test-card-head"><h3>Battery API</h3></div>
-                    <div id="battery-info"><pre id="battery-out">Checking...</pre></div>
-                </div>
-
-                <div class="test-card">
-                    <div class="test-card-head"><h3>Network Info</h3></div>
-                    <div id="network-info"><pre id="network-out">Checking...</pre></div>
-                </div>
-
-                <div class="test-card">
-                    <div class="test-card-head"><h3>ClientRects Box</h3></div>
-                    <div id="dom-info"><pre id="dom-out">Checking...</pre></div>
-                </div>
-
-                <div class="test-card">
-                    <div class="test-card-head"><h3>Font Metrics Hash</h3></div>
-                    <div id="font-info"><pre id="font-out">Checking...</pre></div>
-                </div>
+            <div class="form-row">
+              <div class="input-group">
+                <label for="lab-category-select">Device Category</label>
+                <select id="lab-category-select" class="custom-select"></select>
+              </div>
+              <div class="input-group">
+                <label for="lab-platform-select">OS Platform</label>
+                <select id="lab-platform-select" class="custom-select"></select>
+              </div>
+              <div class="input-group">
+                <label for="lab-browser-select">Browser</label>
+                <select id="lab-browser-select" class="custom-select"></select>
+              </div>
+              <div class="input-group">
+                <label for="lab-profile-select">Device Profile</label>
+                <select id="lab-profile-select" class="custom-select"></select>
+              </div>
             </div>
-        </main>
+
+            <div class="form-row">
+              <div class="input-group" style="flex: 2;">
+                <label for="lab-custom-ua">Active User-Agent String</label>
+                <input type="text" id="lab-custom-ua" class="custom-input" placeholder="Select a device profile above or enter a custom User-Agent...">
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="input-group">
+                <label for="lab-cores-select">CPU Cores</label>
+                <select id="lab-cores-select" class="custom-select">
+                  <option value="auto">Auto (Profile Default)</option>
+                  <option value="2">2 Cores</option>
+                  <option value="4">4 Cores</option>
+                  <option value="6">6 Cores</option>
+                  <option value="8">8 Cores</option>
+                  <option value="10">10 Cores</option>
+                  <option value="12">12 Cores</option>
+                  <option value="16">16 Cores</option>
+                  <option value="24">24 Cores</option>
+                  <option value="32">32 Cores</option>
+                </select>
+              </div>
+              <div class="input-group">
+                <label for="lab-memory-select">RAM (Memory)</label>
+                <select id="lab-memory-select" class="custom-select">
+                  <option value="auto">Auto (Profile Default)</option>
+                  <option value="2">2 GB</option>
+                  <option value="4">4 GB</option>
+                  <option value="8">8 GB</option>
+                  <option value="12">12 GB</option>
+                  <option value="16">16 GB</option>
+                  <option value="32">32 GB</option>
+                  <option value="64">64 GB</option>
+                </select>
+              </div>
+              <div class="input-group">
+                <label for="lab-arch-select">CPU Architecture</label>
+                <select id="lab-arch-select" class="custom-select">
+                  <option value="auto">Auto (From OS)</option>
+                  <option value="x86">x86_64</option>
+                  <option value="arm">ARM64</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="input-group">
+                <label for="lab-webgl-select">WebGL / WebGPU GPU</label>
+                <select id="lab-webgl-select" class="custom-select">
+                  <option value="">Auto (Harmonized with OS)</option>
+                  <option value="nvidia-rtx5090">NVIDIA GeForce RTX 5090 (D3D11)</option>
+                  <option value="amd-rx8900">AMD Radeon RX 8900 XTX (D3D11)</option>
+                  <option value="intel-arc">Intel Arc Graphics (D3D11)</option>
+                  <option value="apple-m5">Apple M5 GPU (Metal)</option>
+                  <option value="qualcomm-adreno">Qualcomm Adreno 830 (Mobile)</option>
+                  <option value="mesa-intel">Intel Iris Xe (Mesa / Linux)</option>
+                </select>
+              </div>
+              <div class="input-group">
+                <label for="lab-screen-select">Screen &amp; DPR Preset</label>
+                <select id="lab-screen-select" class="custom-select">
+                  <option value="">Auto (Harmonized with Device)</option>
+                  <option value="1920x1080">1920x1080 (FHD Desktop)</option>
+                  <option value="2560x1440">2560x1440 (QHD Workstation)</option>
+                  <option value="3840x2160">3840x2160 (4K UHD Retina)</option>
+                  <option value="1440x900">1440x900 (MacBook Pro DPR 2)</option>
+                  <option value="1280x720">1280x720 (HD Compact)</option>
+                  <option value="393x852">393x852 (Mobile Phone DPR 3)</option>
+                  <option value="1024x1366">1024x1366 (iPad Pro 12.9)</option>
+                </select>
+              </div>
+              <div class="input-group">
+                <label for="lab-tz-select">Timezone Harmonizer</label>
+                <select id="lab-tz-select" class="custom-select">
+                  <option value="auto">Auto (From Geo Location)</option>
+                  <option value="America/New_York">America/New_York (EST/EDT)</option>
+                  <option value="America/Los_Angeles">America/Los_Angeles (PST/PDT)</option>
+                  <option value="Europe/London">Europe/London (GMT/BST)</option>
+                  <option value="Europe/Berlin">Europe/Berlin (CET/CEST)</option>
+                  <option value="Asia/Tokyo">Asia/Tokyo (JST)</option>
+                  <option value="Asia/Singapore">Asia/Singapore (SGT)</option>
+                  <option value="Asia/Kolkata">Asia/Kolkata (IST)</option>
+                  <option value="UTC">UTC</option>
+                </select>
+              </div>
+              <div class="input-group">
+                <label for="lab-webauthn-select">WebAuthn Shield</label>
+                <select id="lab-webauthn-select" class="custom-select">
+                  <option value="harmonized">Harmonized with OS</option>
+                  <option value="concealed">Concealed (Blocked)</option>
+                  <option value="disabled">Disabled (Native)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="lab-toggle-grid">
+              <div class="lab-toggle-item">
+                <span>Spoof User-Agent &amp; CH</span>
+                <label class="toggle-switch">
+                  <input type="checkbox" id="lab-ua-enabled" checked>
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+              <div class="lab-toggle-item">
+                <span>JS Stealth Matrix</span>
+                <label class="toggle-switch">
+                  <input type="checkbox" id="lab-js-protect-enabled" checked>
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+              <div class="lab-toggle-item">
+                <span>Hardware &amp; Worker Parity</span>
+                <label class="toggle-switch">
+                  <input type="checkbox" id="lab-hw-harmonize" checked>
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+              <div class="lab-toggle-item">
+                <span>SafetyNet &amp; WebDriver</span>
+                <label class="toggle-switch">
+                  <input type="checkbox" id="lab-safetynet-enabled" checked>
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+              <div class="lab-toggle-item">
+                <span>Touch &amp; Pointer Query</span>
+                <label class="toggle-switch">
+                  <input type="checkbox" id="lab-touch-spoof">
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+              <div class="lab-toggle-item">
+                <span>Geo &amp; Timezone Spoof</span>
+                <label class="toggle-switch">
+                  <input type="checkbox" id="lab-geo-tz-enabled">
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+              <div class="lab-toggle-item">
+                <span>WebGL &amp; WebGPU</span>
+                <label class="toggle-switch">
+                  <input type="checkbox" id="lab-webgl-enabled" checked>
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+              <div class="lab-toggle-item">
+                <span>Canvas &amp; ClientRects</span>
+                <label class="toggle-switch">
+                  <input type="checkbox" id="lab-canvas-enabled" checked>
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+              <div class="lab-toggle-item">
+                <span>Audio, Battery &amp; DRM</span>
+                <label class="toggle-switch">
+                  <input type="checkbox" id="lab-privacy-apis-enabled" checked>
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+            </div>
+
+            <div class="lab-action-row">
+              <label class="checkbox-label">
+                <input type="checkbox" id="lab-auto-reload" checked>
+                Reload target website tab after applying to refresh HTTP headers &amp; Workers
+              </label>
+              <div class="lab-action-buttons">
+                <button type="button" id="lab-autofix-btn" class="btn btn-outline" style="height: 32px; font-size: 12px;">Auto-Fix Inconsistencies</button>
+                <button type="button" id="lab-apply-btn" class="btn btn-solid" style="height: 32px; font-size: 12px;">Apply Spoof Profile</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 2: Parity Matrix & How We Spoof -->
+        <section id="lab-section-parity" class="lab-section">
+          <div class="section-header-box">
+            <div class="section-icon-badge">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+            </div>
+            <div class="section-header-text">
+              <h2>Parity Matrix &amp; Spoof Architecture</h2>
+              <p>Side-by-side comparison across Configured Profile, Website MAIN World, and Classic / Blob Web Workers.</p>
+            </div>
+          </div>
+
+          <div class="form-card">
+            <div class="lab-surface-head">
+              <h3>Profile vs. Page vs. Worker Parity Diff</h3>
+              <span class="parity-pill muted" id="parity-overall-pill">Live Diff</span>
+            </div>
+            <div class="parity-table-wrap">
+              <table class="parity-table" id="parity-matrix-table">
+                <thead>
+                  <tr>
+                    <th>API Surface</th>
+                    <th>Configured Target</th>
+                    <th>Observed Page</th>
+                    <th>Observed Worker</th>
+                    <th>How Spoofed</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="parity-matrix-body"></tbody>
+              </table>
+            </div>
+            <pre id="profile-diff" style="background: var(--bg-well); border: 1px solid var(--border-light); border-radius: var(--radius-sm); padding: 10px 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; line-height: 1.5; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text-secondary);">Checking open website tabs…</pre>
+          </div>
+
+          <div class="form-card">
+            <div class="lab-surface-head">
+              <h3>What We Change &amp; How MorphAgent Spoofs Every Layer</h3>
+              <span class="parity-pill muted">4-Layer Shield</span>
+            </div>
+            <div class="lab-how-grid">
+              <div class="lab-how-item">
+                <strong>1. HTTP Headers (MV3 DNR)</strong>
+                <p>Rewrites <code>User-Agent</code>, <code>Sec-CH-UA*</code>, and <code>Accept-Language</code> at the network stack before any request leaves Chrome.</p>
+              </div>
+              <div class="lab-how-item">
+                <strong>2. Page MAIN-World Getters</strong>
+                <p>Cloaks <code>navigator</code>, <code>userAgentData</code>, <code>screen</code>, <code>matchMedia</code>, WebGL/WebGPU, Canvas/Audio, Battery, DRM, ClientRects, Fonts, and Timezone with <code>Function.toString</code> masking.</p>
+              </div>
+              <div class="lab-how-item">
+                <strong>3. Classic &amp; Blob/Data Workers</strong>
+                <p>Wraps <code>Worker</code> and <code>SharedWorker</code> scripts (including inline <code>blob:</code> and <code>data:</code> workers) so <code>WorkerNavigator</code>, <code>userAgentData</code>, WebGL/WebGL2, and <code>Intl</code> Timezone match the main page.</p>
+              </div>
+              <div class="lab-how-item">
+                <strong>4. Hardware Auth &amp; SafetyNet</strong>
+                <p>Harmonizes <code>PublicKeyCredential</code> UVPA/CMA capabilities, neutralizes <code>navigator.webdriver</code> and CDC markers, and normalizes <code>StorageManager.estimate()</code> quota buckets.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 3: Detailed Live Surface Probes -->
+        <section id="lab-section-surfaces" class="lab-section">
+          <div class="section-header-box">
+            <div class="section-icon-badge">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg>
+            </div>
+            <div class="section-header-text">
+              <h2>Live Surface Probes (Selected Website Tab)</h2>
+              <p>Read directly from the selected target webpage tab rather than unspoofed extension pages.</p>
+            </div>
+          </div>
+
+          <div class="lab-surface-grid">
+            <div class="lab-surface-card">
+              <div class="lab-surface-head">
+                <h3>Hardware Auth / WebAuthn</h3>
+                <span class="parity-pill muted" id="pill-webauthn">FIDO2</span>
+              </div>
+              <div id="webauthn-info"><pre id="webauthn-out">Checking WebAuthn...</pre></div>
+            </div>
+
+            <div class="lab-surface-card">
+              <div class="lab-surface-head">
+                <h3>SafetyNet &amp; Environment</h3>
+                <span class="parity-pill muted" id="pill-safetynet">Integrity</span>
+              </div>
+              <div id="safetynet-info"><pre id="safetynet-out">Checking integrity signals...</pre></div>
+            </div>
+
+            <div class="lab-surface-card">
+              <div class="lab-surface-head">
+                <h3>Hardware Profile</h3>
+                <span class="parity-pill muted" id="pill-hw">CPU / RAM</span>
+              </div>
+              <div id="hw"><pre>Waiting for tab probe...</pre></div>
+            </div>
+
+            <div class="lab-surface-card">
+              <div class="lab-surface-head">
+                <h3>WebGL &amp; WebGPU</h3>
+                <span class="parity-pill muted" id="pill-webgl">GPU</span>
+              </div>
+              <div id="webgl"><pre>Waiting for tab probe...</pre></div>
+            </div>
+
+            <div class="lab-surface-card">
+              <div class="lab-surface-head">
+                <h3>Timezone &amp; Locale</h3>
+                <span class="parity-pill muted" id="pill-tz">Intl</span>
+              </div>
+              <div id="tz"><pre>Waiting for tab probe...</pre></div>
+            </div>
+
+            <div class="lab-surface-card">
+              <div class="lab-surface-head">
+                <h3>Canvas Hash</h3>
+                <span class="parity-pill muted" id="pill-canvas">2D</span>
+              </div>
+              <div id="canvas"><pre>Waiting for tab probe...</pre></div>
+            </div>
+
+            <div class="lab-surface-card">
+              <div class="lab-surface-head">
+                <h3>Screen &amp; Pointer</h3>
+                <span class="parity-pill muted" id="pill-screen">Display</span>
+              </div>
+              <div id="screen-info"><pre>Waiting for tab probe...</pre></div>
+            </div>
+
+            <div class="lab-surface-card">
+              <div class="lab-surface-head">
+                <h3>Media Devices</h3>
+                <span class="parity-pill muted" id="pill-media">A/V</span>
+              </div>
+              <div id="media-info"><pre id="media-out">Waiting for tab probe...</pre></div>
+            </div>
+
+            <div class="lab-surface-card">
+              <div class="lab-surface-head">
+                <h3>DRM Probing</h3>
+                <span class="parity-pill muted" id="pill-drm">EME</span>
+              </div>
+              <div id="drm-info"><pre id="drm-out">Waiting for tab probe...</pre></div>
+            </div>
+
+            <div class="lab-surface-card">
+              <div class="lab-surface-head">
+                <h3>Battery API</h3>
+                <span class="parity-pill muted" id="pill-battery">Power</span>
+              </div>
+              <div id="battery-info"><pre id="battery-out">Waiting for tab probe...</pre></div>
+            </div>
+
+            <div class="lab-surface-card">
+              <div class="lab-surface-head">
+                <h3>Network Info</h3>
+                <span class="parity-pill muted" id="pill-network">RTC / Net</span>
+              </div>
+              <div id="network-info"><pre id="network-out">Waiting for tab probe...</pre></div>
+            </div>
+
+            <div class="lab-surface-card">
+              <div class="lab-surface-head">
+                <h3>ClientRects Box</h3>
+                <span class="parity-pill muted" id="pill-dom">Geometry</span>
+              </div>
+              <div id="dom-info"><pre id="dom-out">Waiting for tab probe...</pre></div>
+            </div>
+
+            <div class="lab-surface-card">
+              <div class="lab-surface-head">
+                <h3>Font Metrics Hash</h3>
+                <span class="parity-pill muted" id="pill-font">Layout</span>
+              </div>
+              <div id="font-info"><pre id="font-out">Waiting for tab probe...</pre></div>
+            </div>
+          </div>
+        </section>
+
+      </main>
     </div>
+  </div>
 
-    <script type="module" src="js/identity.mjs"></script>
-    <script src="js/spoof-test.js"></script>
+  <script src="js/browser-api.js"></script>
+  <script src="js/profiles.js"></script>
+  <script type="module" src="js/identity.mjs"></script>
+  <script src="js/spoof-test.js"></script>
+  <script src="js/ui-accessibility.js"></script>
+  <script src="js/select-controls.js"></script>
 </body>
 </html>

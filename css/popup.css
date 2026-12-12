@@ -191,23 +191,15 @@ html.mobile .extension-container {
   flex-direction: column;
   gap: 14px;
   background: var(--bg-main);
-  scrollbar-width: thin;
-  scrollbar-color: var(--border-focus) transparent;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
   -webkit-overflow-scrolling: touch;
 }
 
 .main-content::-webkit-scrollbar {
-  width: 5px;
-}
-.main-content::-webkit-scrollbar-track {
-  background: transparent;
-}
-.main-content::-webkit-scrollbar-thumb {
-  background: var(--border-focus);
-  border-radius: 4px;
-}
-.main-content::-webkit-scrollbar-thumb:hover {
-  background: var(--accent-red);
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 #ua-form {
@@ -411,7 +403,14 @@ html.mobile .extension-container {
   resize: none;
   max-height: 60px;
   overflow-y: auto;
-  scrollbar-width: thin;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.ua-text::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 .copy-btn {
