@@ -1,12 +1,9 @@
-<div align="center">
-
 <img src="icons/icon.png" alt="MorphAgent Icon" width="96" height="96" />
 
 # MorphAgent
 
-**Modern User Agent, Identity Parity & Anti-Fingerprinting Suite for Chrome, Edge, Brave & Firefox**
-
-Manifest V3 dual-engine browser identity spoofing, Hyper-Blocker filtering, and hardware parity verification.
+> **Modern User Agent, Identity Parity & Anti-Fingerprinting Suite for Chrome, Edge, Brave & Firefox**
+> Manifest V3 dual-engine browser identity spoofing, Hyper-Blocker filtering, and hardware parity verification.
 
 ![Version](https://img.shields.io/badge/version-5.0.2-ef5a5e.svg?style=flat-square)
 ![Chrome](https://img.shields.io/badge/Chrome-Manifest_V3-1f2937.svg?style=flat-square)
@@ -20,8 +17,6 @@ Manifest V3 dual-engine browser identity spoofing, Hyper-Blocker filtering, and 
   <img src="https://img.shields.io/badge/Install_from_Firefox_Add--ons-FF7139?style=for-the-badge&logo=firefox&logoColor=white&labelColor=1A1A1A" alt="Install from Firefox Add-ons" />
 </a>
 
-</div>
-
 ---
 
 ## Screenshots
@@ -30,25 +25,25 @@ Manifest V3 dual-engine browser identity spoofing, Hyper-Blocker filtering, and 
 
 <table>
   <tr>
-    <th align="center">Device &amp; Profile (Dark)</th>
-    <th align="center">Device &amp; Profile (Light)</th>
-    <th align="center">Privacy &amp; Hardware Stealth</th>
+    <th align="left">Device &amp; Profile (Dark)</th>
+    <th align="left">Device &amp; Profile (Light)</th>
+    <th align="left">Privacy &amp; Hardware Stealth</th>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/popup-device-dark.png" alt="MorphAgent Popup Device Dark Mode" width="260" /></td>
-    <td align="center"><img src="docs/screenshots/popup-device-light.png" alt="MorphAgent Popup Device Light Mode" width="260" /></td>
-    <td align="center"><img src="docs/screenshots/popup-stealth-dark.png" alt="MorphAgent Popup Privacy and Hardware Stealth Controls" width="260" /></td>
+    <td align="left"><img src="docs/screenshots/popup-device-dark.png" alt="MorphAgent Popup Device Dark Mode" width="260" /></td>
+    <td align="left"><img src="docs/screenshots/popup-device-light.png" alt="MorphAgent Popup Device Light Mode" width="260" /></td>
+    <td align="left"><img src="docs/screenshots/popup-stealth-dark.png" alt="MorphAgent Popup Privacy and Hardware Stealth Controls" width="260" /></td>
   </tr>
 </table>
 
 <table>
   <tr>
-    <th align="center">Hyper-Blocker Shield &amp; Firewall</th>
-    <th align="center">Proxyium Tunnel, Proxy &amp; Scope</th>
+    <th align="left">Hyper-Blocker Shield &amp; Firewall</th>
+    <th align="left">Proxyium Tunnel, Proxy &amp; Scope</th>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/popup-shield-dark.png" alt="MorphAgent Popup Hyper-Blocker Shield Controls" width="320" /></td>
-    <td align="center"><img src="docs/screenshots/popup-network-scope-dark.png" alt="MorphAgent Popup Proxyium Network and Scope Controls" width="320" /></td>
+    <td align="left"><img src="docs/screenshots/popup-shield-dark.png" alt="MorphAgent Popup Hyper-Blocker Shield Controls" width="320" /></td>
+    <td align="left"><img src="docs/screenshots/popup-network-scope-dark.png" alt="MorphAgent Popup Proxyium Network and Scope Controls" width="320" /></td>
   </tr>
 </table>
 
@@ -58,18 +53,18 @@ Manifest V3 dual-engine browser identity spoofing, Hyper-Blocker filtering, and 
 
 <table>
   <tr>
-    <th colspan="2" align="center">Spoof Configurator &amp; 9-Surface Parity Table (Synchronized 9/9 Pass)</th>
+    <th colspan="2" align="left">Spoof Configurator &amp; 9-Surface Parity Table (Synchronized 9/9 Pass)</th>
   </tr>
   <tr>
-    <td colspan="2" align="center"><img src="docs/screenshots/spoof-lab-configurator.png" alt="MorphAgent Spoof Configurator and 9-Surface Parity Table" width="840" /></td>
+    <td colspan="2" align="left"><img src="docs/screenshots/spoof-lab-configurator.png" alt="MorphAgent Spoof Configurator and 9-Surface Parity Table" width="840" /></td>
   </tr>
   <tr>
-    <th align="center">Live Surface Probes</th>
-    <th align="center">4-Layer Spoof Architecture &amp; Diff</th>
+    <th align="left">Live Surface Probes</th>
+    <th align="left">4-Layer Spoof Architecture &amp; Diff</th>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/spoof-lab-probes.png" alt="MorphAgent Spoof Lab Live Surface Probes" width="420" /></td>
-    <td align="center"><img src="docs/screenshots/spoof-lab-architecture.png" alt="MorphAgent Spoof Architecture and Raw Diff" width="420" /></td>
+    <td align="left"><img src="docs/screenshots/spoof-lab-probes.png" alt="MorphAgent Spoof Lab Live Surface Probes" width="420" /></td>
+    <td align="left"><img src="docs/screenshots/spoof-lab-architecture.png" alt="MorphAgent Spoof Architecture and Raw Diff" width="420" /></td>
   </tr>
 </table>
 
@@ -79,42 +74,42 @@ Manifest V3 dual-engine browser identity spoofing, Hyper-Blocker filtering, and 
 
 <table>
   <tr>
-    <th align="center">Threat Analytics (Dark Mode)</th>
-    <th align="center">Threat Analytics (Light Mode)</th>
+    <th align="left">Threat Analytics (Dark Mode)</th>
+    <th align="left">Threat Analytics (Light Mode)</th>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/advanced-analytics-dark.png" alt="Threat Analytics Dashboard Dark Mode" width="420" /></td>
-    <td align="center"><img src="docs/screenshots/advanced-analytics-light.png" alt="Threat Analytics Dashboard Light Mode" width="420" /></td>
+    <td align="left"><img src="docs/screenshots/advanced-analytics-dark.png" alt="Threat Analytics Dashboard Dark Mode" width="420" /></td>
+    <td align="left"><img src="docs/screenshots/advanced-analytics-light.png" alt="Threat Analytics Dashboard Light Mode" width="420" /></td>
   </tr>
   <tr>
-    <th align="center">Stealth Health Audit</th>
-    <th align="center">Secure DNS &amp; Hyper-Blocker Engine</th>
+    <th align="left">Stealth Health Audit</th>
+    <th align="left">Secure DNS &amp; Hyper-Blocker Engine</th>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/advanced-health-audit.png" alt="Stealth Health Audit Matrix" width="420" /></td>
-    <td align="center"><img src="docs/screenshots/advanced-dns-adblock.png" alt="Secure DNS and Hyper-Blocker Engine" width="420" /></td>
+    <td align="left"><img src="docs/screenshots/advanced-health-audit.png" alt="Stealth Health Audit Matrix" width="420" /></td>
+    <td align="left"><img src="docs/screenshots/advanced-dns-adblock.png" alt="Secure DNS and Hyper-Blocker Engine" width="420" /></td>
   </tr>
   <tr>
-    <th align="center">Stealth &amp; Integrity Matrix</th>
-    <th align="center">Proxy &amp; VPN Stealth Network</th>
+    <th align="left">Stealth &amp; Integrity Matrix</th>
+    <th align="left">Proxy &amp; VPN Stealth Network</th>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/advanced-stealth-matrix.png" alt="Stealth and Integrity Matrix" width="420" /></td>
-    <td align="center"><img src="docs/screenshots/advanced-proxy-network.png" alt="Proxy and VPN Stealth Network" width="420" /></td>
+    <td align="left"><img src="docs/screenshots/advanced-stealth-matrix.png" alt="Stealth and Integrity Matrix" width="420" /></td>
+    <td align="left"><img src="docs/screenshots/advanced-proxy-network.png" alt="Proxy and VPN Stealth Network" width="420" /></td>
   </tr>
   <tr>
-    <th align="center">Website-Specific Rules &amp; Multi-Site Chips</th>
-    <th align="center">Custom Locations &amp; Timezone Harmonizer</th>
+    <th align="left">Website-Specific Rules &amp; Multi-Site Chips</th>
+    <th align="left">Custom Locations &amp; Timezone Harmonizer</th>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/advanced-website-rules.png" alt="Website-Specific Rules with Multi-Site Selection Chips" width="420" /></td>
-    <td align="center"><img src="docs/screenshots/advanced-locations.png" alt="Custom Locations and Timezone Auto-Harmonizer" width="420" /></td>
+    <td align="left"><img src="docs/screenshots/advanced-website-rules.png" alt="Website-Specific Rules with Multi-Site Selection Chips" width="420" /></td>
+    <td align="left"><img src="docs/screenshots/advanced-locations.png" alt="Custom Locations and Timezone Auto-Harmonizer" width="420" /></td>
   </tr>
   <tr>
-    <th colspan="2" align="center">Privacy Tools (URL Tester, Exceptions, Presets &amp; Troubleshooting)</th>
+    <th colspan="2" align="left">Privacy Tools (URL Tester, Exceptions, Presets &amp; Troubleshooting)</th>
   </tr>
   <tr>
-    <td colspan="2" align="center"><img src="docs/screenshots/advanced-privacy-tools.png" alt="Privacy Tools Console" width="640" /></td>
+    <td colspan="2" align="left"><img src="docs/screenshots/advanced-privacy-tools.png" alt="Privacy Tools Console" width="640" /></td>
   </tr>
 </table>
 
