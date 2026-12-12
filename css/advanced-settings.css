@@ -2164,16 +2164,108 @@ html.light-mode .mode-tab.active {
   color: var(--text-secondary);
   flex: 1;
 }
-.lab-target-row {
+.lab-top-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 16px;
+  margin-bottom: 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+}
+.lab-top-bar.has-warnings {
+  border-color: var(--border-danger);
+  background: var(--accent-red-soft);
+}
+.lab-top-bar.all-clean {
+  border-color: rgba(34, 197, 94, 0.35);
+}
+.lab-top-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.lab-top-status-copy {
   display: flex;
   align-items: center;
   gap: 10px;
+  flex: 1;
+  min-width: 240px;
+}
+.lab-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-light);
+}
+.lab-card-title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.lab-card-title-group h3 {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--text-primary);
+  margin: 0;
+}
+.lab-2col-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 14px;
+}
+.lab-3col-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 14px;
+}
+@media (max-width: 720px) {
+  .lab-2col-grid, .lab-3col-grid { grid-template-columns: 1fr; }
+}
+.lab-sm-btn {
+  height: 32px !important;
+  padding: 0 13px !important;
+  font-size: 12px !important;
+}
+.lab-target-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   flex-wrap: wrap;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-light);
 }
 .lab-target-row .select-wrapper {
-  min-width: 260px;
+  min-width: 240px;
   flex: 1;
-  max-width: 420px;
+}
+.lab-target-row .select-trigger {
+  min-height: 32px;
+  height: 32px;
+  padding: 5px 10px;
+}
+.lab-toggle-grid.flat {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 20px;
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-light);
+}
+.lab-toggle-grid.flat .lab-toggle-item {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--border-light);
+  border-radius: 0;
+  padding: 7px 2px;
+}
+@media (max-width: 680px) {
+  .lab-toggle-grid.flat { grid-template-columns: 1fr; }
 }
 .lab-advanced-details {
   margin-top: 12px;

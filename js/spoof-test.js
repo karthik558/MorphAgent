@@ -22,7 +22,6 @@ document.addEventListener('DOMContentLoaded', () => {
     bannerTitle: $('lab-banner-title'),
     bannerDesc: $('lab-banner-desc'),
     bannerPill: $('lab-banner-pill'),
-    autofixTopBtn: $('lab-autofix-top-btn'),
     autofixBtn: $('lab-autofix-btn'),
     applyBtn: $('lab-apply-btn'),
     autoReload: $('lab-auto-reload'),
@@ -880,7 +879,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!hasConfiguredUa || !isRealProfileUa(expUa)) preWarnings.push('No non-headless User-Agent profile configured');
       if (stored.uaSpoofEnabled === false) preWarnings.push('User-Agent spoofing switch is turned OFF');
       if (el.banner && el.bannerTitle && el.bannerDesc && el.bannerPill) {
-        el.banner.className = `lab-summary-banner ${preWarnings.length ? 'has-warnings' : ''}`;
+        el.banner.className = `lab-top-bar ${preWarnings.length ? 'has-warnings' : ''}`;
         el.bannerTitle.textContent = preWarnings.length ? `${preWarnings.length} configuration issue${preWarnings.length === 1 ? '' : 's'} + no website tab open` : 'Waiting for an open HTTP/HTTPS website tab';
         el.bannerDesc.textContent = preWarnings.length ? `${preWarnings.join(' · ')}. Click "Auto-Fix All" or "Open Test Tab".` : 'Click "Open Test Tab" above to inspect MAIN-world & Worker parity on a real webpage.';
         el.bannerPill.textContent = preWarnings.length ? `${preWarnings.length} Issue${preWarnings.length === 1 ? '' : 's'}` : 'Open Tab';
@@ -1123,15 +1122,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (el.banner && el.bannerTitle && el.bannerDesc && el.bannerPill) {
       if (failedNames.length) {
-        el.banner.className = 'lab-summary-banner has-warnings';
+        el.banner.className = 'lab-top-bar has-warnings';
         el.bannerTitle.textContent = `${failedNames.length} inconsistency / leak issue${failedNames.length === 1 ? '' : 's'} detected on the inspected tab`;
-        el.bannerDesc.textContent = `Issues: ${failedNames.join(', ')}. Click "Auto-Fix All" to apply a clean non-headless profile, harmonize hardware & Workers, and reload the tab.`;
+        el.bannerDesc.textContent = `Issues: ${failedNames.join(', ')}. Click "Auto-Fix All" to synchronize everything.`;
         el.bannerPill.textContent = `${failedNames.length} Issue${failedNames.length === 1 ? '' : 's'}`;
         el.bannerPill.className = 'parity-pill warn';
       } else {
-        el.banner.className = 'lab-summary-banner all-clean';
+        el.banner.className = 'lab-top-bar all-clean';
         el.bannerTitle.textContent = 'All 9 spoof surfaces & Workers are synchronized';
-        el.bannerDesc.textContent = 'DNR network headers, page MAIN world, blob/http Workers, Timezone, WebAuthn, and SafetyNet integrity match your configured profile.';
+        el.bannerDesc.textContent = 'DNR network headers, page MAIN world, Workers, WebAuthn, and SafetyNet match your configured profile.';
         el.bannerPill.textContent = 'Synchronized';
         el.bannerPill.className = 'parity-pill pass';
       }
@@ -1161,7 +1160,6 @@ document.addEventListener('DOMContentLoaded', () => {
   if (el.targetTab) el.targetTab.addEventListener('change', readProfileDiff);
   if (el.applyBtn) el.applyBtn.addEventListener('click', () => applySpoofSettings({ autoFix: false }));
   if (el.autofixBtn) el.autofixBtn.addEventListener('click', () => applySpoofSettings({ autoFix: true }));
-  if (el.autofixTopBtn) el.autofixTopBtn.addEventListener('click', () => applySpoofSettings({ autoFix: true }));
 
   if (el.openTargetBtn) {
     el.openTargetBtn.addEventListener('click', async () => {

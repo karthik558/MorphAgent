@@ -80,57 +80,56 @@
       <!-- Main Content -->
       <main class="main-content" id="lab-main-content">
 
-        <!-- Tab 1: Interactive Spoof Studio + Parity Diff Matrix -->
+        <!-- Tab 1: Calm Spoof Configurator + Live Parity -->
         <section id="lab-section-studio" class="settings-section active-section">
-          <div class="section-header-box">
+          <div class="section-header-box" style="margin-bottom: 14px;">
             <div class="section-icon-badge">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v5l-4.5 9A2 2 0 0 0 7.3 20h9.4a2 2 0 0 0 1.8-3L14 8V3"/></svg>
             </div>
             <div class="section-header-text">
-              <h2>Spoof Studio &amp; Live Configurator</h2>
-              <p>Inspect any open website tab, fix page vs. worker contradictions, and apply spoofing directly.</p>
+              <h2>Spoof Configurator</h2>
+              <p>Configure your spoofed identity and verify live webpage vs. worker parity</p>
             </div>
           </div>
 
-          <div id="lab-inconsistency-banner" class="lab-summary-banner">
-            <div class="lab-summary-text">
-              <strong id="lab-banner-title">Scanning identity configuration &amp; open tabs...</strong>
-              <span id="lab-banner-desc">Checking profile consistency, MAIN-world injection, Worker/SharedWorker parity, headers, and integrity defenses.</span>
-            </div>
-            <div class="lab-action-buttons">
-              <span id="lab-banner-pill" class="parity-pill muted">Checking</span>
-              <button type="button" id="lab-autofix-top-btn" class="btn btn-solid" style="height: 32px; font-size: 12px;">Auto-Fix All</button>
-            </div>
-          </div>
-
-          <div class="form-card">
-            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; gap: 10px; flex-wrap: wrap;">
-              <div>
-                <h3 style="font-size: 13px; font-weight: 600; color: var(--text-primary); text-transform: uppercase; letter-spacing: 0.5px;">Target Website Tab</h3>
-                <p style="font-size: 12px; color: var(--text-secondary); margin-top: 2px;">All probes inspect the selected webpage tab so extension background APIs never leak into test results.</p>
+          <!-- Unified Target & Sync Bar -->
+          <div id="lab-inconsistency-banner" class="lab-top-bar">
+            <div class="lab-top-status-row">
+              <div class="lab-top-status-copy">
+                <span id="lab-banner-pill" class="parity-pill muted">Checking</span>
+                <div class="lab-summary-text">
+                  <strong id="lab-banner-title">Scanning open tabs...</strong>
+                  <span id="lab-banner-desc">Inspecting active tab and worker parity.</span>
+                </div>
               </div>
-              <div class="lab-action-buttons">
-                <button type="button" id="profile-diff-run" class="btn btn-solid" style="height: 32px; font-size: 12px;">Inspect Website Tab</button>
-                <button type="button" id="lab-open-target-btn" class="btn btn-outline" style="height: 32px; font-size: 12px;">Open Test Tab</button>
-              </div>
+              <button type="button" id="lab-autofix-btn" class="btn btn-outline lab-sm-btn">Auto-Fix All</button>
             </div>
             <div class="lab-target-row">
               <select id="lab-target-tab" class="custom-select" aria-label="Target website tab">
                 <option value="">Loading website tabs...</option>
               </select>
+              <button type="button" id="profile-diff-run" class="btn btn-solid lab-sm-btn">Inspect Tab</button>
+              <button type="button" id="lab-open-target-btn" class="btn btn-outline lab-sm-btn" title="Open a target tab to inspect live injection">+ Test Tab</button>
             </div>
           </div>
 
-          <div class="form-card">
-            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 8px; flex-wrap: wrap;">
-              <div>
-                <h3 style="font-size: 13px; font-weight: 600; color: var(--text-primary); text-transform: uppercase; letter-spacing: 0.5px;">Configure Spoofing Identity</h3>
-                <p style="font-size: 12px; color: var(--text-secondary); margin-top: 2px;">Select a profile below and apply to synchronize DNR headers, MAIN-world APIs, and Workers.</p>
+          <!-- Calm Identity Configurator Card -->
+          <div class="form-card" style="padding: 16px;">
+            <div class="lab-card-head">
+              <div class="lab-card-title-group">
+                <h3>Identity Profile</h3>
+                <span id="lab-status-pill" class="parity-pill muted">Ready</span>
               </div>
-              <span id="lab-status-pill" class="parity-pill muted">Ready</span>
+              <label class="toggle-switch-wrapper" style="font-size: 12px;">
+                <span>Spoofing Active</span>
+                <span class="toggle-switch">
+                  <input type="checkbox" id="lab-ua-enabled" checked>
+                  <span class="toggle-slider"></span>
+                </span>
+              </label>
             </div>
 
-            <div class="form-row">
+            <div class="lab-2col-grid">
               <div class="input-group">
                 <label for="lab-category-select">Device Category</label>
                 <select id="lab-category-select" class="custom-select"></select>
@@ -149,41 +148,15 @@
               </div>
             </div>
 
-            <div class="form-row">
-              <div class="input-group" style="flex: 2;">
-                <label for="lab-custom-ua">Active User-Agent String</label>
-                <input type="text" id="lab-custom-ua" class="custom-input" placeholder="Select a device profile above or enter a custom User-Agent...">
-              </div>
-            </div>
-
-            <div class="lab-toggle-grid">
-              <div class="lab-toggle-item">
-                <span>Spoof User-Agent &amp; CH</span>
-                <label class="toggle-switch">
-                  <input type="checkbox" id="lab-ua-enabled" checked>
-                  <span class="toggle-slider"></span>
-                </label>
-              </div>
-              <div class="lab-toggle-item">
-                <span>JS Stealth Matrix</span>
-                <label class="toggle-switch">
-                  <input type="checkbox" id="lab-js-protect-enabled" checked>
-                  <span class="toggle-slider"></span>
-                </label>
-              </div>
-              <div class="lab-toggle-item">
-                <span>Hardware &amp; Worker Parity</span>
-                <label class="toggle-switch">
-                  <input type="checkbox" id="lab-hw-harmonize" checked>
-                  <span class="toggle-slider"></span>
-                </label>
-              </div>
-            </div>
-
             <details class="lab-advanced-details" id="lab-advanced-overrides">
-              <summary>Advanced Hardware, Timezone &amp; Surface Overrides</summary>
+              <summary>Custom User-Agent, Hardware, Timezone &amp; Shields</summary>
               <div class="lab-advanced-details-body">
-                <div class="form-row">
+                <div class="input-group" style="margin-bottom: 12px;">
+                  <label for="lab-custom-ua">Active User-Agent String</label>
+                  <input type="text" id="lab-custom-ua" class="custom-input" placeholder="Select a device profile above or enter a custom User-Agent...">
+                </div>
+
+                <div class="lab-3col-grid">
                   <div class="input-group">
                     <label for="lab-cores-select">CPU Cores</label>
                     <select id="lab-cores-select" class="custom-select">
@@ -222,7 +195,7 @@
                   </div>
                 </div>
 
-                <div class="form-row">
+                <div class="lab-2col-grid" style="margin-top: 12px;">
                   <div class="input-group">
                     <label for="lab-webgl-select">WebGL / WebGPU GPU</label>
                     <select id="lab-webgl-select" class="custom-select">
@@ -272,7 +245,21 @@
                   </div>
                 </div>
 
-                <div class="lab-toggle-grid">
+                <div class="lab-toggle-grid flat">
+                  <div class="lab-toggle-item">
+                    <span>JS Stealth Matrix</span>
+                    <label class="toggle-switch">
+                      <input type="checkbox" id="lab-js-protect-enabled" checked>
+                      <span class="toggle-slider"></span>
+                    </label>
+                  </div>
+                  <div class="lab-toggle-item">
+                    <span>Hardware &amp; Worker Parity</span>
+                    <label class="toggle-switch">
+                      <input type="checkbox" id="lab-hw-harmonize" checked>
+                      <span class="toggle-slider"></span>
+                    </label>
+                  </div>
                   <div class="lab-toggle-item">
                     <span>SafetyNet &amp; WebDriver</span>
                     <label class="toggle-switch">
@@ -322,21 +309,18 @@
             <div class="lab-action-row">
               <label class="checkbox-label">
                 <input type="checkbox" id="lab-auto-reload" checked>
-                Reload target website tab after applying to refresh HTTP headers &amp; Workers
+                Reload target tab after applying
               </label>
-              <div class="lab-action-buttons">
-                <button type="button" id="lab-autofix-btn" class="btn btn-outline" style="height: 32px; font-size: 12px;">Auto-Fix Inconsistencies</button>
-                <button type="button" id="lab-apply-btn" class="btn btn-solid" style="height: 32px; font-size: 12px;">Apply Spoof Profile</button>
-              </div>
+              <button type="button" id="lab-apply-btn" class="btn btn-solid lab-sm-btn">Apply Profile</button>
             </div>
           </div>
 
-          <div class="form-card" style="margin-top: 14px;">
+          <div class="form-card" style="padding: 14px 16px; margin-top: 12px;">
             <div class="lab-surface-head">
-              <h3>Profile vs. Page vs. Worker Parity Diff</h3>
+              <h3>Profile vs. Page vs. Worker Parity</h3>
               <span class="parity-pill muted" id="parity-overall-pill">Live Diff</span>
             </div>
-            <div class="parity-table-wrap">
+            <div class="parity-table-wrap" style="margin-bottom: 0;">
               <table class="parity-table" id="parity-matrix-table">
                 <thead>
                   <tr>
