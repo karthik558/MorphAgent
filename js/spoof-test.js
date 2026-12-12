@@ -113,14 +113,36 @@ document.addEventListener('DOMContentLoaded', () => {
     el.closeBtn.addEventListener('click', () => window.close());
   }
 
-  document.querySelectorAll('.sidebar-link[data-lab-scroll]').forEach(btn => {
+  const tabButtons = document.querySelectorAll('.sidebar-link[data-lab-tab]');
+  const tabSections = document.querySelectorAll('#lab-main-content .settings-section');
+  tabButtons.forEach(btn => {
     btn.addEventListener('click', () => {
-      document.querySelectorAll('.sidebar-link[data-lab-scroll]').forEach(b => b.classList.remove('active'));
+      tabButtons.forEach(b => b.classList.remove('active'));
+      tabSections.forEach(s => s.classList.remove('active-section'));
       btn.classList.add('active');
-      const target = $(btn.dataset.labScroll);
-      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const target = $(btn.dataset.labTab);
+      if (target) target.classList.add('active-section');
     });
   });
+
+  const TIMEZONE_COORDS = {
+    'America/New_York': { lat: 40.7128, lng: -74.0060 },
+    'America/Los_Angeles': { lat: 34.0522, lng: -118.2437 },
+    'Europe/London': { lat: 51.5074, lng: -0.1278 },
+    'Europe/Berlin': { lat: 52.5200, lng: 13.4050 },
+    'Asia/Tokyo': { lat: 35.6762, lng: 139.6503 },
+    'Asia/Singapore': { lat: 1.3521, lng: 103.8198 },
+    'Asia/Kolkata': { lat: 28.6139, lng: 77.2090 },
+    'UTC': { lat: 51.4779, lng: 0.0015 }
+  };
+
+  if (el.tzSelect && el.geoTzEnabled) {
+    el.tzSelect.addEventListener('change', () => {
+      if (el.tzSelect.value && el.tzSelect.value !== 'auto') {
+        el.geoTzEnabled.checked = true;
+      }
+    });
+  }
 
   // ------------------------------------------
   // Helpers
@@ -494,12 +516,17 @@ document.addEventListener('DOMContentLoaded', () => {
     const webAuthnSpoofEnabled = autoFix ? true : (webauthnModeVal !== 'disabled');
     const webAuthnMode = (autoFix && webauthnModeVal === 'disabled') ? 'harmonized' : (webauthnModeVal === 'disabled' ? 'harmonized' : webauthnModeVal);
 
-    const geoTzActive = autoFix ? !!(stored.geoSpoofEnabled || (el.geoTzEnabled && el.geoTzEnabled.checked)) : !!(el.geoTzEnabled && el.geoTzEnabled.checked);
     const tzSelected = (el.tzSelect && el.tzSelect.value) || stored.geoTimezone || 'auto';
+    const geoTzActive = autoFix
+      ? !!(stored.geoSpoofEnabled || (el.geoTzEnabled && el.geoTzEnabled.checked) || (tzSelected && tzSelected !== 'auto'))
+      : !!((el.geoTzEnabled && el.geoTzEnabled.checked) || (tzSelected && tzSelected !== 'auto'));
     if (geoTzActive && bundle) {
       bundle.languages = null;
       bundle.acceptLanguage = '';
     }
+    const syncedGeoCoords = (geoTzActive && tzSelected !== 'auto' && TIMEZONE_COORDS[tzSelected])
+      ? TIMEZONE_COORDS[tzSelected]
+      : (stored.geoCoords || { lat: 40.7128, lng: -74.0060 });
 
     const touchEnabled = autoFix ? isMobileUa : !!(el.touchSpoof && el.touchSpoof.checked);
     const maxTouchPoints = touchEnabled ? 5 : 0;
@@ -523,6 +550,7 @@ document.addEventListener('DOMContentLoaded', () => {
       touchSpoofEnabled: touchEnabled,
       maxTouchPoints,
       geoSpoofEnabled: geoTzActive,
+      geoCoords: syncedGeoCoords,
       geoTimezone: tzSelected,
       autoHarmonizeTzEnabled: true,
       webAuthnSpoofEnabled,

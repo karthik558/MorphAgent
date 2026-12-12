@@ -91,18 +91,25 @@ test('inject.js fixes Android platform typo and wraps blob/data workers cleanly'
   assert.ok(injectSrc.includes('WebGL2RenderingContext'));
 });
 
-test('popup hides scrollbars, footer uses love icon by Karthik, advanced links to spoof_test, and spoof_test loads custom select-controls', () => {
+test('popup hides scrollbars, footer uses love icon by Karthik Lal, toggles use red action color, and spoof_test has clean dedicated tabs', () => {
   const popupCss = fs.readFileSync(new URL('../css/popup.css', import.meta.url), 'utf8');
+  const refinementsCss = fs.readFileSync(new URL('../css/refinements.css', import.meta.url), 'utf8');
+  const advCss = fs.readFileSync(new URL('../css/advanced-settings.css', import.meta.url), 'utf8');
   const popupHtml = fs.readFileSync(new URL('../popup.html', import.meta.url), 'utf8');
   const advHtml = fs.readFileSync(new URL('../advanced-settings.html', import.meta.url), 'utf8');
   const labHtml = fs.readFileSync(new URL('../spoof_test.html', import.meta.url), 'utf8');
 
   assert.ok(popupCss.includes('scrollbar-width: none;'));
   assert.ok(popupCss.includes('::-webkit-scrollbar'));
-  assert.ok(popupHtml.includes('Made with') && popupHtml.includes('heart-icon') && popupHtml.includes('>Karthik</a>'));
-  assert.ok(advHtml.includes('Made with') && advHtml.includes('heart-icon') && advHtml.includes('>Karthik</a>'));
+  assert.ok(refinementsCss.includes('input:checked + .toggle-slider { background-color: var(--accent-red); }'));
+  assert.equal(advCss.includes('background-color: var(--accent-green);'), false);
+  assert.ok(popupHtml.includes('Made with') && popupHtml.includes('heart-icon') && popupHtml.includes('>Karthik Lal</a>'));
+  assert.ok(advHtml.includes('Made with') && advHtml.includes('heart-icon') && advHtml.includes('>Karthik Lal</a>'));
+  assert.ok(labHtml.includes('Made with') && labHtml.includes('heart-icon') && labHtml.includes('>Karthik Lal</a>'));
   assert.ok(advHtml.includes('href="spoof_test.html"'));
   assert.ok(labHtml.includes('js/select-controls.js'));
   assert.ok(labHtml.includes('js/profiles.js'));
   assert.ok(labHtml.includes('id="lab-autofix-btn"'));
+  assert.equal(labHtml.includes('ADVANCED SETTINGS'), false);
+  assert.ok(labHtml.includes('data-lab-tab="lab-section-studio"'));
 });

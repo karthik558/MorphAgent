@@ -197,7 +197,7 @@ svg:has(+ h3) {
 .btn, .apply-btn { box-shadow: none; font-weight: 600; border-radius: var(--radius-sm); }
 .btn-solid, .btn-primary, .apply-btn { background: var(--button-bg); color: #fff; border: 1px solid transparent; box-shadow: none; }
 .btn-solid:hover, .btn-primary:hover, .apply-btn:hover { background: var(--button-hover); color: #fff; box-shadow: none; }
-input:checked + .toggle-slider { background-color: var(--accent-green); }
+input:checked + .toggle-slider { background-color: var(--accent-red); }
 input:focus-visible + .toggle-slider { outline: 2px solid var(--accent-red); outline-offset: 2px; }
 input:disabled, button:disabled, select:disabled { opacity: 0.55; cursor: not-allowed; }
 button:disabled, select:disabled, textarea:disabled { color: var(--text-secondary); background: var(--bg-hover); }

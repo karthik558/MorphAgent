@@ -94,17 +94,29 @@ body {
 .icon-btn {
   width: 34px;
   height: 34px;
-  border-radius: 50%;
+  border-radius: 8px;
   border: 1px solid var(--border-light);
   background: var(--bg-card);
   color: var(--text-secondary);
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   transition: all 0.2s var(--ease);
   outline: none;
   user-select: none;
+}
+
+.header-nav-btn {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .icon-btn:hover {
@@ -655,13 +667,13 @@ body {
 }
 
 input:checked + .toggle-slider {
-  background-color: var(--accent-green);
+  background-color: var(--accent-red);
 }
 
 .toggle-switch.green input:checked + .toggle-slider,
 .toggle-switch-wrapper.green input:checked + .toggle-slider,
 input:checked + .toggle-slider.green {
-  background-color: var(--accent-green) !important;
+  background-color: var(--accent-red) !important;
 }
 
 input:checked + .toggle-slider:before {
@@ -2163,6 +2175,52 @@ html.light-mode .mode-tab.active {
   flex: 1;
   max-width: 420px;
 }
+.lab-advanced-details {
+  margin-top: 12px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  background: var(--bg-well);
+}
+.lab-advanced-details > summary {
+  padding: 9px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+  user-select: none;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.lab-advanced-details > summary::-webkit-details-marker { display: none; }
+.lab-advanced-details > summary::after {
+  content: '▾';
+  font-size: 11px;
+  color: var(--text-tertiary);
+  transition: transform 140ms ease;
+}
+.lab-advanced-details[open] > summary::after { transform: rotate(180deg); }
+.lab-advanced-details[open] > summary {
+  border-bottom: 1px solid var(--border-light);
+  color: var(--text-primary);
+}
+.lab-advanced-details-body {
+  padding: 12px;
+}
+
+.header-actions .btn.header-nav-btn {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .form-card .select-trigger,
 .lab-target-row .select-trigger {
   background: var(--bg-well);
