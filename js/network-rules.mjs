@@ -36,7 +36,7 @@ function allowedDomains(domain, allowed) {
   return [...new Set(allowed.flatMap(item => domain === item || domain.endsWith('.'+item) ? [domain] : item.endsWith('.'+domain) ? [item] : []))];
 }
 
-function withAcceptLanguage(ua, acceptLanguage) {
+export function withAcceptLanguage(ua, acceptLanguage) {
   const headers = uaHeaders(ua);
   if (typeof acceptLanguage === 'string' && /^[A-Za-z0-9*;=., -]{2,80}$/.test(acceptLanguage)) {
     headers.push({ header: 'Accept-Language', operation: 'set', value: acceptLanguage });
@@ -123,4 +123,57 @@ export function buildSiteAllowRules(domains = []) {
         condition: { initiatorDomains: [domain], resourceTypes: ALLOW_TYPES }
       }
     ]));
+}
+
+// Per-site split-tunnel PAC script generator (routes either includeDomains OR everything except bypassList through proxy)
+export function buildProxyPacScript({ protocol = 'socks5', host = '', port = 1080, bypassList = [], includeDomains = [], splitMode = 'all' } = {}) {
+  const cleanHost = String(host || '').trim();
+  const cleanPort = Number(port);
+  if (!cleanHost || !Number.isInteger(cleanPort) || cleanPort < 1 || cleanPort > 65535) return '';
+  const directive = protocol === 'socks4' ? `SOCKS ${cleanHost}:${cleanPort}` : protocol === 'socks5' ? `SOCKS5 ${cleanHost}:${cleanPort}` : protocol === 'https' ? `HTTPS ${cleanHost}:${cleanPort}` : `PROXY ${cleanHost}:${cleanPort}`;
+  const normalize = list => (Array.isArray(list) ? list : String(list || '').split(','))
+    .map(item => siteDomain(String(item || '').trim()))
+    .filter(Boolean);
+  const bypass = normalize(bypassList);
+  const include = normalize(includeDomains);
+  const matchExpr = (arrVar) => `function matchHost(h, list) {
+    h = String(h || '').toLowerCase();
+    for (var i = 0; i < list.length; i++) {
+      var d = list[i];
+      if (d === '*' || h === d || dnsDomainIs(h, '.' + d)) return true;
+    }
+    return false;
+  }`;
+  return `function FindProxyForURL(url, host) {
+  var bypass = ${JSON.stringify(bypass)};
+  var include = ${JSON.stringify(include)};
+  var splitMode = ${JSON.stringify(splitMode)};
+  ${matchExpr()}
+  if (isPlainHostName(host) || shExpMatch(host, '127.*') || host === '::1') return 'DIRECT';
+  if (bypass.length && matchHost(host, bypass)) return 'DIRECT';
+  if (splitMode === 'include') {
+    return (include.length && matchHost(host, include)) ? ${JSON.stringify(directive)} : 'DIRECT';
+  }
+  return ${JSON.stringify(directive)};
+}`;
+}
+
+// MV3 Bounce & Tracking Parameter / Link-Shim Redirect Rules
+export function buildBounceStripRules(enabled = true) {
+  if (!enabled) return [];
+  const commonParams = ['fbclid', 'gclid', 'dclid', 'gbraid', 'wbraid', 'mc_cid', 'mc_eid', 'yclid', 'igshid', '_hsenc', '_hsmi', 'mkt_tok', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'si'];
+  return [
+    {
+      id: 450001,
+      priority: 40,
+      action: {
+        type: 'redirect',
+        redirect: { transform: { queryTransform: { removeParams: commonParams } } }
+      },
+      condition: {
+        resourceTypes: ['main_frame', 'sub_frame', 'xmlhttprequest'],
+        urlFilter: '*'
+      }
+    }
+  ];
 }

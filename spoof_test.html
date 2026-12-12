@@ -78,10 +78,10 @@
             min-width: 0;
         }
         .test-card.card-wide {
-            grid-column: span 2;
+            grid-column: 1 / -1;
         }
         @media (max-width: 720px) {
-            .test-card.card-wide { grid-column: span 1; }
+            .test-card.card-wide { grid-column: 1 / -1; }
         }
         .test-card-head {
             display: flex;
@@ -128,6 +128,56 @@
             color: var(--text-secondary);
             flex: 1;
         }
+        .parity-table-wrap {
+            width: 100%;
+            overflow-x: auto;
+            margin-bottom: 10px;
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-sm);
+        }
+        .parity-table {
+            width: 100%;
+            min-width: 620px;
+            border-collapse: collapse;
+            font-size: 11.5px;
+            margin-bottom: 0;
+        }
+        .parity-table th {
+            text-align: left;
+            padding: 7px 9px;
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            color: var(--text-tertiary);
+            background: var(--bg-well);
+            border-bottom: 1px solid var(--border-light);
+        }
+        .parity-table td {
+            padding: 7px 9px;
+            border-bottom: 1px solid var(--border-light);
+            color: var(--text-secondary);
+            font-family: var(--font-mono);
+            font-size: 11px;
+            max-width: 200px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .parity-table tr:last-child td { border-bottom: none; }
+        .parity-pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            height: 18px;
+            min-width: 56px;
+            padding: 0 7px;
+            border-radius: 999px;
+            font-family: var(--font-sans);
+            font-size: 10px;
+            font-weight: 600;
+        }
+        .parity-pill.pass { background: var(--accent-green-soft); color: var(--accent-green); border: 1px solid rgba(34, 197, 94, 0.25); }
+        .parity-pill.warn { background: var(--accent-red-soft); color: var(--accent-red); border: 1px solid var(--border-danger); }
         .lab-header-nav {
             display: flex;
             align-items: center;
@@ -187,6 +237,20 @@
                     <div class="test-card-head">
                         <h3>Profile &amp; Worker Parity Diff</h3>
                         <span class="test-card-tag">Live Diff</span>
+                    </div>
+                    <div class="parity-table-wrap">
+                        <table class="parity-table" id="parity-matrix-table">
+                            <thead>
+                                <tr>
+                                    <th>API Surface</th>
+                                    <th>Configured</th>
+                                    <th>Observed Page</th>
+                                    <th>Observed Worker</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="parity-matrix-body"></tbody>
+                        </table>
                     </div>
                     <pre id="profile-diff">Checking open website tabs…</pre>
                 </div>

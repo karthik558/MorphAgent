@@ -286,10 +286,24 @@
         defineNativeGetter(Navigator.prototype, 'maxTouchPoints', () => maxTouchPoints);
       }
 
-      // CSS Media Query Harmonizer — preserves browser/site dark mode by default ('auto')
+      // CSS Media Query Harmonizer — preserves browser/site dark mode by default ('auto') and aligns pointer/hover with device
       if (s.mediaQuerySpoofEnabled && window.matchMedia && !window.__MORPH_MATCHMEDIA_WRAPPED__) {
         window.__MORPH_MATCHMEDIA_WRAPPED__ = true;
         const origMatchMedia = window.matchMedia;
+        const fakeMediaQueryList = (targetMatches, query, args) => {
+          const nativeMql = origMatchMedia.apply(window, args);
+          if (nativeMql && nativeMql.matches === targetMatches) return nativeMql;
+          return {
+            matches: targetMatches,
+            media: query,
+            onchange: null,
+            addListener: function () {},
+            removeListener: function () {},
+            addEventListener: function () {},
+            removeEventListener: function () {},
+            dispatchEvent: function () { return true; }
+          };
+        };
         window.matchMedia = cloak(function matchMedia(query) {
           const flags = window.__MORPH_FLAGS__ || {};
           if (flags.mediaQuerySpoofEnabled && typeof query === 'string') {
@@ -299,21 +313,15 @@
               const wantsQueryDark = /\bprefers-color-scheme\s*:\s*dark\b/i.test(query);
               const wantsQueryLight = /\bprefers-color-scheme\s*:\s*light\b/i.test(query);
               if (wantsQueryDark || wantsQueryLight) {
-                const targetMatches = wantsQueryDark ? wantsDark : !wantsDark;
-                const nativeMql = origMatchMedia.apply(this, arguments);
-                if (nativeMql && nativeMql.matches === targetMatches) return nativeMql;
-                return {
-                  matches: targetMatches,
-                  media: query,
-                  onchange: null,
-                  addListener: function () {},
-                  removeListener: function () {},
-                  addEventListener: function () {},
-                  removeEventListener: function () {},
-                  dispatchEvent: function () { return true; }
-                };
+                return fakeMediaQueryList(wantsQueryDark ? wantsDark : !wantsDark, query, arguments);
               }
             }
+            const hw = window.__MORPH_ACTIVE_HARDWARE__ || {};
+            const isTouchDevice = flags.activeCategory === 'mobile' || flags.activeCategory === 'tablet' || !!hw.pointerCoarse || Number(flags.maxTouchPoints) > 0;
+            if (/\b(?:any-)?pointer\s*:\s*coarse\b/i.test(query)) return fakeMediaQueryList(isTouchDevice, query, arguments);
+            if (/\b(?:any-)?pointer\s*:\s*fine\b/i.test(query)) return fakeMediaQueryList(!isTouchDevice, query, arguments);
+            if (/\b(?:any-)?hover\s*:\s*none\b/i.test(query)) return fakeMediaQueryList(isTouchDevice, query, arguments);
+            if (/\b(?:any-)?hover\s*:\s*hover\b/i.test(query)) return fakeMediaQueryList(!isTouchDevice, query, arguments);
           }
           return origMatchMedia.apply(this, arguments);
         }, 'matchMedia');
@@ -351,14 +359,26 @@
       resolvedCores = snapHardware(resolvedCores, [2, 4, 6, 8, 10, 12, 16, 24, 32, 64, 128]);
       resolvedMemory = snapHardware(resolvedMemory, [2, 4, 8, 12, 16, 32, 64, 128]);
 
+      const isMobileOrTablet = s.activeCategory === 'mobile' || s.activeCategory === 'tablet' || (/iPhone|iPad|Android|Mobile/i.test(activeUA) && !/PlayStation|Xbox/i.test(activeUA));
+      const resolvedPlatform = /iPhone/i.test(activeUA) ? 'iPhone'
+        : /iPad/i.test(activeUA) ? 'iPad'
+        : /Android/i.test(activeUA) ? 'Linux armv8l'
+        : /Macintosh|Mac OS X/i.test(activeUA) ? 'MacIntel'
+        : /Windows/i.test(activeUA) ? 'Win32'
+        : /Linux|X11|CrOS/i.test(activeUA) ? 'Linux x86_64'
+        : ((s.identityBundle && s.identityBundle.platform) || 'Win32');
       const hwState = {
         ua: activeUA,
+        platform: resolvedPlatform,
+        pointerCoarse: isMobileOrTablet,
         cores: resolvedCores,
         memory: resolvedMemory,
         languages: (s.identityBundle && s.identityBundle.languages) || [],
         screen: (s.identityBundle && s.identityBundle.screen) || null,
         webgl: (s.identityBundle && s.identityBundle.webgl) || null,
         webgpu: (s.identityBundle && s.identityBundle.webgpu) || null,
+        keyboard: (s.identityBundle && Array.isArray(s.identityBundle.keyboard) && s.identityBundle.keyboard) || null,
+        storageQuotaBytes: (s.identityBundle && Number(s.identityBundle.storageQuotaBytes)) || (isMobileOrTablet ? 8589934592 : 137438953472),
         arch: (s.customArch && s.customArch !== 'auto') ? s.customArch : ((s.identityBundle && (s.identityBundle.arch || s.identityBundle.architecture)) || (/arm|aarch|iPhone|iPad|Android/i.test(activeUA) ? 'arm' : 'x86'))
       };
       window.__MORPH_ACTIVE_HARDWARE__ = hwState;
@@ -444,7 +464,11 @@
           defineNativeGetter(Screen.prototype, 'width', () => getScreenMetrics().width);
           defineNativeGetter(Screen.prototype, 'height', () => getScreenMetrics().height);
           defineNativeGetter(Screen.prototype, 'availWidth', () => getScreenMetrics().width);
-          defineNativeGetter(Screen.prototype, 'availHeight', () => getScreenMetrics().height);
+          defineNativeGetter(Screen.prototype, 'availHeight', () => {
+            const m = getScreenMetrics();
+            const hw = window.__MORPH_ACTIVE_HARDWARE__ || {};
+            return hw.pointerCoarse ? m.height : Math.max(0, m.height - 40);
+          });
           defineNativeGetter(Screen.prototype, 'colorDepth', () => getScreenMetrics().colorDepth);
           defineNativeGetter(Screen.prototype, 'pixelDepth', () => getScreenMetrics().colorDepth);
           defineNativeGetter(window, 'outerWidth', () => getScreenMetrics().width);
@@ -708,40 +732,76 @@
               const gpuInfo = (window.__MORPH_ACTIVE_HARDWARE__ && window.__MORPH_ACTIVE_HARDWARE__.webgpu) || {
                 vendor: 'intel', architecture: 'gen-9', device: '', description: 'Intel(R) UHD Graphics 630'
               };
-              try { Object.defineProperty(adapter, 'info', { configurable: true, get: () => gpuInfo }); } catch (e) { }
-              if (typeof adapter.requestAdapterInfo === 'function') adapter.requestAdapterInfo = cloak(function requestAdapterInfo() { return Promise.resolve(gpuInfo); }, 'requestAdapterInfo');
+              const safeInfo = {
+                vendor: gpuInfo.vendor || 'intel',
+                architecture: gpuInfo.architecture || 'xe',
+                device: gpuInfo.device || '',
+                description: gpuInfo.description || 'Intel(R) UHD Graphics 630'
+              };
+              try { Object.defineProperty(adapter, 'info', { configurable: true, get: () => safeInfo }); } catch (e) { }
+              if (typeof adapter.requestAdapterInfo === 'function') adapter.requestAdapterInfo = cloak(function requestAdapterInfo() { return Promise.resolve(safeInfo); }, 'requestAdapterInfo');
+              if (gpuInfo.limits && adapter.limits) {
+                try {
+                  const limitOverrides = gpuInfo.limits;
+                  const wrappedLimits = new Proxy(adapter.limits, {
+                    get(target, prop) {
+                      if (Object.hasOwn(limitOverrides, prop)) return limitOverrides[prop];
+                      const v = Reflect.get(target, prop);
+                      return typeof v === 'function' ? v.bind(target) : v;
+                    }
+                  });
+                  Object.defineProperty(adapter, 'limits', { configurable: true, get: () => wrappedLimits });
+                } catch (e) { }
+              }
               return adapter;
             });
           }, 'requestAdapter');
         }
 
-        // Harmonized Classic Worker Prelude (reads latest __MORPH_ACTIVE_HARDWARE__ on spawn!)
+        // Harmonized Classic Worker & SharedWorker Prelude (reads latest __MORPH_ACTIVE_HARDWARE__ on spawn)
+        const buildCoveredWorkerUrl = (url, options) => {
+          const opts = options || {};
+          if (opts.type === 'module') return null;
+          const absolute = new URL(String(url), document.baseURI);
+          if (absolute.origin !== location.origin || absolute.protocol === 'blob:' || absolute.protocol === 'data:') return null;
+          const activeHw = window.__MORPH_ACTIVE_HARDWARE__ || {};
+          const workerCfg = {
+            ua: activeHw.ua || '',
+            platform: activeHw.platform || '',
+            cores: activeHw.cores || 0,
+            memory: activeHw.memory || 0,
+            languages: activeHw.languages || [],
+            webgl: activeHw.webgl || null
+          };
+          const prelude = `try{const s=${JSON.stringify(workerCfg)};const proto=self.WorkerNavigator&&WorkerNavigator.prototype;if(proto){if(s.ua){Object.defineProperty(proto,'userAgent',{get:function(){return s.ua;},configurable:true});Object.defineProperty(proto,'appVersion',{get:function(){return String(s.ua).replace(/^Mozilla\\//,'');},configurable:true});}if(s.platform)Object.defineProperty(proto,'platform',{get:function(){return s.platform;},configurable:true});if(s.languages&&s.languages.length){Object.defineProperty(proto,'language',{get:function(){return s.languages[0];},configurable:true});Object.defineProperty(proto,'languages',{get:function(){return s.languages.slice();},configurable:true});}if(s.cores)Object.defineProperty(proto,'hardwareConcurrency',{get:function(){return s.cores;},configurable:true});if(s.memory)Object.defineProperty(proto,'deviceMemory',{get:function(){return s.memory;},configurable:true});}if(s.webgl&&typeof WebGLRenderingContext!=='undefined'){const gp=WebGLRenderingContext.prototype.getParameter;WebGLRenderingContext.prototype.getParameter=function(p){if(p===37445)return s.webgl.vendor;if(p===37446)return s.webgl.renderer;return gp.apply(this,arguments);};}}catch(e){}\n`;
+          return URL.createObjectURL(new Blob([prelude + 'importScripts(' + JSON.stringify(absolute.href) + ');\n'], { type: 'text/javascript' }));
+        };
         if (!window.__MORPH_WORKER_COVERED && window.Worker) {
           window.__MORPH_WORKER_COVERED = true;
           const nativeWorker = window.Worker;
           function CoveredWorker(url, options) {
             try {
-              const opts = options || {};
-              if (opts.type === 'module') return new nativeWorker(url, opts);
-              const absolute = new URL(String(url), document.baseURI);
-              if (absolute.origin !== location.origin || absolute.protocol === 'blob:' || absolute.protocol === 'data:') return new nativeWorker(url, opts);
-              const activeHw = window.__MORPH_ACTIVE_HARDWARE__ || {};
-              const workerCfg = {
-                ua: activeHw.ua || '',
-                cores: activeHw.cores || 0,
-                memory: activeHw.memory || 0,
-                languages: activeHw.languages || [],
-                webgl: activeHw.webgl || null
-              };
-              const prelude = `try{const s=${JSON.stringify(workerCfg)};const proto=self.WorkerNavigator&&WorkerNavigator.prototype;if(proto){if(s.ua){Object.defineProperty(proto,'userAgent',{get:function(){return s.ua;},configurable:true});}if(s.languages&&s.languages.length){Object.defineProperty(proto,'language',{get:function(){return s.languages[0];},configurable:true});Object.defineProperty(proto,'languages',{get:function(){return s.languages.slice();},configurable:true});}if(s.cores)Object.defineProperty(proto,'hardwareConcurrency',{get:function(){return s.cores;},configurable:true});if(s.memory)Object.defineProperty(proto,'deviceMemory',{get:function(){return s.memory;},configurable:true});}if(s.webgl&&typeof WebGLRenderingContext!=='undefined'){const gp=WebGLRenderingContext.prototype.getParameter;WebGLRenderingContext.prototype.getParameter=function(p){if(p===37445)return s.webgl.vendor;if(p===37446)return s.webgl.renderer;return gp.apply(this,arguments);};}}catch(e){}\n`;
-              const blobUrl = URL.createObjectURL(new Blob([prelude + 'importScripts(' + JSON.stringify(absolute.href) + ');\n'], { type: 'text/javascript' }));
-              return new nativeWorker(blobUrl, opts);
-            } catch (error) {
-              return new nativeWorker(url, options);
-            }
+              const blobUrl = buildCoveredWorkerUrl(url, options);
+              if (blobUrl) return new nativeWorker(blobUrl, options || {});
+            } catch (error) { }
+            return new nativeWorker(url, options);
           }
           CoveredWorker.prototype = nativeWorker.prototype;
           window.Worker = cloak(CoveredWorker, 'Worker');
+        }
+        if (!window.__MORPH_SHARED_WORKER_COVERED && window.SharedWorker) {
+          window.__MORPH_SHARED_WORKER_COVERED = true;
+          const nativeSharedWorker = window.SharedWorker;
+          function CoveredSharedWorker(url, options) {
+            try {
+              const opts = typeof options === 'string' ? undefined : (options || {});
+              const blobUrl = buildCoveredWorkerUrl(url, opts);
+              if (blobUrl) return new nativeSharedWorker(blobUrl, options);
+            } catch (error) { }
+            return new nativeSharedWorker(url, options);
+          }
+          CoveredSharedWorker.prototype = nativeSharedWorker.prototype;
+          window.SharedWorker = cloak(CoveredSharedWorker, 'SharedWorker');
         }
 
         if (s.identityBundle && Array.isArray(s.identityBundle.voices) && window.SpeechSynthesis && !window.__MORPH_VOICES_PROTECTED) {
@@ -750,10 +810,27 @@
           SpeechSynthesis.prototype.getVoices = cloak(function getVoices() { return voices; }, 'getVoices');
         }
 
-        if (s.identityBundle && Array.isArray(s.identityBundle.keyboard) && navigator.keyboard && typeof navigator.keyboard.getLayoutMap === 'function' && !window.__MORPH_KEYBOARD_PROTECTED) {
+        if (navigator.keyboard && typeof navigator.keyboard.getLayoutMap === 'function' && !window.__MORPH_KEYBOARD_PROTECTED) {
           window.__MORPH_KEYBOARD_PROTECTED = true;
-          const layout = new Map(s.identityBundle.keyboard);
-          navigator.keyboard.getLayoutMap = cloak(function getLayoutMap() { return Promise.resolve(layout); }, 'getLayoutMap');
+          const origLayoutMap = navigator.keyboard.getLayoutMap.bind(navigator.keyboard);
+          navigator.keyboard.getLayoutMap = cloak(function getLayoutMap() {
+            const activeKb = window.__MORPH_ACTIVE_HARDWARE__ && window.__MORPH_ACTIVE_HARDWARE__.keyboard;
+            if (Array.isArray(activeKb) && activeKb.length) return Promise.resolve(new Map(activeKb));
+            return origLayoutMap();
+          }, 'getLayoutMap');
+        }
+
+        // Normalize StorageManager.estimate() disk quota into fixed profile buckets to block free-space disk fingerprinting
+        if (s.hardwareHarmonizeEnabled !== false && navigator.storage && typeof navigator.storage.estimate === 'function' && !window.__MORPH_STORAGE_PROTECTED) {
+          window.__MORPH_STORAGE_PROTECTED = true;
+          const origEstimate = navigator.storage.estimate.bind(navigator.storage);
+          navigator.storage.estimate = cloak(function estimate() {
+            return origEstimate().then(res => {
+              if (window.__MORPH_FLAGS__.jsProtectEnabled === false || window.__MORPH_FLAGS__.hardwareHarmonizeEnabled === false) return res;
+              const bucketQuota = (window.__MORPH_ACTIVE_HARDWARE__ && window.__MORPH_ACTIVE_HARDWARE__.storageQuotaBytes) || 137438953472;
+              return { ...res, quota: Math.max(Number(res && res.usage) || 0, bucketQuota) };
+            });
+          }, 'estimate');
         }
 
         // Peripherals Shield (USB / HID / Serial / Bluetooth / WebXR / Gamepads)
@@ -1226,6 +1303,20 @@
           construct(target,args) {return Reflect.construct(target,[args[0],optionsFor(args[1])]);},
           apply(target,thisArg,args) {return Reflect.apply(target,thisArg,[args[0],optionsFor(args[1])]);}
         });
+        if (tzInfo.locale && !window.__MORPH_NUMFMT_WRAPPED__) {
+          window.__MORPH_NUMFMT_WRAPPED__ = true;
+          const NativeNumberFormat = Intl.NumberFormat;
+          Intl.NumberFormat = new Proxy(NativeNumberFormat, {
+            construct(target, args) {
+              const loc = args[0] === undefined ? tzInfo.locale : args[0];
+              return Reflect.construct(target, args.length <= 1 ? [loc] : [loc, args[1]]);
+            },
+            apply(target, thisArg, args) {
+              const loc = args[0] === undefined ? tzInfo.locale : args[0];
+              return Reflect.apply(target, thisArg, args.length <= 1 ? [loc] : [loc, args[1]]);
+            }
+          });
+        }
         for (const method of ['toLocaleString','toLocaleDateString','toLocaleTimeString']) {
           const original=Date.prototype[method];
           Date.prototype[method]=function(locales,options) {return Reflect.apply(original,this,[locales,optionsFor(options)]);};

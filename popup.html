@@ -56,6 +56,13 @@
       <button type="button" class="quick-nav-pill" data-jump="sec-apply">Scope</button>
     </nav>
     <main class="main-content">
+      <div class="popup-tab-status" id="popup-tab-status">
+        <div class="popup-tab-status-left">
+          <span class="popup-tab-host" id="popup-tab-host">Active Tab</span>
+          <span class="badge badge-recommended popup-tab-state" id="popup-tab-state">Global</span>
+        </div>
+        <button type="button" class="shield-site-button" id="popup-tab-jump" title="Open rules or isolate tab">Manage</button>
+      </div>
       <div class="threat-banner" id="threat-banner" style="display: none;">
         <svg class="threat-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
         <div class="threat-text">
@@ -68,10 +75,16 @@
         <!-- Device & Profile Card -->
         <div class="form-section" id="sec-device">
           <div class="section-label">
-            <span>Device &amp; Profile</span>
-            <button type="button" class="shield-site-button section-inline-btn" id="rotate-identity-btn">Rotate</button>
+            <button type="button" class="section-collapse-btn" data-collapse="sec-device" aria-expanded="true">Device &amp; Profile <span class="collapse-chevron">▾</span></button>
+            <button type="button" class="shield-site-button section-inline-btn" id="pin-profile-btn" title="Pin current profile">Pin</button>
+            <button type="button" class="shield-site-button" id="rotate-identity-btn">Rotate</button>
           </div>
           <div class="popup-card-group">
+            <div class="profile-search-wrap">
+              <input type="text" id="profile-search" class="custom-input profile-search-input" placeholder="Quick search profiles (iPhone, Linux, Safari, Chrome...)" autocomplete="off" spellcheck="false" aria-label="Search profiles">
+              <div class="profile-search-results" id="profile-search-results" hidden></div>
+            </div>
+            <div class="pinned-profiles-strip" id="pinned-profiles-strip" hidden aria-label="Pinned favorite profiles"></div>
             <div class="device-grid" role="group" aria-label="Device category">
               <button type="button" class="device-card" data-category="mobile">
                 <div class="device-card-icon">
@@ -126,7 +139,8 @@
         <!-- Feature Toggles -->
         <div class="form-section" id="sec-identity">
           <div class="section-label">
-            <span>Privacy &amp; Hardware Stealth</span>
+            <button type="button" class="section-collapse-btn" data-collapse="sec-identity" aria-expanded="true">Privacy &amp; Hardware Stealth <span class="collapse-chevron">▾</span></button>
+            <span class="section-hint" id="stealth-active-count"></span>
           </div>
           <div class="hw-telemetry-strip" id="popup-hw-strip" title="Active Spoofed Environment">
             <span class="hw-chip" id="hw-chip-cpu">CPU 8c</span>
@@ -350,9 +364,9 @@
           </div>
         </div>
 
-        <div class="form-section">
+        <div class="form-section" id="sec-shield">
           <div class="section-label">
-            <span>Ad &amp; Tracker Shield</span>
+            <button type="button" class="section-collapse-btn" data-collapse="sec-shield" aria-expanded="true">Ad &amp; Tracker Shield <span class="collapse-chevron">▾</span></button>
             <span class="section-hint">Alt+Shift+P</span>
           </div>
           <div class="features-list">
@@ -470,7 +484,7 @@
 
         <div class="form-section" id="sec-network">
           <div class="section-label">
-            <span>Network &amp; Proxy</span>
+            <button type="button" class="section-collapse-btn" data-collapse="sec-network" aria-expanded="true">Network &amp; Proxy <span class="collapse-chevron">▾</span></button>
           </div>
           <div class="features-list">
 
@@ -551,7 +565,7 @@
         <!-- Action Buttons & Scope -->
         <div class="form-section" id="sec-apply">
           <div class="section-label">
-            <span>Apply &amp; Backup</span>
+            <button type="button" class="section-collapse-btn" data-collapse="sec-apply" aria-expanded="true">Apply &amp; Backup <span class="collapse-chevron">▾</span></button>
             <span class="section-hint">Alt+Shift+M</span>
           </div>
           <div class="select-wrapper" style="margin-bottom: 8px;">
@@ -569,6 +583,7 @@
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="14" height="14" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
               All Tabs
             </button>
+            <button type="button" class="btn btn-ghost btn-full" id="btn-isolate-tab-persona" title="Apply current identity exclusively to this tab without affecting other tabs">Isolate This Tab (Persona)</button>
             <div class="backup-row">
               <button type="button" class="btn btn-ghost" id="popup-export">Export</button>
               <button type="button" class="btn btn-ghost" id="popup-import">Import</button>

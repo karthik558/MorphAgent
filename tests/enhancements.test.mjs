@@ -1,0 +1,83 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import { WEBGPU_TIERS, webgpuFor, osPlatformFor, storageQuotaFor, keyboardLayoutFor, buildBundle, workerPrelude } from '../js/identity.mjs';
+import { buildProxyPacScript, buildBounceStripRules } from '../js/network-rules.mjs';
+import { validateConfiguration } from '../js/configuration.mjs';
+
+test('identity exports harmonized WebGPU limits, OS platform, keyboard map, quota buckets, and worker prelude', () => {
+  const gpu = webgpuFor('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/146.0.0.0', 'nvidia-rtx5090');
+  assert.equal(gpu.limits.maxBufferSize, WEBGPU_TIERS.desktopHigh.maxBufferSize);
+  assert.equal(osPlatformFor('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0)'), 'iPhone');
+  assert.equal(osPlatformFor('Mozilla/5.0 (Macintosh; Intel Mac OS X 14_4)'), 'MacIntel');
+  assert.equal(storageQuotaFor('iPhone', 'mobile'), 8589934592);
+  assert.equal(storageQuotaFor('Windows NT 10.0', 'desktop'), 137438953472);
+  assert.equal(new Map(keyboardLayoutFor('Windows', 'fr-FR')).get('KeyA'), 'q');
+
+  const bundle = buildBundle('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/146.0.0.0', 'desktop', { cores: 16, memory: 32 });
+  assert.equal(bundle.platform, 'Win32');
+  assert.equal(bundle.storageQuotaBytes, 137438953472);
+  const prelude = workerPrelude(bundle);
+  assert.ok(prelude.includes("'platform'"));
+  assert.ok(prelude.includes('Win32'));
+});
+
+test('buildProxyPacScript generates split include-domain routing and respects bypassList', () => {
+  const script = buildProxyPacScript({
+    protocol: 'socks5',
+    host: '127.0.0.1',
+    port: 9050,
+    bypassList: 'local.example',
+    includeDomains: 'target.example, whoer.net',
+    splitMode: 'include'
+  });
+  const ctx = vm.createContext({
+    isPlainHostName: (h) => !h.includes('.'),
+    shExpMatch: (str, pat) => new RegExp('^' + pat.replace(/\./g, '\\.').replace(/\*/g, '.*') + '$').test(str),
+    dnsDomainIs: (h, suffix) => h.toLowerCase().endsWith(suffix.toLowerCase())
+  });
+  vm.runInContext(script, ctx);
+  assert.equal(ctx.FindProxyForURL('https://target.example/a', 'target.example'), 'SOCKS5 127.0.0.1:9050');
+  assert.equal(ctx.FindProxyForURL('https://sub.whoer.net/', 'sub.whoer.net'), 'SOCKS5 127.0.0.1:9050');
+  assert.equal(ctx.FindProxyForURL('https://other.example/', 'other.example'), 'DIRECT');
+  assert.equal(ctx.FindProxyForURL('http://localhost:8080/', 'localhost'), 'DIRECT');
+  assert.equal(ctx.FindProxyForURL('https://local.example/', 'local.example'), 'DIRECT');
+});
+
+test('buildBounceStripRules strips common cross-site tracking params cleanly', () => {
+  assert.deepEqual(buildBounceStripRules(false), []);
+  const rules = buildBounceStripRules(true);
+  assert.equal(rules.length, 1);
+  assert.equal(rules[0].action.type, 'redirect');
+  assert.ok(rules[0].action.redirect.transform.queryTransform.removeParams.includes('fbclid'));
+  assert.ok(rules[0].action.redirect.transform.queryTransform.removeParams.includes('utm_source'));
+});
+
+test('configuration schema accepts pinnedProfiles, tabPersonas, popupCollapsedGroups, and split proxy fields while rejecting invalid proxy modes', () => {
+  const valid = validateConfiguration({
+    globalSettings: {
+      pinnedProfiles: [{ label: 'Win Chrome', ua: 'Mozilla/5.0 Chrome/146.0', cat: 'desktop' }],
+      tabPersonas: { '12': { ua: 'Mozilla/5.0 Chrome/146.0', category: 'desktop' } },
+      popupCollapsedGroups: { 'sec-apply': true },
+      proxyConfig: {
+        enabled: true,
+        mode: 'manual',
+        protocol: 'socks5',
+        host: '127.0.0.1',
+        port: 9050,
+        splitMode: 'include',
+        includeDomains: 'example.com',
+        username: 'user1',
+        password: 'pw1'
+      }
+    }
+  });
+  assert.equal(valid.globalSettings.pinnedProfiles.length, 1);
+  assert.equal(valid.globalSettings.proxyConfig.splitMode, 'include');
+
+  assert.throws(() => validateConfiguration({
+    globalSettings: {
+      proxyConfig: { enabled: true, mode: 'manual', protocol: 'socks5', host: '127.0.0.1', port: 9050, splitMode: 'bad' }
+    }
+  }), /routing mode/);
+});

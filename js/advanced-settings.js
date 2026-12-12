@@ -3104,12 +3104,24 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function deleteRule(id) {
-    console.log('Deleting rule with id:', id);
-    if (confirm('Are you sure you want to delete this rule?')) {
-      websiteRules = websiteRules.filter(r => r.id !== id);
-      saveSettings();
-      renderRules();
-    }
+    const idx = websiteRules.findIndex(r => r.id === id);
+    if (idx === -1) return;
+    const removed = websiteRules[idx];
+    websiteRules = websiteRules.filter(r => r.id !== id);
+    saveSettings();
+    renderRules();
+    showStatus(`Deleted rule for ${removed.website}`);
+    window.dispatchEvent(new CustomEvent('morph-undo-action', {
+      detail: {
+        label: `Removed rule "${removed.website}"`,
+        restore: () => {
+          websiteRules.splice(Math.min(idx, websiteRules.length), 0, removed);
+          saveSettings();
+          renderRules();
+          showStatus(`Restored rule for ${removed.website}`);
+        }
+      }
+    }));
   }
 
   function addBlock() {
@@ -3206,24 +3218,35 @@ document.addEventListener('DOMContentLoaded', () => {
     const isWhite = listMode === 'whitelist';
     const currentList = isWhite ? whiteList : blockList;
     const currentListName = isWhite ? 'Whitelist' : 'Blacklist';
-    const item = currentList.find(i => i.id === id);
-    const name = item ? `"${item.website}"` : 'this website';
+    const idx = currentList.findIndex(i => i.id === id);
+    if (idx === -1) return;
+    const removed = currentList[idx];
 
-    if (confirm(`Are you sure you want to remove ${name} from the ${currentListName}?`)) {
-      if (isWhite) {
-        whiteList = whiteList.filter(item => item.id !== id);
-      } else {
-        blockList = blockList.filter(item => item.id !== id);
-      }
-
-      if (editingBlock && editingBlock.id === id) {
-        cancelEditBlock();
-      }
-
-      saveSettings();
-      renderBlockList();
-      showStatus(`Removed from ${currentListName}`);
+    if (isWhite) {
+      whiteList = whiteList.filter(item => item.id !== id);
+    } else {
+      blockList = blockList.filter(item => item.id !== id);
     }
+
+    if (editingBlock && editingBlock.id === id) {
+      cancelEditBlock();
+    }
+
+    saveSettings();
+    renderBlockList();
+    showStatus(`Removed from ${currentListName}`);
+    window.dispatchEvent(new CustomEvent('morph-undo-action', {
+      detail: {
+        label: `Removed "${removed.website}" from ${currentListName}`,
+        restore: () => {
+          if (isWhite) whiteList.splice(Math.min(idx, whiteList.length), 0, removed);
+          else blockList.splice(Math.min(idx, blockList.length), 0, removed);
+          saveSettings();
+          renderBlockList();
+          showStatus(`Restored "${removed.website}"`);
+        }
+      }
+    }));
   }
 
   function moveBlockItem(id, action) {
@@ -3319,11 +3342,24 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function deleteLocation(id) {
-    if (confirm('Delete this custom location?')) {
-      customLocations = customLocations.filter(loc => loc.id !== id);
-      saveSettings();
-      renderLocations();
-    }
+    const idx = customLocations.findIndex(loc => loc.id === id);
+    if (idx === -1) return;
+    const removed = customLocations[idx];
+    customLocations = customLocations.filter(loc => loc.id !== id);
+    saveSettings();
+    renderLocations();
+    showStatus(`Removed location "${removed.name}"`);
+    window.dispatchEvent(new CustomEvent('morph-undo-action', {
+      detail: {
+        label: `Removed location "${removed.name}"`,
+        restore: () => {
+          customLocations.splice(Math.min(idx, customLocations.length), 0, removed);
+          saveSettings();
+          renderLocations();
+          showStatus(`Restored "${removed.name}"`);
+        }
+      }
+    }));
   }
 
   function renderLocations() {
@@ -3422,22 +3458,50 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    rulesItems.innerHTML = websiteRules.map(rule => `
+    rulesItems.innerHTML = websiteRules.map((rule, idx) => `
       <tr>
         <td>${escapeHtml(rule.website)}</td>
         <td style="font-size: 11px;">${escapeHtml(truncateUA(rule.userAgent))}</td>
         <td>${rule.touchPoints || 0}</td>
-        <td>${rule.jsBlocked ? '&#10003; Yes' : 'No'}</td>
-        <td>${rule.jsProtected ? '&#10003; Yes' : 'No'}</td>
-        <td>${rule.geoSpoofEnabled ? '&#10003; Yes' : 'No'}</td>
+        <td><button type="button" class="inline-rule-chip ${rule.jsBlocked ? 'on' : ''}" data-rule-id="${rule.id}" data-field="jsBlocked">${rule.jsBlocked ? 'Yes' : 'No'}</button></td>
+        <td><button type="button" class="inline-rule-chip ${rule.jsProtected !== false ? 'on' : ''}" data-rule-id="${rule.id}" data-field="jsProtected">${rule.jsProtected !== false ? 'Yes' : 'No'}</button></td>
+        <td><button type="button" class="inline-rule-chip ${rule.geoSpoofEnabled ? 'on' : ''}" data-rule-id="${rule.id}" data-field="geoSpoofEnabled">${rule.geoSpoofEnabled ? 'Yes' : 'No'}</button></td>
         <td>
           <div class="rule-actions">
+            <button type="button" class="btn btn-outline move-rule-btn" style="height:24px;font-size:10px;padding:2px 6px;" data-rule-idx="${idx}" data-dir="-1" ${idx === 0 ? 'disabled' : ''} title="Move up priority">&uarr;</button>
+            <button type="button" class="btn btn-outline move-rule-btn" style="height:24px;font-size:10px;padding:2px 6px;" data-rule-idx="${idx}" data-dir="1" ${idx === websiteRules.length - 1 ? 'disabled' : ''} title="Move down priority">&darr;</button>
             <button class="btn btn-outline edit-btn" style="height:24px;font-size:10px;padding:4px 8px;" data-rule='${escapeHtml(JSON.stringify(rule))}'>Edit</button>
             <button class="btn btn-danger-outline delete-btn" style="height:24px;font-size:10px;padding:4px 8px;" data-rule-id="${rule.id}">Delete</button>
           </div>
         </td>
       </tr>
     `).join('');
+
+    // Inline toggle & priority ordering handlers scoped strictly to #rulesItems
+    rulesItems.querySelectorAll('.inline-rule-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const ruleId = parseInt(btn.getAttribute('data-rule-id'), 10);
+        const field = btn.getAttribute('data-field');
+        const target = websiteRules.find(r => r.id === ruleId);
+        if (!target || !field) return;
+        target[field] = !(field === 'jsProtected' ? target.jsProtected !== false : !!target[field]);
+        saveSettings();
+        renderRules();
+      });
+    });
+
+    rulesItems.querySelectorAll('.move-rule-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const idx = parseInt(btn.getAttribute('data-rule-idx'), 10);
+        const dir = parseInt(btn.getAttribute('data-dir'), 10);
+        const nextIdx = idx + dir;
+        if (nextIdx < 0 || nextIdx >= websiteRules.length) return;
+        const [moved] = websiteRules.splice(idx, 1);
+        websiteRules.splice(nextIdx, 0, moved);
+        saveSettings();
+        renderRules();
+      });
+    });
 
     // Add event listeners scoped strictly to #rulesItems
     rulesItems.querySelectorAll('.edit-btn').forEach(btn => {

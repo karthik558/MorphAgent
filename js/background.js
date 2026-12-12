@@ -1,7 +1,7 @@
 // background.js - Universal Cross-Browser Background Engine (Chrome MV3 & Firefox MV2/MV3)
 import './adblock-rules.js';
 import { activeExceptions, exceptionDomains } from './configuration.mjs';
-import { buildUARules, buildScriptRules, buildSiteAllowRules, siteDomain } from './network-rules.mjs';
+import { buildUARules, buildScriptRules, buildSiteAllowRules, buildProxyPacScript, buildBounceStripRules, withAcceptLanguage, siteDomain } from './network-rules.mjs';
 import { badgeFor, cosmeticRule, buildBundle, WEBGL_PRESETS, SCREEN_PRESETS } from './identity.mjs';
 
 const api = typeof browser !== 'undefined' ? browser : (typeof chrome !== 'undefined' ? chrome : {});
@@ -178,7 +178,17 @@ function applyBrowserProxy(pConfig) {
           throw new Error('Enter a valid proxy host and port (1–65535)');
         if (!['http', 'https', 'socks4', 'socks5'].includes(scheme)) throw new Error('Unsupported proxy protocol');
         const bypass = (pConfig.bypassList || '').split(',').map(s => s.trim()).filter(Boolean);
-        if (firefox) {
+        const include = Array.isArray(pConfig.includeDomains)
+          ? pConfig.includeDomains
+          : String(pConfig.includeDomains || '').split(',').map(s => s.trim()).filter(Boolean);
+        if (pConfig.splitMode === 'include' && include.length) {
+          const pacData = buildProxyPacScript({ protocol: scheme, host, port, bypassList: bypass, includeDomains: include, splitMode: 'include' });
+          if (firefox) {
+            config = { proxyType: 'autoConfig', autoConfigUrl: 'data:application/x-ns-proxy-autoconfig;charset=utf-8,' + encodeURIComponent(pacData) };
+          } else {
+            config = { mode: 'pac_script', pacScript: { data: pacData } };
+          }
+        } else if (firefox) {
           config = { proxyType: 'manual', passthrough: bypass.join(', ') };
           if (scheme.startsWith('socks')) Object.assign(config, {
             socks: `${host}:${port}`, socksVersion: scheme === 'socks4' ? 4 : 5, proxyDNS: true
@@ -405,7 +415,40 @@ if (api.tabs && api.tabs.onRemoved) {
   api.tabs.onRemoved.addListener(tabId => {
     tabRequestLogs.delete(tabId);
     tabHosts.delete(tabId);
+    cleanupRemovedTabPersona(tabId).catch(() => {});
   });
+}
+
+async function syncTabPersonaSessionRule(tabId, persona) {
+  if (!api.declarativeNetRequest || !api.declarativeNetRequest.updateSessionRules) return;
+  const ruleId = 700000 + (Math.abs(Number(tabId)) % 90000);
+  const removeRuleIds = [ruleId];
+  const addRules = [];
+  if (persona && persona.ua) {
+    addRules.push({
+      id: ruleId,
+      priority: 50000,
+      action: { type: 'modifyHeaders', requestHeaders: withAcceptLanguage(persona.ua, persona.acceptLanguage || '') },
+      condition: {
+        tabIds: [Number(tabId)],
+        resourceTypes: ['main_frame', 'sub_frame', 'stylesheet', 'script', 'image', 'font', 'object', 'xmlhttprequest', 'ping', 'csp_report', 'media', 'websocket', 'other']
+      }
+    });
+  }
+  await api.declarativeNetRequest.updateSessionRules({ removeRuleIds, addRules });
+}
+
+async function cleanupRemovedTabPersona(tabId) {
+  try {
+    const { tabPersonas = {} } = await api.storage.local.get('tabPersonas');
+    const key = String(tabId);
+    const persona = tabPersonas[key];
+    if (persona) {
+      delete tabPersonas[key];
+      await api.storage.local.set({ tabPersonas });
+    }
+    await syncTabPersonaSessionRule(tabId, null);
+  } catch {}
 }
 
 function ruleDomainFromCondition(rule) {
@@ -585,6 +628,14 @@ async function synchronizeRules(targetUA) {
     }
 
     addRules.push(...buildSiteAllowRules(filterExclusions));
+
+    if (adBlockEnabled && removeTrackingParamsEnabled) {
+      for (const bounceRule of buildBounceStripRules(true)) {
+        bounceRule.condition.excludedRequestDomains = [...new Set(['localhost', '127.0.0.1', ...filterExclusions])];
+        bounceRule.condition.excludedInitiatorDomains = [...new Set(['localhost', '127.0.0.1', ...filterExclusions])];
+        addRules.push(bounceRule);
+      }
+    }
 
     await api.declarativeNetRequest.updateDynamicRules({
       removeRuleIds,
@@ -1373,6 +1424,158 @@ api.runtime.onMessage.addListener((message, sender, sendResponse) => {
     }).catch(err => {
       sendResponse({ success: false, error: err.message });
     });
+    return true;
+  } else if (message.type === 'test-proxy-latency') {
+    const host = String((message.data && message.data.host) || proxyConfig.host || '').trim();
+    const port = Number((message.data && message.data.port) || proxyConfig.port);
+    if (!host || !Number.isInteger(port) || port < 1 || port > 65535) {
+      sendResponse({ success: false, error: 'Valid proxy host and port required.' });
+      return true;
+    }
+    const start = Date.now();
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3500);
+    fetch(`http://${host}:${port}/`, { method: 'HEAD', mode: 'no-cors', signal: controller.signal })
+      .then(() => { clearTimeout(timer); sendResponse({ success: true, latencyMs: Date.now() - start, reachable: true }); })
+      .catch(err => {
+        clearTimeout(timer);
+        const ms = Date.now() - start;
+        const timedOut = err && err.name === 'AbortError';
+        sendResponse({ success: !timedOut, latencyMs: ms, reachable: !timedOut, note: timedOut ? 'Timed out after 3.5s' : 'Endpoint responded to handshake' });
+      });
+    return true;
+  } else if (message.type === 'get-my-tab-persona') {
+    const tabId = sender && sender.tab && typeof sender.tab.id === 'number' ? sender.tab.id : null;
+    if (tabId === null) { sendResponse({ tabId: null, persona: null }); return true; }
+    api.storage.local.get('tabPersonas').then(res => {
+      const personas = res.tabPersonas && typeof res.tabPersonas === 'object' ? res.tabPersonas : {};
+      sendResponse({ tabId, persona: personas[String(tabId)] || null });
+    }).catch(() => sendResponse({ tabId, persona: null }));
+    return true;
+  } else if (message.type === 'set-tab-persona' && message.data && Number.isFinite(Number(message.data.tabId))) {
+    const tabId = Number(message.data.tabId);
+    const persona = message.data.persona || null;
+    api.storage.local.get('tabPersonas').then(async res => {
+      const personas = res.tabPersonas && typeof res.tabPersonas === 'object' ? { ...res.tabPersonas } : {};
+      if (persona) personas[String(tabId)] = persona;
+      else delete personas[String(tabId)];
+      await api.storage.local.set({ tabPersonas: personas });
+      await syncTabPersonaSessionRule(tabId, persona);
+      if (message.data.reload && api.tabs && api.tabs.reload) api.tabs.reload(tabId);
+      sendResponse({ success: true, tabPersonas: personas });
+    }).catch(err => sendResponse({ success: false, error: err.message }));
+    return true;
+  } else if (message.type === 'get-tab-personas') {
+    Promise.all([
+      api.storage.local.get('tabPersonas'),
+      api.tabs && api.tabs.query ? api.tabs.query({}) : Promise.resolve([])
+    ]).then(([res, tabs]) => {
+      const personas = res.tabPersonas && typeof res.tabPersonas === 'object' ? res.tabPersonas : {};
+      const byId = new Map((tabs || []).map(t => [String(t.id), t]));
+      const items = Object.entries(personas).map(([id, persona]) => {
+        const tab = byId.get(id);
+        return { tabId: Number(id), title: (tab && tab.title) || persona.label || `Tab ${id}`, url: (tab && tab.url) || '', persona };
+      });
+      sendResponse({ success: true, items, personas });
+    }).catch(() => sendResponse({ success: false, items: [] }));
+    return true;
+  } else if (message.type === 'get-adblock-quota') {
+    Promise.all([
+      api.declarativeNetRequest && api.declarativeNetRequest.getDynamicRules ? api.declarativeNetRequest.getDynamicRules() : Promise.resolve([]),
+      api.storage.local.get(['filtersLastChecked', 'filterSubscriptions'])
+    ]).then(([dynamicRules, local]) => {
+      sendResponse({
+        success: true,
+        usedDynamic: dynamicRules.length,
+        limitDynamic: 30000,
+        staticRules: enabledStaticRules,
+        filtersLastChecked: local.filtersLastChecked || filtersLastChecked || '',
+        subscriptions: Array.isArray(local.filterSubscriptions) ? local.filterSubscriptions : []
+      });
+    }).catch(err => sendResponse({ success: false, error: err.message }));
+    return true;
+  } else if (message.type === 'diagnose-domain-block') {
+    const raw = String(message.domain || message.query || '').trim();
+    const host = siteDomain(raw) || raw.replace(/^https?:\/\//i, '').split('/')[0].toLowerCase();
+    if (!host) { sendResponse({ success: false, error: 'Enter a valid domain or URL' }); return true; }
+    Promise.all([
+      api.declarativeNetRequest && api.declarativeNetRequest.getDynamicRules ? api.declarativeNetRequest.getDynamicRules() : Promise.resolve([]),
+      api.storage.local.get(['adBlockWhitelist', 'temporaryExceptions', 'customBlockedDomains', 'itemFirewallRules'])
+    ]).then(([dynRules, st]) => {
+      const matchesDomain = (d) => host === d || host.endsWith('.' + d);
+      const whitelisted = (st.adBlockWhitelist || []).some(d => matchesDomain(siteDomain(d) || d));
+      const matchedDyn = dynRules.filter(r => {
+        const c = r.condition || {};
+        const reqMatch = Array.isArray(c.requestDomains) && c.requestDomains.some(matchesDomain);
+        const ufMatch = typeof c.urlFilter === 'string' && c.urlFilter.includes(host);
+        return reqMatch || ufMatch;
+      }).map(r => {
+        const meta = dynamicRuleMeta.get(r.id);
+        return {
+          id: r.id,
+          action: r.action && r.action.type,
+          priority: r.priority,
+          source: (meta && meta.label) || 'Dynamic Rule'
+        };
+      });
+      const engine = globalThis.MorphAgentAdBlock;
+      const inAds = engine && engine.BUNDLED_AD_DOMAINS ? engine.BUNDLED_AD_DOMAINS.some(matchesDomain) : false;
+      const inTrackers = engine && engine.BUNDLED_TRACKER_DOMAINS ? engine.BUNDLED_TRACKER_DOMAINS.some(matchesDomain) : false;
+      sendResponse({
+        success: true,
+        host,
+        whitelisted,
+        blocked: !whitelisted && (matchedDyn.some(m => m.action === 'block') || inAds || inTrackers),
+        matchedDynamicRules: matchedDyn,
+        bundledListMatch: inAds ? 'Bundled Ads' : (inTrackers ? 'Bundled Trackers' : null)
+      });
+    }).catch(err => sendResponse({ success: false, error: err.message }));
+    return true;
+  } else if (message.type === 'run-stealth-self-check' && message.tabId) {
+    const tabId = Number(message.tabId);
+    api.scripting.executeScript({
+      target: { tabId },
+      world: 'MAIN',
+      func: async () => {
+        const cdcKeys = Object.keys(window).filter(k => /^(?:\$?cdc_|__webdriver|__selenium|__fxdriver|callPhantom)/i.test(k));
+        const pointerCoarse = window.matchMedia ? window.matchMedia('(pointer: coarse)').matches : false;
+        const hoverNone = window.matchMedia ? window.matchMedia('(hover: none)').matches : false;
+        let storageQuota = null;
+        try { if (navigator.storage && navigator.storage.estimate) storageQuota = (await navigator.storage.estimate()).quota; } catch {}
+        let gpuDesc = '';
+        try {
+          if (navigator.gpu && navigator.gpu.requestAdapter) {
+            const ad = await navigator.gpu.requestAdapter();
+            if (ad && ad.info) gpuDesc = ad.info.description || ad.info.vendor || '';
+          }
+        } catch {}
+        let glRenderer = '';
+        try {
+          const c = document.createElement('canvas');
+          const gl = c.getContext('webgl') || c.getContext('experimental-webgl');
+          const ext = gl && gl.getExtension('WEBGL_debug_renderer_info');
+          if (ext) glRenderer = String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || '');
+        } catch {}
+        return {
+          ua: navigator.userAgent,
+          platform: navigator.platform,
+          webdriver: navigator.webdriver,
+          cdcKeys,
+          cores: navigator.hardwareConcurrency,
+          memory: navigator.deviceMemory,
+          touch: navigator.maxTouchPoints,
+          pointerCoarse,
+          hoverNone,
+          glRenderer,
+          gpuDesc,
+          storageQuota,
+          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+          locale: navigator.language,
+          toStringNative: Function.prototype.toString.call(navigator.permissions.query).includes('[native code]')
+        };
+      }
+    }).then(results => sendResponse({ success: true, result: results && results[0] && results[0].result }))
+      .catch(err => sendResponse({ success: false, error: err.message }));
     return true;
   }
 });

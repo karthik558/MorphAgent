@@ -94,7 +94,8 @@
     'clipboardProtectEnabled',
     'identityBundle',
     'customCosmeticRules',
-    'siteIdentities'
+    'siteIdentities',
+    'tabPersonas'
   ];
 
   const DEFAULT_TRUE_FLAGS = [
@@ -158,8 +159,11 @@
   }
 
   // Retrieve settings and initialize stealth suite
-  try { api.storage.local.get(STEALTH_KEYS).then((rawSettings) => {
+  try { api.storage.local.get(STEALTH_KEYS).then(async (rawSettings) => {
     const settings = normalizeDefaults(rawSettings);
+    const hasPersonas = rawSettings && rawSettings.tabPersonas && Object.keys(rawSettings.tabPersonas).length > 0;
+    const personaReply = hasPersonas ? await api.runtime.sendMessage({ type: 'get-my-tab-persona' }).catch(() => null) : null;
+    const activePersona = personaReply && personaReply.persona ? personaReply.persona : null;
     return api.storage.sync.get(['blockList', 'whiteList', 'listMode', 'websiteRules', 'siteGroups']).then((syncResult) => {
       const blockList = syncResult.blockList || [];
       const whiteList = syncResult.whiteList || [];
@@ -223,6 +227,25 @@
           settings.geoCoords = rule.geoCoords || settings.geoCoords;
           if (rule.identityBundle && typeof rule.identityBundle === 'object') {
             settings.identityBundle = { ...settings.identityBundle, ...rule.identityBundle };
+          }
+        }
+        if (activePersona) {
+          if (activePersona.ua) settings.selectedUA = activePersona.ua;
+          if (activePersona.category) settings.activeCategory = activePersona.category;
+          settings.uaSpoofEnabled = true;
+          if (activePersona.identityBundle && typeof activePersona.identityBundle === 'object') {
+            settings.identityBundle = { ...(settings.identityBundle || {}), ...activePersona.identityBundle };
+          }
+          if (activePersona.cores) settings.customHardwareCores = String(activePersona.cores);
+          if (activePersona.memory) settings.customDeviceMemory = String(activePersona.memory);
+          if (activePersona.geoCoords) {
+            settings.geoSpoofEnabled = true;
+            settings.geoCoords = activePersona.geoCoords;
+          }
+          if (activePersona.geoTimezone) settings.geoTimezone = activePersona.geoTimezone;
+          if (activePersona.touchPoints !== undefined) {
+            settings.touchSpoofEnabled = Number(activePersona.touchPoints) > 0;
+            settings.maxTouchPoints = Number(activePersona.touchPoints) || 0;
           }
         }
         applyExplicitHardwareOverrides(settings, rule);

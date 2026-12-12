@@ -144,11 +144,12 @@
           <div class="harmonize-box" style="margin-top: 2px;">
             <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
               <h3 style="font-size: 12.5px; font-weight: 600; color: var(--text-primary); text-transform: uppercase; letter-spacing: 0.4px;">Vector Distribution</h3>
-              <span style="font-size: 11px; color: var(--text-tertiary);">Frequency by Attack Vector</span>
+              <span style="font-size: 11px; color: var(--text-tertiary);">Click bar or pill below to drill down</span>
             </div>
             <div style="height: 155px; position: relative;">
               <canvas id="threatChart"></canvas>
             </div>
+            <div class="diag-result-banner" id="analyticsDrilldownNote" style="margin-top: 10px;" hidden></div>
           </div>
 
           <!-- Real-Time Fingerprint Interception Feed -->
@@ -278,6 +279,20 @@
               </button>
               <a href="spoof_test.html" target="_blank" class="btn btn-outline" id="openProfileLabBtn" style="height: 32px; font-size: 12px; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;" title="Compare configured profile against live website tabs">Live Tab Inspector</a>
             </div>
+          </div>
+
+          <div class="harmonize-box" style="display: flex; flex-direction: column; gap: 10px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+              <div>
+                <h3 style="font-size: 12.5px; font-weight: 600; color: var(--text-primary); text-transform: uppercase; letter-spacing: 0.4px;">Bot &amp; Anti-Detection Tab Self-Check</h3>
+                <p style="font-size: 11px; color: var(--text-tertiary); margin-top: 2px;">Run live MAIN-world probes on any open website tab for webdriver, CDC leaks, WebGPU, Storage bucket, and pointer media coherence</p>
+              </div>
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <select id="auditSelfCheckTab" class="custom-select" style="width: 220px; height: 32px; padding: 4px 28px 4px 10px; font-size: 11px;" aria-label="Target website tab"></select>
+                <button type="button" class="btn btn-outline" id="auditRunSelfCheckBtn" style="height: 32px; font-size: 12px;">Check Website Tab</button>
+              </div>
+            </div>
+            <div class="diag-result-banner" id="auditSelfCheckOutput" hidden></div>
           </div>
 
           <!-- Detailed Diagnostic Results Table -->
@@ -560,6 +575,14 @@
             </div>
 
             <p class="feature-desc">These bundled filters control network blocking and page element hiding. Maximum blocking enables every filter, including shared services; playback, login, consent dialogs and shopping links may stop working. Site exceptions are preserved, and custom domain blocks / element rules can be managed below.</p>
+            <div class="diag-result-banner" id="adblockQuotaSummary">Checking MV3 rule quota &amp; subscription status...</div>
+            <div class="form-row" style="gap: 8px; align-items: center;">
+              <div class="input-group" style="flex: 1;">
+                <input type="text" id="domainDiagInput" class="custom-input" placeholder="Diagnose domain: e.g. doubleclick.net — why was it blocked or allowed?" aria-label="Diagnose domain blocking">
+              </div>
+              <button type="button" class="btn btn-outline" id="domainDiagBtn">Check Domain Rule</button>
+            </div>
+            <div class="diag-result-banner" id="domainDiagResult" hidden></div>
             <!-- Search Filters -->
             <div class="filter-search-container">
               <svg class="filter-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
@@ -1096,8 +1119,41 @@
 
               <div class="form-row" style="margin-top: 10px;">
                 <div class="input-group" style="flex: 1;">
+                  <label for="advProxySplitMode">TRAFFIC ROUTING SCOPE (PAC SPLIT)</label>
+                  <div class="select-wrapper">
+                    <select id="advProxySplitMode" class="custom-select">
+                      <option value="all">Route all browser traffic through proxy</option>
+                      <option value="include">Route ONLY specified domains (Split PAC)</option>
+                    </select>
+                    <svg class="select-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                  </div>
+                </div>
+                <div class="input-group" style="flex: 1;">
+                  <label for="advProxyUsername">PROXY USERNAME (OPTIONAL)</label>
+                  <input type="text" id="advProxyUsername" class="custom-input" placeholder="Username">
+                </div>
+                <div class="input-group" style="flex: 1;">
+                  <label for="advProxyPassword">PROXY PASSWORD (OPTIONAL)</label>
+                  <input type="password" id="advProxyPassword" class="custom-input" placeholder="Password">
+                </div>
+              </div>
+
+              <div class="form-row" id="advProxyIncludeRow" style="margin-top: 10px; display: none;">
+                <div class="input-group" style="flex: 1;">
+                  <label for="advProxyIncludeDomains">ROUTE ONLY THESE DOMAINS THROUGH PROXY</label>
+                  <input type="text" id="advProxyIncludeDomains" class="custom-input" placeholder="e.g., whoer.net, ipinfo.io, example.com">
+                </div>
+                <button type="button" class="btn btn-outline" id="advProxyGroupFillBtn">Fill from Site Groups</button>
+              </div>
+
+              <div class="form-row" style="margin-top: 10px;">
+                <div class="input-group" style="flex: 1;">
                   <label for="advProxyBypass">BYPASS PROXY FOR THESE DOMAINS (COMMA SEPARATED)</label>
                   <input type="text" id="advProxyBypass" class="custom-input" placeholder="localhost, 127.0.0.1, <local>" value="localhost, 127.0.0.1, <local>">
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <button type="button" class="btn btn-outline" id="advPingProxyBtn">Test Latency</button>
+                  <span class="harmonize-tag" id="advPingBadge">Ready</span>
                 </div>
               </div>
             </div>
@@ -1640,6 +1696,33 @@
               </tbody>
             </table>
           </div>
+          <div style="margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border-light);">
+            <h3 style="font-size: 12.5px; font-weight: 600; color: var(--text-primary); text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 10px;">Isolated Per-Tab Personas</h3>
+            <div class="form-row" style="gap: 8px; margin-bottom: 10px;">
+              <div class="input-group" style="flex: 1;">
+                <label for="tabPersonaTabSelect">TARGET WEBSITE TAB</label>
+                <select id="tabPersonaTabSelect" class="custom-select"></select>
+              </div>
+              <div class="input-group" style="flex: 1;">
+                <label for="tabPersonaProfileSelect">PERSONA IDENTITY PROFILE</label>
+                <select id="tabPersonaProfileSelect" class="custom-select"></select>
+              </div>
+              <button type="button" class="btn btn-solid" id="applyTabPersonaBtn">Isolate Tab</button>
+            </div>
+            <div class="table-container" style="margin-top: 0;">
+              <table class="custom-table">
+                <thead>
+                  <tr>
+                    <th style="width: 32%">TAB</th>
+                    <th style="width: 32%">PERSONA</th>
+                    <th style="width: 24%">HARDWARE / SCREEN</th>
+                    <th style="width: 12%">ACTION</th>
+                  </tr>
+                </thead>
+                <tbody id="tabPersonasBody"></tbody>
+              </table>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -1853,6 +1936,10 @@
     <div class="status-message" id="statusMessage">
       <span id="statusText"></span>
     </div>
+    <div class="undo-toast" id="undoToast" hidden role="status" aria-live="polite">
+      <span id="undoToastText">Item removed</span>
+      <button type="button" class="btn btn-outline" id="undoToastBtn" style="height: 24px; font-size: 11px; padding: 0 10px;">Undo</button>
+    </div>
 
 
   </div>
@@ -1867,5 +1954,6 @@
   <script src="js/ui-accessibility.js"></script>
   <script src="js/select-controls.js"></script>
   <script type="module" src="js/privacy-tools.mjs"></script>
+  <script type="module" src="js/settings-enhancements.mjs"></script>
 </body>
 </html>

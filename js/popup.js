@@ -2139,7 +2139,7 @@ function startPopup() {
   const NON_PROFILE_FORM_CONTROLS = new Set([
     'domain-block-input', 'shield-mode', 'setup-select', 'dns-provider-select',
     'dns-custom-endpoint', 'adblock-toggle', 'popup-import-file',
-    'proxyium-node-select', 'browser-proxy-toggle'
+    'proxyium-node-select', 'browser-proxy-toggle', 'profile-search'
   ]);
   form.addEventListener('change', (e) => {
     if (e && e.target && NON_PROFILE_FORM_CONTROLS.has(e.target.id)) return;
@@ -2368,8 +2368,285 @@ function startPopup() {
     });
   }
 
+  // Start Popup Enhancements: Collapsible Accordions, Profile Search/Pins, Active-Tab Status & Persona Isolation
+  function initEnhancedPopupControls() {
+    const searchInput = document.getElementById('profile-search');
+    const searchResults = document.getElementById('profile-search-results');
+    const pinBtn = document.getElementById('pin-profile-btn');
+    const pinnedStrip = document.getElementById('pinned-profiles-strip');
+    const isolateBtn = document.getElementById('btn-isolate-tab-persona');
+    const tabHostEl = document.getElementById('popup-tab-host');
+    const tabStateEl = document.getElementById('popup-tab-state');
+    const tabJumpBtn = document.getElementById('popup-tab-jump');
+    const stealthCountEl = document.getElementById('stealth-active-count');
+
+    const updateStealthCount = () => {
+      if (!stealthCountEl) return;
+      const ids = ['ua-spoof-toggle', 'touch-toggle', 'js-block-toggle', 'js-protect-toggle', 'webauthn-spoof-toggle', 'safetynet-spoof-toggle', 'geo-toggle', 'rtc-protect-toggle', 'ghost-mode-toggle'];
+      const active = ids.filter(id => document.getElementById(id)?.checked).length;
+      stealthCountEl.textContent = `${active}/${ids.length} On`;
+    };
+    updateStealthCount();
+    form.addEventListener('change', updateStealthCount);
+
+    // Collapsible sections (persisted in storage.local popupCollapsedGroups)
+    const collapseBtns = document.querySelectorAll('.section-collapse-btn[data-collapse]');
+    if (browser?.storage?.local) {
+      browser.storage.local.get('popupCollapsedGroups', res => {
+        const collapsed = (res && res.popupCollapsedGroups && typeof res.popupCollapsedGroups === 'object') ? res.popupCollapsedGroups : {};
+        collapseBtns.forEach(btn => {
+          const sec = document.getElementById(btn.dataset.collapse);
+          const isCollapsed = !!collapsed[btn.dataset.collapse];
+          if (sec) sec.classList.toggle('is-collapsed', isCollapsed);
+          btn.setAttribute('aria-expanded', String(!isCollapsed));
+        });
+      });
+    }
+    collapseBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.collapse;
+        const sec = document.getElementById(id);
+        if (!sec) return;
+        const nextCollapsed = !sec.classList.contains('is-collapsed');
+        sec.classList.toggle('is-collapsed', nextCollapsed);
+        btn.setAttribute('aria-expanded', String(!nextCollapsed));
+        if (browser?.storage?.local) {
+          browser.storage.local.get('popupCollapsedGroups', res => {
+            const collapsed = (res && res.popupCollapsedGroups && typeof res.popupCollapsedGroups === 'object') ? { ...res.popupCollapsedGroups } : {};
+            if (nextCollapsed) collapsed[id] = true;
+            else delete collapsed[id];
+            browser.storage.local.set({ popupCollapsedGroups: collapsed });
+          });
+        }
+      });
+    });
+
+    // Build flat searchable profile index from window.profiles structured catalog
+    const flatProfiles = [];
+    if (profilesData && typeof profilesData === 'object') {
+      Object.entries(profilesData).forEach(([cat, catObj]) => {
+        const plats = catObj && catObj.platforms ? catObj.platforms : {};
+        Object.entries(plats).forEach(([platKey, platObj]) => {
+          const list = Array.isArray(platObj.variants) ? platObj.variants : [];
+          list.forEach((p, idx) => {
+            const label = p.name || p.title || 'Profile';
+            const browserTag = p.browser || (/Firefox|FxiOS/i.test(p.ua || '') ? 'firefox' : /Edg/i.test(p.ua || '') ? 'edge' : /Safari/i.test(p.ua || '') && !/Chrome|CriOS/i.test(p.ua || '') ? 'safari' : 'chrome');
+            flatProfiles.push({
+              cat,
+              plat: platKey,
+              platName: platObj.name || platKey,
+              title: label,
+              browser: browserTag,
+              ua: p.ua || '',
+              index: idx,
+              haystack: `${cat} ${platObj.name || platKey} ${label} ${browserTag} ${p.ua || ''}`.toLowerCase()
+            });
+          });
+        });
+      });
+    }
+
+    const applySearchItem = (item) => {
+      if (!item) return;
+      selectCategory(item.cat);
+      currentPlatform = item.plat;
+      if (platformSelect) platformSelect.value = item.plat;
+      updateBrowserOptions();
+      const targetBrowser = item.browser || 'all';
+      if (browserSelect) {
+        currentBrowser = targetBrowser;
+        browserSelect.value = targetBrowser;
+      }
+      populateProfiles(item.cat, item.plat, currentBrowser);
+      const filteredIdx = flatProfiles.filter(p => p.cat === item.cat && p.plat === item.plat && (currentBrowser === 'all' || p.browser === currentBrowser))
+        .findIndex(p => p.ua === item.ua);
+      selectProfile(item.cat, item.plat, filteredIdx >= 0 ? filteredIdx : 0, currentBrowser, item.ua);
+      customUAInput.value = item.ua;
+      if (isInitialized) saveSettings();
+      if (searchResults) searchResults.hidden = true;
+      if (searchInput) searchInput.value = '';
+      showStatus(`Selected ${item.title}`);
+    };
+
+    if (searchInput && searchResults) {
+      searchInput.addEventListener('input', () => {
+        const q = searchInput.value.trim().toLowerCase();
+        if (!q) { searchResults.hidden = true; searchResults.replaceChildren(); return; }
+        const matches = flatProfiles.filter(item => item.haystack.includes(q)).slice(0, 12);
+        searchResults.replaceChildren();
+        if (!matches.length) {
+          const empty = document.createElement('div');
+          empty.className = 'profile-search-item';
+          empty.textContent = 'No matching profiles';
+          searchResults.appendChild(empty);
+        } else {
+          matches.forEach(item => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'profile-search-item';
+            const left = document.createElement('span');
+            left.textContent = item.title;
+            const right = document.createElement('small');
+            right.textContent = `${item.cat} · ${item.platName}`;
+            btn.append(left, right);
+            btn.addEventListener('click', () => applySearchItem(item));
+            searchResults.appendChild(btn);
+          });
+        }
+        searchResults.hidden = false;
+      });
+      document.addEventListener('click', (ev) => {
+        if (!searchResults.contains(ev.target) && ev.target !== searchInput) searchResults.hidden = true;
+      });
+    }
+
+    // Pinned favorite profiles strip
+    const renderPinned = (pins = []) => {
+      if (!pinnedStrip) return;
+      pinnedStrip.replaceChildren();
+      if (!pins.length) { pinnedStrip.hidden = true; return; }
+      pinnedStrip.hidden = false;
+      pins.forEach(pin => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'pinned-profile-chip' + (customUAInput.value.trim() === pin.ua ? ' active' : '');
+        const label = document.createElement('span');
+        label.textContent = pin.label || 'Pinned';
+        const unpin = document.createElement('span');
+        unpin.className = 'pinned-profile-unpin';
+        unpin.textContent = '×';
+        unpin.title = 'Unpin';
+        unpin.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const next = pins.filter(p => p.ua !== pin.ua);
+          browser.storage.local.set({ pinnedProfiles: next }, () => renderPinned(next));
+        });
+        chip.append(label, unpin);
+        chip.addEventListener('click', () => {
+          const found = flatProfiles.find(f => f.ua === pin.ua);
+          if (found) applySearchItem(found);
+          else {
+            if (pin.cat) selectCategory(pin.cat);
+            customUAInput.value = pin.ua;
+            if (isInitialized) saveSettings();
+          }
+          renderPinned(pins);
+        });
+        pinnedStrip.appendChild(chip);
+      });
+    };
+
+    if (browser?.storage?.local) {
+      browser.storage.local.get('pinnedProfiles', res => renderPinned((res && Array.isArray(res.pinnedProfiles)) ? res.pinnedProfiles : []));
+    }
+    if (pinBtn) {
+      pinBtn.addEventListener('click', () => {
+        const ua = customUAInput.value.trim();
+        if (!ua) { showStatus('Select a profile first', 'error'); return; }
+        const matched = flatProfiles.find(f => f.ua === ua);
+        const label = (matched && matched.title) || (selectedProfile && selectedProfile.title) || ua.slice(0, 22);
+        browser.storage.local.get('pinnedProfiles', res => {
+          const current = (res && Array.isArray(res.pinnedProfiles)) ? res.pinnedProfiles : [];
+          const exists = current.some(p => p.ua === ua);
+          const next = exists ? current.filter(p => p.ua !== ua) : [{ label, ua, cat: currentCategory || 'desktop' }, ...current].slice(0, 8);
+          browser.storage.local.set({ pinnedProfiles: next }, () => {
+            renderPinned(next);
+            showStatus(exists ? 'Profile unpinned' : 'Pinned profile');
+          });
+        });
+      });
+    }
+
+    // Active-tab live status pill + Tab Persona isolation button
+    let activeTabInfo = null;
+    const refreshTabStatus = () => {
+      if (!browser?.tabs?.query) return;
+      browser.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+        const tab = tabs && tabs[0];
+        activeTabInfo = tab || null;
+        if (!tab || !tab.url || !/^https?:/i.test(tab.url)) {
+          if (tabHostEl) tabHostEl.textContent = 'Browser Page';
+          if (tabStateEl) tabStateEl.textContent = 'Global';
+          if (isolateBtn) isolateBtn.disabled = true;
+          return;
+        }
+        let hostname = '';
+        try { hostname = new URL(tab.url).hostname.toLowerCase(); } catch {}
+        if (tabHostEl) tabHostEl.textContent = hostname || 'Active Tab';
+        if (isolateBtn) isolateBtn.disabled = false;
+        browser.storage.local.get(['tabPersonas'], localRes => {
+          const personas = (localRes && localRes.tabPersonas) || {};
+          const persona = personas[String(tab.id)];
+          if (persona) {
+            if (tabStateEl) { tabStateEl.textContent = 'Tab Persona'; tabStateEl.className = 'badge badge-ultimate popup-tab-state'; }
+            if (isolateBtn) isolateBtn.textContent = 'Clear Tab Persona';
+            return;
+          }
+          if (isolateBtn) isolateBtn.textContent = 'Isolate This Tab (Persona)';
+          browser.storage.sync.get(['websiteRules', 'blockList', 'whiteList', 'listMode'], syncRes => {
+            const listMode = syncRes.listMode || 'blacklist';
+            const inBlock = (syncRes.blockList || []).some(b => b.website && (hostname === b.website || hostname.endsWith('.' + b.website)));
+            const inWhite = (syncRes.whiteList || []).some(w => w.website && (hostname === w.website || hostname.endsWith('.' + w.website)));
+            const rule = (syncRes.websiteRules || []).find(r => r.website === '*' || (r.website && (hostname === r.website || hostname.endsWith('.' + r.website))));
+            if ((listMode === 'blacklist' && inBlock) || (listMode === 'whitelist' && !inWhite)) {
+              if (tabStateEl) { tabStateEl.textContent = 'Bypassed'; tabStateEl.className = 'badge badge-ultimate popup-tab-state'; }
+            } else if (rule) {
+              if (tabStateEl) { tabStateEl.textContent = `Rule`; tabStateEl.className = 'badge popup-tab-state'; }
+            } else {
+              if (tabStateEl) { tabStateEl.textContent = 'Global'; tabStateEl.className = 'badge badge-recommended popup-tab-state'; }
+            }
+          });
+        });
+      });
+    };
+    refreshTabStatus();
+
+    if (tabJumpBtn) {
+      tabJumpBtn.addEventListener('click', () => {
+        const targetUrl = browser?.runtime?.getURL ? browser.runtime.getURL('advanced-settings.html#section-rules') : 'advanced-settings.html#section-rules';
+        fallbackOpenSettings(targetUrl);
+      });
+    }
+
+    if (isolateBtn) {
+      isolateBtn.addEventListener('click', async () => {
+        if (!activeTabInfo || !activeTabInfo.id) { showStatus('Open an http(s) tab first', 'error'); return; }
+        const st = await new Promise(resolve => browser.storage.local.get('tabPersonas', resolve));
+        const hasPersona = !!(st && st.tabPersonas && st.tabPersonas[String(activeTabInfo.id)]);
+        if (hasPersona) {
+          await browser.runtime.sendMessage({ type: 'set-tab-persona', data: { tabId: activeTabInfo.id, persona: null, reload: true } });
+          showStatus('Tab persona cleared');
+        } else {
+          const ua = customUAInput.value.trim();
+          const { buildBundle } = await import('./identity.mjs');
+          const bundle = buildBundle(ua, currentCategory || 'desktop');
+          await browser.runtime.sendMessage({
+            type: 'set-tab-persona',
+            data: {
+              tabId: activeTabInfo.id,
+              reload: true,
+              persona: {
+                ua,
+                category: currentCategory || 'desktop',
+                label: `${currentCategory || 'desktop'} · ${(selectedProfile && (selectedProfile.name || selectedProfile.title)) || ua.slice(0, 24)}`,
+                touchPoints: touchToggle && touchToggle.checked ? (Number(touchPointsInput && touchPointsInput.value) || 0) : 0,
+                identityBundle: bundle,
+                cores: bundle ? bundle.cores : null,
+                memory: bundle ? bundle.memory : null,
+                geoCoords: geoToggle && geoToggle.checked ? { lat: Number(geoLat.value) || 0, lng: Number(geoLng.value) || 0 } : null
+              }
+            }
+          });
+          showStatus('Isolated persona applied to tab');
+        }
+        refreshTabStatus();
+      });
+    }
+  }
+
   // Start the extension
   init();
+  initEnhancedPopupControls();
 }
 
 if (document.readyState === 'loading') {

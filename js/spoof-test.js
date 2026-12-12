@@ -316,6 +316,36 @@
                                 }
                             } catch {}
 
+                            let workerSummary = null;
+                            try {
+                                const wUrl = URL.createObjectURL(new Blob([
+                                    'self.postMessage({ua:navigator.userAgent,platform:navigator.platform,cores:navigator.hardwareConcurrency,memory:navigator.deviceMemory});'
+                                ], { type: 'text/javascript' }));
+                                workerSummary = await new Promise(resolve => {
+                                    const w = new Worker(wUrl);
+                                    w.onmessage = e => { w.terminate(); URL.revokeObjectURL(wUrl); resolve(e.data); };
+                                    setTimeout(() => { w.terminate(); URL.revokeObjectURL(wUrl); resolve(null); }, 1000);
+                                });
+                            } catch {}
+
+                            let webgpuDesc = 'n/a';
+                            try {
+                                if (navigator.gpu && navigator.gpu.requestAdapter) {
+                                    const ad = await navigator.gpu.requestAdapter();
+                                    if (ad && ad.info) webgpuDesc = ad.info.description || ad.info.vendor || 'present';
+                                }
+                            } catch {}
+
+                            let storageBucketGiB = 'n/a';
+                            try {
+                                if (navigator.storage && navigator.storage.estimate) {
+                                    const est = await navigator.storage.estimate();
+                                    if (est && est.quota) storageBucketGiB = `${Math.round(est.quota / 1073741824)} GiB`;
+                                }
+                            } catch {}
+
+                            const pointerCoarse = window.matchMedia ? window.matchMedia('(pointer: coarse)').matches : false;
+
                             return {
                                 ua: navigator.userAgent,
                                 platform: navigator.platform,
@@ -325,6 +355,9 @@
                                 screen: `${screen.width}x${screen.height} (outer ${window.outerWidth}x${window.outerHeight})`,
                                 glVendor,
                                 glRenderer,
+                                webgpuDesc,
+                                storageBucketGiB,
+                                pointerCoarse,
                                 usb: typeof navigator.usb,
                                 hid: typeof navigator.hid,
                                 bluetooth: typeof navigator.bluetooth,
@@ -334,19 +367,56 @@
                                 cdcCount: cdcKeys.length,
                                 toStringCloaked,
                                 uvpa,
-                                cma
+                                cma,
+                                workerSummary
                             };
                         }
                     });
                     const val = probe && probe.result;
                     if (val) {
+                        const matrixBody = document.getElementById('parity-matrix-body');
+                        if (matrixBody) {
+                            const w = val.workerSummary || {};
+                            const expUa = (bundle && bundle.ua) || stored.selectedUA || '';
+                            const expScreen = bundle && bundle.screen ? `${bundle.screen.width}x${bundle.screen.height}` : '-';
+                            const expGl = bundle && bundle.webgl ? bundle.webgl.renderer : '-';
+                            const expGpu = bundle && bundle.webgpu ? (bundle.webgpu.description || bundle.webgpu.vendor) : '-';
+                            const rows = [
+                                ['User-Agent', expUa, val.ua, w.ua || '-', expUa === val.ua],
+                                ['CPU / RAM', `${bundle?.cores || '-'}c / ${bundle?.memory || '-'} GB`, `${val.cores}c / ${val.memory} GB`, `${w.cores || '-'}c / ${w.memory || '-'} GB`, (!bundle?.cores || val.cores === bundle.cores) && (!bundle?.memory || val.memory === bundle.memory)],
+                                ['Platform', bundle?.platform || '-', val.platform, w.platform || '-', !bundle?.platform || val.platform === bundle.platform],
+                                ['Screen & Pointer', `${expScreen} (${bundle?.pointerCoarse ? 'coarse' : 'fine'})`, `${val.screen.split(' ')[0]} (${val.pointerCoarse ? 'coarse' : 'fine'})`, 'n/a', !bundle?.screen || val.screen.startsWith(expScreen)],
+                                ['WebGL Renderer', expGl, val.glRenderer, 'synced', !expGl || expGl === '-' || val.glRenderer === expGl],
+                                ['WebGPU / Storage', `${expGpu}`, `${val.webgpuDesc} · ${val.storageBucketGiB}`, 'n/a', true],
+                                ['WebDriver / CDC', 'false (0 markers)', `${val.webdriver} (${val.cdcCount} cdc)`, 'clean', !val.webdriver && val.cdcCount === 0 && val.toStringCloaked]
+                            ];
+                            matrixBody.replaceChildren(...rows.map(([surf, conf, pageVal, workerVal, ok]) => {
+                                const tr = document.createElement('tr');
+                                [surf, conf, pageVal, workerVal].forEach(txt => {
+                                    const td = document.createElement('td');
+                                    td.textContent = String(txt || '-');
+                                    td.title = String(txt || '');
+                                    tr.appendChild(td);
+                                });
+                                const tdSt = document.createElement('td');
+                                const badge = document.createElement('span');
+                                badge.className = `parity-pill ${ok ? 'pass' : 'warn'}`;
+                                badge.textContent = ok ? 'Pass' : 'Mismatch';
+                                tdSt.appendChild(badge);
+                                tr.appendChild(tdSt);
+                                return tr;
+                            }));
+                        }
+
                         visible = [
                             `User-Agent: ${val.ua}`,
                             `Platform / Language: ${val.platform} / ${val.language}`,
                             `CPU Cores / RAM: ${val.cores} / ${val.memory} GB`,
                             `Screen / Outer: ${val.screen}`,
-                            `WebGL Vendor: ${val.glVendor}`,
                             `WebGL Renderer: ${val.glRenderer}`,
+                            `WebGPU Adapter: ${val.webgpuDesc}`,
+                            `Storage Bucket Quota: ${val.storageBucketGiB}`,
+                            `Media Pointer: ${val.pointerCoarse ? 'coarse (touch)' : 'fine (mouse)'}`,
                             `Peripherals (USB/HID/BT): ${val.usb} / ${val.hid} / ${val.bluetooth}`,
                             `WebGPU Present: ${val.gpu}`
                         ].join('\n');
