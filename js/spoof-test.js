@@ -1,17 +1,26 @@
-        // Apply theme from storage
+        // Apply theme from storage (syncs both html and body for light/dark token consistency)
+        const applyLabTheme = (isDark) => {
+            document.documentElement.classList.toggle('dark-mode', isDark);
+            document.documentElement.classList.toggle('light-mode', !isDark);
+            document.body.classList.toggle('dark-mode', isDark);
+            document.body.classList.toggle('light-mode', !isDark);
+        };
         const browser = window.browser || window.chrome;
         if (browser && browser.storage) {
             browser.storage.local.get(['theme']).then((data) => {
                 if (data.theme === 'light') {
-                    document.body.classList.remove('dark-mode');
+                    applyLabTheme(false);
                 } else if (!data.theme && !window.matchMedia('(prefers-color-scheme: dark)').matches) {
-                    document.body.classList.remove('dark-mode');
+                    applyLabTheme(false);
+                } else {
+                    applyLabTheme(true);
                 }
             });
         }
         
         document.getElementById('themeToggle').addEventListener('click', () => {
-            const isDark = document.body.classList.toggle('dark-mode');
+            const isDark = !document.body.classList.contains('dark-mode');
+            applyLabTheme(isDark);
             if (browser && browser.storage) {
                 browser.storage.local.set({ theme: isDark ? 'dark' : 'light' });
             }
@@ -142,14 +151,19 @@
 
         // 8. Battery API
         if (navigator.getBattery) {
+            const isExtPage = location.protocol === 'chrome-extension:' || location.protocol === 'moz-extension:';
             navigator.getBattery().then(b => {
-                let debugState = 'MorphAgent Settings: ' + JSON.stringify(window.__MORPH_AGENT_SETTINGS__ || 'Not Loaded');
-                debugState += '\nSync Load Success (sessionStorage): ' + (window.__MORPH_SYNC_LOADED ? 'YES' : 'NO');
-                debugState += '\nBattery Spoof Error: ' + (window.__MORPH_BATTERY_ERROR || 'None');
+                if (isExtPage) {
+                    const pct = (b && typeof b.level === 'number') ? `${Math.round(b.level * 100)}%` : 'N/A';
+                    const chg = (b && typeof b.charging === 'boolean') ? b.charging : 'N/A';
+                    document.getElementById('battery-out').innerText = `Level: ${pct}\nCharging: ${chg}\nScope: Extension page (native context)\nUse "Inspect Website Tab" above for web spoofing`;
+                    return;
+                }
+                const loaded = !!(window.__MORPH_AGENT_SETTINGS__ || window.__MORPH_FLAGS__);
                 if (b && typeof b.level !== 'undefined') {
-                    document.getElementById('battery-out').innerText = `Level: ${b.level * 100}%\nCharging: ${b.charging}\n\n[Debug] ${debugState}`;
+                    document.getElementById('battery-out').innerText = `Level: ${Math.round(b.level * 100)}%\nCharging: ${b.charging}\nStealth Active: ${loaded ? 'YES' : 'NO'}`;
                 } else {
-                    document.getElementById('battery-out').innerText = `Raw Battery Data: ${JSON.stringify(b)}\n(If empty, browser blocked it)\n\n[Debug] ${debugState}`;
+                    document.getElementById('battery-out').innerText = `Raw Battery Data: ${JSON.stringify(b)}\nStealth Active: ${loaded ? 'YES' : 'NO'}`;
                 }
             }).catch(err => {
                 document.getElementById('battery-out').innerText = `Error: ${err.message}`;

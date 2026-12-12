@@ -1,52 +1,66 @@
-/* Shared MorphAgent colors. Popup, advanced settings, and the spoof lab all use this file. */
+/* MorphAgent unified design tokens — deep #1a1a1a matte dark & clean porcelain light palettes. */
 :root,
 html.dark-mode,
 body.dark-mode {
-  --bg-main: #111111;
-  --bg-card: #181818;
-  --bg-hover: #222222;
-  --text-primary: #ffffff;
-  --text-secondary: #a3a3a3;
+  --bg-main: #1a1a1a;
+  --bg-card: #212121;
+  --bg-hover: #2a2a2a;
+  --bg-well: #141414;
+  --text-primary: #f4f4f5;
+  --text-secondary: #a1a1aa;
   --text-tertiary: #737373;
 
-  --accent-red: #dc0000;
-  --accent-red-hover: #b80000;
+  --brand-red: #e5484d;
+  --accent-red: #ef5a5e;
+  --accent-red-hover: #dc3f45;
   --accent-red-glow: none;
-  --accent-red-soft: rgba(255, 9, 5, 0.15);
-  --accent-green: #10b981;
+  --accent-red-soft: rgba(239, 90, 94, 0.14);
+  --button-bg: #d93f46;
+  --button-hover: #c5333a;
+  --accent-green: #22c55e;
+  --accent-green-soft: rgba(34, 197, 94, 0.14);
 
-  --border-light: #262626;
-  --border-focus: #404040;
-  --border-danger: rgba(255, 9, 5, 0.3);
+  --border-light: rgba(255, 255, 255, 0.08);
+  --border-focus: rgba(255, 255, 255, 0.22);
+  --border-danger: rgba(239, 90, 94, 0.34);
 
-  --icon-bg: #222222;
+  --icon-bg: rgba(255, 255, 255, 0.05);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.28);
+  --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.36);
 
-  --radius-xs: 4px;
-  --radius-sm: 6px;
-  --radius-md: 10px;
+  --radius-xs: 5px;
+  --radius-sm: 8px;
+  --radius-md: 11px;
   --radius-lg: 14px;
-  --ease: cubic-bezier(0.25, 1, 0.5, 1);
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 html.light-mode,
 body.light-mode {
-  --bg-main: #f8fafc;
+  --bg-main: #f4f6fa;
   --bg-card: #ffffff;
-  --bg-hover: #f1f5f9;
-  --text-primary: #0f172a;
+  --bg-hover: #eef2f7;
+  --bg-well: #f8fafc;
+  --text-primary: #1e293b;
   --text-secondary: #475569;
   --text-tertiary: #64748b;
 
-  --accent-red: #dc0000;
-  --accent-red-hover: #b80000;
-  --accent-red-glow: none;
-  --accent-red-soft: rgba(255, 9, 5, 0.12);
-  --accent-green: #10b981;
+  --brand-red: #be123c;
+  --accent-red: #c81e42;
+  --accent-red-hover: #9f1239;
+  --accent-red-soft: rgba(200, 30, 66, 0.09);
+  --button-bg: #dc2646;
+  --button-hover: #be123c;
+  --accent-green: #16a34a;
+  --accent-green-soft: rgba(22, 163, 74, 0.1);
 
   --border-light: #e2e8f0;
   --border-focus: #cbd5e1;
-  --border-danger: rgba(255, 9, 5, 0.25);
+  --border-danger: rgba(200, 30, 66, 0.28);
 
   --icon-bg: #f1f5f9;
+  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+  --shadow-card: 0 6px 18px rgba(15, 23, 42, 0.06);
 }

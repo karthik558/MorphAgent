@@ -289,6 +289,17 @@ const wait = async (page, predicate, ...args) => {try {return await page.waitFor
     });
     assert.ok(popupBoxCheck && popupBoxCheck.right <= popupBoxCheck.width + 1, `Theme button clipped: ${JSON.stringify(popupBoxCheck)}`);
 
+    // Verify dark mode (prefers-color-scheme: dark) is preserved out of the box and obeys explicit override
+    await fixture.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'dark' }]);
+    await set({ mediaQuerySpoofEnabled: true, preferredColorScheme: 'auto' });
+    await fixture.reload();
+    await wait(fixture, () => window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches === true);
+    assert.equal(await fixture.evaluate(() => window.matchMedia('(prefers-color-scheme: light)').matches), false);
+    await change(settings, '#advColorSchemeSelect', 'light');
+    await wait(fixture, () => window.matchMedia('(prefers-color-scheme: light)').matches === true && window.matchMedia('(prefers-color-scheme: dark)').matches === false);
+    await change(settings, '#advColorSchemeSelect', 'auto');
+    await wait(fixture, () => window.matchMedia('(prefers-color-scheme: dark)').matches === true);
+
     assert.deepEqual(errors,[]);
     console.log('PASS: all settings navigation, filter link, light/dark layout without overflow, settings export/import');
     console.log('Screenshots:',output);

@@ -79,6 +79,7 @@
     'removeXClientDataEnabled',
     'timingShieldEnabled',
     'mediaQuerySpoofEnabled',
+    'preferredColorScheme',
     'webAuthnSpoofEnabled',
     'webAuthnMode',
     'safetyNetSpoofEnabled',
@@ -102,6 +103,7 @@
     'hardwareHarmonizeEnabled',
     'timingShieldEnabled',
     'mediaQuerySpoofEnabled',
+    'preferredColorScheme',
     'webAuthnSpoofEnabled',
     'safetyNetSpoofEnabled',
     'peripheralsShieldEnabled',
@@ -128,6 +130,7 @@
       if (out[key] === undefined) out[key] = true;
     }
     if (!out.webAuthnMode) out.webAuthnMode = 'harmonized';
+    if (!out.preferredColorScheme) out.preferredColorScheme = 'auto';
     if (!out.activeCategory) out.activeCategory = 'desktop';
     return out;
   }
@@ -406,7 +409,7 @@
     'customArch', 'identityBundle', 'geoSpoofEnabled', 'geoCoords', 'geoTimezone',
     'geoLocale', 'autoHarmonizeTzEnabled', 'webAuthnSpoofEnabled', 'webAuthnMode',
     'safetyNetSpoofEnabled', 'peripheralsShieldEnabled', 'timingShieldEnabled',
-    'mediaQuerySpoofEnabled', 'canvasProtectEnabled', 'webglProtectEnabled',
+    'mediaQuerySpoofEnabled', 'preferredColorScheme', 'canvasProtectEnabled', 'webglProtectEnabled',
     'audioProtectEnabled', 'clientRectsProtectEnabled', 'fontProtectEnabled',
     'batteryProtectEnabled', 'mediaDrmProtectEnabled', 'clipboardProtectEnabled'
   ];

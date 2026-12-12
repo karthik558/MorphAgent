@@ -57,3 +57,8 @@ test('extension pages contain no CSP-blocked inline scripts or event handlers', 
 test('user-agent rules include initial document navigation', () => {
   assert.ok(buildUARules(base).every(rule => rule.condition.resourceTypes.includes('main_frame')));
 });
+
+test('MV3 background registers no blocking webRequest listeners', () => {
+  const bg = fs.readFileSync('js/background.js', 'utf8');
+  assert.ok(!/webRequest\.[\s\S]{0,1200}['"]blocking['"]/.test(bg), 'blocking webRequest option is forbidden in non-force-installed MV3 extensions');
+});

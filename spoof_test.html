@@ -1,46 +1,24 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark-mode">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MorphAgent Ultimate Spoof Test</title>
+    <title>MorphAgent — Spoof &amp; Stealth Lab</title>
     <link rel="icon" type="image/png" href="icons/icon.png">
     <link rel="stylesheet" href="css/tokens.css">
     <link rel="stylesheet" href="css/advanced-settings.css">
+    <link rel="stylesheet" href="css/refinements.css">
+    <link rel="stylesheet" href="css/select-controls.css">
     <style>
-        .test-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 20px;
+        .lab-shell {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 0 20px 28px;
         }
-        .test-card {
-            background: var(--bg-secondary);
-            border-radius: var(--radius);
-            padding: 20px;
-            border: 1px solid var(--border-primary);
-            box-shadow: var(--shadow-sm);
-        }
-        .test-card h3 {
-            margin-top: 0;
-            font-size: 16px;
-            font-weight: 600;
-            border-bottom: 1px solid var(--border-secondary);
-            padding-bottom: 12px;
+        .lab-header {
+            padding: 16px 0 14px;
+            border-bottom: 1px solid var(--border-light);
             margin-bottom: 16px;
-            color: var(--accent);
-        }
-        .test-card pre {
-            background: var(--bg-primary);
-            padding: 12px;
-            border-radius: 8px;
-            overflow-x: auto;
-            border: 1px solid var(--border-secondary);
-            font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace;
-            font-size: 13px;
-            margin: 0;
-            white-space: pre-wrap;
-            overflow-wrap: anywhere;
-            color: var(--text-primary);
         }
         .lab-toolbar {
             display: flex;
@@ -48,37 +26,113 @@
             justify-content: space-between;
             gap: 12px;
             flex-wrap: wrap;
-            margin-bottom: 18px;
-            padding: 14px 16px;
-            background: var(--bg-secondary);
-            border: 1px solid var(--border-primary);
-            border-radius: var(--radius);
+            margin-bottom: 16px;
+            padding: 12px 16px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-sm);
+        }
+        .lab-toolbar-info {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            min-width: 240px;
+            flex: 1;
+        }
+        .lab-toolbar-info strong {
+            font-size: 13px;
+            color: var(--text-primary);
+        }
+        .lab-toolbar-info span {
+            font-size: 11.5px;
+            color: var(--text-secondary);
+            line-height: 1.4;
         }
         .lab-toolbar-controls {
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 8px;
             flex-wrap: wrap;
         }
         .lab-toolbar select {
             min-width: 240px;
-            max-width: 380px;
+            max-width: 360px;
+            height: 32px;
+            padding: 4px 28px 4px 10px;
+            font-size: 12px;
         }
-        
-        .theme-toggle-btn {
-            background: transparent;
-            border: none;
-            color: var(--text-primary);
-            cursor: pointer;
-            padding: 8px;
-            border-radius: 50%;
+        .test-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 12px;
+        }
+        .test-card {
+            background: var(--bg-card);
+            border-radius: var(--radius-md);
+            padding: 13px 15px;
+            border: 1px solid var(--border-light);
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+        .test-card.card-wide {
+            grid-column: span 2;
+        }
+        @media (max-width: 720px) {
+            .test-card.card-wide { grid-column: span 1; }
+        }
+        .test-card-head {
             display: flex;
             align-items: center;
-            justify-content: center;
-            transition: background 0.2s;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 9px;
+            padding-bottom: 7px;
+            border-bottom: 1px solid var(--border-light);
         }
-        .theme-toggle-btn:hover {
-            background: var(--bg-hover);
+        .test-card h3 {
+            margin: 0;
+            font-size: 12.5px;
+            font-weight: 650;
+            letter-spacing: 0.01em;
+            color: var(--text-primary);
+        }
+        .test-card-tag {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            height: 18px;
+            min-width: 54px;
+            padding: 0 8px;
+            font-size: 10px;
+            font-weight: 600;
+            border-radius: 999px;
+            background: var(--accent-red-soft);
+            color: var(--accent-red);
+            border: 1px solid var(--border-danger);
+        }
+        .test-card pre {
+            background: var(--bg-well);
+            padding: 10px 11px;
+            border-radius: var(--radius-sm);
+            overflow-x: auto;
+            border: 1px solid var(--border-light);
+            font-family: var(--font-mono);
+            font-size: 11.5px;
+            line-height: 1.5;
+            margin: 0;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            color: var(--text-secondary);
+            flex: 1;
+        }
+        .lab-header-nav {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
         }
         .dark-icon { display: none; }
         body.dark-mode .dark-icon { display: block; }
@@ -86,116 +140,132 @@
     </style>
 </head>
 <body class="dark-mode">
-    <div class="container">
-        <!-- Header -->
-        <header class="header">
-            <div class="header-content" style="display: flex; justify-content: space-between; align-items: center;">
-                <div class="title-section">
-                    <h1>MorphAgent Spoof &amp; Stealth Lab</h1>
-                    <p>Compare configured system, GPU, WebAuthn, and SafetyNet overrides against any open HTTP/HTTPS website tab in real time.</p>
+    <div class="container lab-shell">
+        <header class="header lab-header">
+            <div class="header-left">
+                <div class="section-icon-badge">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v5l-4.5 9A2 2 0 0 0 7.3 20h9.4a2 2 0 0 0 1.8-3L14 8V3"/></svg>
                 </div>
-                <button class="theme-toggle-btn" id="themeToggle" title="Toggle theme">
-                    <svg class="light-icon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55 0 1-.45 1-1s-.45-1-1-1H2c-.55 0-1 .45-1 1s.45 1 1 1zm18 0h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1zM5.99 4.58c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0s.39-1.03 0-1.41L5.99 4.58zm12.37 12.37c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0 .39-.39.39-1.03 0-1.41l-1.06-1.06zm1.06-10.96c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41s1.03.39 1.41 0l1.06-1.06zM7.05 18.36c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41s1.03.39 1.41 0l1.06-1.06z"/>
+                <div class="title-section">
+                    <h1>Spoof &amp; Stealth Lab</h1>
+                    <p>Compare configured device profiles against live injected values inside any open webpage tab.</p>
+                </div>
+            </div>
+            <div class="lab-header-nav">
+                <a href="advanced-settings.html" class="btn btn-outline" style="height: 30px; font-size: 11.5px; padding: 0 11px; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">Advanced Settings</a>
+                <button type="button" class="icon-btn" id="themeToggle" title="Toggle theme">
+                    <svg class="light-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
                     </svg>
-                    <svg class="dark-icon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M9.37,5.51C9.19,6.15,9.1,6.82,9.1,7.5c0,4.08,3.32,7.4,7.4,7.4c0.68,0,1.35-0.09,1.99-0.27C17.45,17.19,14.93,19,12,19 c-3.86,0-7-3.14-7-7C5,9.07,6.81,6.55,9.37,5.51z"/>
+                    <svg class="dark-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="5"/>
+                        <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+                        <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
                     </svg>
                 </button>
             </div>
         </header>
 
-        <!-- Main Content -->
-        <main class="main-content">
-            <section class="settings-section active-section">
-                <div class="lab-toolbar">
-                    <div style="font-size: 12px; color: var(--text-secondary);">
-                        <strong>Target Website Tab</strong> · Select an open webpage to inspect live injected values in <code>MAIN</code> world:
-                    </div>
-                    <div class="lab-toolbar-controls">
-                        <select id="lab-target-tab" class="custom-select" aria-label="Target website tab">
-                            <option value="">Loading website tabs...</option>
-                        </select>
-                        <button type="button" id="profile-diff-run" class="btn btn-solid" style="height: 34px; font-size: 12px;">Inspect Website Tab</button>
-                    </div>
+        <main class="main-content" style="padding-bottom: 16px;">
+            <div class="lab-toolbar">
+                <div class="lab-toolbar-info">
+                    <strong>Live Website Tab Inspector</strong>
+                    <span>Select an open website tab to inspect real-time injected <code>MAIN</code>-world properties, Worker parity, WebAuthn, and SafetyNet defenses.</span>
                 </div>
-                <div class="test-grid">
-                    <div class="test-card">
-                        <h3>1. Hardware Info</h3>
-                        <div id="hw"></div>
-                    </div>
-
-                    <div class="test-card">
-                        <h3>2. Timezone Info</h3>
-                        <div id="tz"></div>
-                    </div>
-
-                    <div class="test-card">
-                        <h3>3. WebGL Info</h3>
-                        <div id="webgl"></div>
-                    </div>
-
-                    <div class="test-card">
-                        <h3>4. Canvas Hash</h3>
-                        <div id="canvas"></div>
-                    </div>
-
-                    <div class="test-card">
-                        <h3>5. Screen Info</h3>
-                        <div id="screen-info"></div>
-                    </div>
-
-                    <div class="test-card">
-                        <h3>6. Media Devices</h3>
-                        <div id="media-info"><pre id="media-out">Checking...</pre></div>
-                    </div>
-
-                    <div class="test-card">
-                        <h3>7. DRM Probing</h3>
-                        <div id="drm-info"><pre id="drm-out">Checking DRM support...</pre></div>
-                    </div>
-
-                    <div class="test-card">
-                        <h3>8. Battery API</h3>
-                        <div id="battery-info"><pre id="battery-out">Checking...</pre></div>
-                    </div>
-
-                    <div class="test-card">
-                        <h3>9. Network & Connection</h3>
-                        <div id="network-info"><pre id="network-out">Checking...</pre></div>
-                    </div>
-
-                    <div class="test-card">
-                        <h3>10. ClientRects & DOM Box</h3>
-                        <div id="dom-info"><pre id="dom-out">Checking...</pre></div>
-                    </div>
-
-                    <div class="test-card">
-                        <h3>11. Font Enumeration Hash</h3>
-                        <div id="font-info"><pre id="font-out">Checking...</pre></div>
-                    </div>
-
-                    <div class="test-card">
-                        <h3>12. Profile &amp; Worker Parity Diff</h3>
-                        <pre id="profile-diff">Checking open website tabs…</pre>
-                    </div>
-
-                    <div class="test-card">
-                        <h3>13. Hardware Auth / WebAuthn Shield</h3>
-                        <div id="webauthn-info"><pre id="webauthn-out">Checking WebAuthn...</pre></div>
-                    </div>
-
-                    <div class="test-card">
-                        <h3>14. SafetyNet &amp; Environment Integrity</h3>
-                        <div id="safetynet-info"><pre id="safetynet-out">Checking integrity signals...</pre></div>
-                    </div>
+                <div class="lab-toolbar-controls">
+                    <select id="lab-target-tab" class="custom-select" aria-label="Target website tab">
+                        <option value="">Loading website tabs...</option>
+                    </select>
+                    <button type="button" id="profile-diff-run" class="btn btn-solid" style="height: 32px; font-size: 12px;">Inspect Website Tab</button>
                 </div>
-            </section>
+            </div>
+
+            <div class="test-grid">
+                <div class="test-card card-wide">
+                    <div class="test-card-head">
+                        <h3>Profile &amp; Worker Parity Diff</h3>
+                        <span class="test-card-tag">Live Diff</span>
+                    </div>
+                    <pre id="profile-diff">Checking open website tabs…</pre>
+                </div>
+
+                <div class="test-card">
+                    <div class="test-card-head">
+                        <h3>Hardware Auth / WebAuthn</h3>
+                        <span class="test-card-tag">FIDO2</span>
+                    </div>
+                    <div id="webauthn-info"><pre id="webauthn-out">Checking WebAuthn...</pre></div>
+                </div>
+
+                <div class="test-card">
+                    <div class="test-card-head">
+                        <h3>SafetyNet &amp; Environment</h3>
+                        <span class="test-card-tag">Integrity</span>
+                    </div>
+                    <div id="safetynet-info"><pre id="safetynet-out">Checking integrity signals...</pre></div>
+                </div>
+
+                <div class="test-card">
+                    <div class="test-card-head"><h3>Hardware Profile</h3></div>
+                    <div id="hw"></div>
+                </div>
+
+                <div class="test-card">
+                    <div class="test-card-head"><h3>WebGL Renderer</h3></div>
+                    <div id="webgl"></div>
+                </div>
+
+                <div class="test-card">
+                    <div class="test-card-head"><h3>Timezone &amp; Locale</h3></div>
+                    <div id="tz"></div>
+                </div>
+
+                <div class="test-card">
+                    <div class="test-card-head"><h3>Canvas Hash</h3></div>
+                    <div id="canvas"></div>
+                </div>
+
+                <div class="test-card">
+                    <div class="test-card-head"><h3>Screen Geometry</h3></div>
+                    <div id="screen-info"></div>
+                </div>
+
+                <div class="test-card">
+                    <div class="test-card-head"><h3>Media Devices</h3></div>
+                    <div id="media-info"><pre id="media-out">Checking...</pre></div>
+                </div>
+
+                <div class="test-card">
+                    <div class="test-card-head"><h3>DRM Probing</h3></div>
+                    <div id="drm-info"><pre id="drm-out">Checking DRM support...</pre></div>
+                </div>
+
+                <div class="test-card">
+                    <div class="test-card-head"><h3>Battery API</h3></div>
+                    <div id="battery-info"><pre id="battery-out">Checking...</pre></div>
+                </div>
+
+                <div class="test-card">
+                    <div class="test-card-head"><h3>Network Info</h3></div>
+                    <div id="network-info"><pre id="network-out">Checking...</pre></div>
+                </div>
+
+                <div class="test-card">
+                    <div class="test-card-head"><h3>ClientRects Box</h3></div>
+                    <div id="dom-info"><pre id="dom-out">Checking...</pre></div>
+                </div>
+
+                <div class="test-card">
+                    <div class="test-card-head"><h3>Font Metrics Hash</h3></div>
+                    <div id="font-info"><pre id="font-out">Checking...</pre></div>
+                </div>
+            </div>
         </main>
     </div>
 
     <script type="module" src="js/identity.mjs"></script>
     <script src="js/spoof-test.js"></script>
-
 </body>
 </html>

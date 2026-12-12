@@ -220,7 +220,7 @@ document.addEventListener('DOMContentLoaded', () => {
     try { loadDnsAndAdBlockSettings(); } catch (e) { console.warn('[MorphAgent] loadDnsAndAdBlockSettings error:', e); }
     try { loadTabSettings(); } catch (e) { console.warn('[MorphAgent] loadTabSettings error:', e); }
     try { renderAnalytics(); } catch (e) { console.warn('[MorphAgent] renderAnalytics error:', e); }
-    try { runStealthAudit(); } catch (e) { console.warn('[MorphAgent] runStealthAudit error:', e); }
+    try { runStealthAudit({ silent: true }); } catch (e) { console.warn('[MorphAgent] runStealthAudit error:', e); }
     try { loadProxySettings(); } catch (e) { console.warn('[MorphAgent] loadProxySettings error:', e); }
     try { handleHashNavigation(); } catch (e) { console.warn('[MorphAgent] handleHashNavigation error:', e); }
   }
@@ -1185,7 +1185,8 @@ document.addEventListener('DOMContentLoaded', () => {
   // ==========================================
   let lastAuditReportData = null;
 
-  function runStealthAudit() {
+  function runStealthAudit(opts = {}) {
+    const silent = !!(opts && opts.silent);
     if (!auditTableBody && !auditScoreVal) return;
 
     if (runAuditBtn) {
@@ -1515,7 +1516,9 @@ document.addEventListener('DOMContentLoaded', () => {
           `;
         }
 
-        showStatus(`Diagnostic audit complete: ${score}% Integrity Rating`, 'success');
+        if (!silent) {
+          showStatus(`Diagnostic audit complete: ${score}% Integrity Rating`, 'success');
+        }
       });
     }, 300);
   }
@@ -1643,6 +1646,9 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         if (targetSection) {
           targetSection.classList.add('active-section');
+          if (typeof window.scrollTo === 'function') {
+            window.scrollTo({ top: 0, behavior: 'auto' });
+          }
         }
       });
     });
@@ -1901,7 +1907,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Feature 4: Live Stealth Health Audit listeners
     if (runAuditBtn) {
-      runAuditBtn.addEventListener('click', runStealthAudit);
+      runAuditBtn.addEventListener('click', () => runStealthAudit({ silent: false }));
     }
     if (optimizeAuditBtn) {
       optimizeAuditBtn.addEventListener('click', optimizeAllVectors);
@@ -2626,7 +2632,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function loadStealthMatrixSettings() {
     const api = window.morphApi || window.browser || window.chrome;
     if (!api || !api.storage || !api.storage.local) return;
-    const keys = STEALTH_MATRIX_MAP.map(([, k]) => k).concat(['webAuthnMode']);
+    const keys = STEALTH_MATRIX_MAP.map(([, k]) => k).concat(['webAuthnMode', 'preferredColorScheme']);
     api.storage.local.get(keys, res => {
       const data = res || {};
       STEALTH_MATRIX_MAP.forEach(([elId, key]) => {
@@ -2637,6 +2643,11 @@ document.addEventListener('DOMContentLoaded', () => {
       if (modeSel) {
         modeSel.value = data.webAuthnMode === 'conceal' ? 'conceal' : 'harmonized';
         modeSel.disabled = data.webAuthnSpoofEnabled === false;
+      }
+      const schemeSel = document.getElementById('advColorSchemeSelect');
+      if (schemeSel) {
+        schemeSel.value = ['dark', 'light'].includes(data.preferredColorScheme) ? data.preferredColorScheme : 'auto';
+        schemeSel.disabled = data.mediaQuerySpoofEnabled === false;
       }
     });
   }
@@ -2653,6 +2664,10 @@ document.addEventListener('DOMContentLoaded', () => {
             const modeSel = document.getElementById('advWebAuthnModeSelect');
             if (modeSel) modeSel.disabled = !el.checked;
           }
+          if (elId === 'advMediaQueryToggle') {
+            const schemeSel = document.getElementById('advColorSchemeSelect');
+            if (schemeSel) schemeSel.disabled = !el.checked;
+          }
           showStatus(`Stealth protection updated`);
         });
       });
@@ -2662,6 +2677,14 @@ document.addEventListener('DOMContentLoaded', () => {
       modeSel.addEventListener('change', () => {
         api.storage.local.set({ webAuthnMode: modeSel.value }, () => {
           showStatus(`Hardware Auth spoof mode set to ${modeSel.value}`);
+        });
+      });
+    }
+    const schemeSel = document.getElementById('advColorSchemeSelect');
+    if (schemeSel) {
+      schemeSel.addEventListener('change', () => {
+        api.storage.local.set({ preferredColorScheme: schemeSel.value }, () => {
+          showStatus(`Website color scheme preference set to ${schemeSel.value}`);
         });
       });
     }

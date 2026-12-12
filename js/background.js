@@ -931,114 +931,8 @@ function getUserAgentForUrl(url) {
   }
 }
 
-// Firefox / Chrome WebRequest Interceptor (if webRequestBlocking is available)
-if (api.webRequest && api.webRequest.onBeforeSendHeaders) {
-  try {
-    api.webRequest.onBeforeSendHeaders.addListener(
-      function (details) {
-        if (!uaSpoofEnabled) return { requestHeaders: details.requestHeaders };
-
-        const targetUA = getUserAgentForUrl(details.url);
-        const ch = getClientHintsHeaders(targetUA);
-
-        let headers = details.requestHeaders.filter(h => h.name.toLowerCase() !== UA_HEADER.toLowerCase());
-        headers.push({ name: UA_HEADER, value: targetUA });
-
-        // Inject or strip Client Hints headers consistently with browser family
-        headers = headers.filter(h => !['sec-ch-ua', 'sec-ch-ua-mobile', 'sec-ch-ua-platform', 'sec-ch-ua-arch', 'sec-ch-ua-bitness'].includes(h.name.toLowerCase()));
-        if (ch) {
-          headers.push({ name: 'Sec-CH-UA', value: ch.secChUa });
-          headers.push({ name: 'Sec-CH-UA-Mobile', value: ch.secChUaMobile });
-          headers.push({ name: 'Sec-CH-UA-Platform', value: ch.secChUaPlatform });
-        }
-
-        return { requestHeaders: headers };
-      },
-      { urls: ["<all_urls>"] },
-      ["blocking", "requestHeaders"].filter(opt => {
-        // Safe check for Chrome MV3 where blocking is non-existent in webRequest
-        return true;
-      })
-    );
-  } catch (e) {
-    console.log(`[MorphAgent ${VERSION}] webRequest blocking listener skipped or MV3 active`);
-  }
-}
-
-function isDomainExcludedForFilters(initiatorUrl) {
-  if (!initiatorUrl) return false;
-  let host = '';
-  try { host = new URL(initiatorUrl).hostname.toLowerCase(); } catch { return false; }
-  if (!host) return false;
-  return adBlockWhitelist.some(d => host === d || host.endsWith('.' + d));
-}
-
-// Firefox MV2 / Chrome webRequest blocking network fallback for ad & tracker domains
-if (api.webRequest && api.webRequest.onBeforeRequest) {
-  try {
-    api.webRequest.onBeforeRequest.addListener(
-      function (details) {
-        if (!adBlockEnabled || !adBlockNetworkEnabled) return { cancel: false };
-        if (isDomainExcludedForFilters(details.initiator || details.originUrl || details.documentUrl || '')) {
-          return { cancel: false };
-        }
-        const url = (details.url || '').toLowerCase();
-        let reqHost = '';
-        try { reqHost = new URL(details.url).hostname.toLowerCase(); } catch {}
-        const adEngine = (typeof globalThis !== 'undefined' && globalThis.MorphAgentAdBlock) ? globalThis.MorphAgentAdBlock : null;
-        if (!adEngine) return { cancel: false };
-
-        if (reqHost && Array.isArray(customBlockedDomains)) {
-          for (const d of customBlockedDomains) {
-            const clean = siteDomain(d);
-            if (clean && (reqHost === clean || reqHost.endsWith('.' + clean))) {
-              recordAdBlockHit(reqHost, 1, false, 'network');
-              scheduleStatsFlush();
-              return { cancel: true };
-            }
-          }
-        }
-
-        const adsOn = adEngine.filterEnabled(filtersState, 'ads');
-        const trackersOn = trackersBlockEnabled && adEngine.filterEnabled(filtersState, 'trackers');
-
-        // 1. Check domains
-        if (adsOn || trackersOn) {
-          const domains = adEngine.AD_TRACKER_DOMAINS || [];
-          for (let i = 0; i < domains.length; i++) {
-            if (url.includes(domains[i])) {
-              recordAdBlockHit(reqHost || domains[i], 1, trackersOn, 'network');
-              scheduleStatsFlush();
-              return { cancel: true };
-            }
-          }
-        }
-
-        // 2. Check script patterns & exact script filenames
-        if (adsOn) {
-          const patterns = adEngine.SCRIPT_BLOCK_PATTERNS || [];
-          for (let i = 0; i < patterns.length; i++) {
-            const clean = patterns[i].replace(/\*/g, '');
-            if (clean && url.includes(clean)) {
-              recordAdBlockHit(reqHost || 'ad-script', 1, false, 'network');
-              scheduleStatsFlush();
-              return { cancel: true };
-            }
-          }
-          if (url.endsWith('/ads.js') || url.includes('/ads.js?') || url.endsWith('/pagead.js') || url.includes('/pagead.js?') || url.endsWith('ads.js') || url.endsWith('pagead.js')) {
-            recordAdBlockHit(reqHost || 'ad-script', 1, false, 'network');
-            scheduleStatsFlush();
-            return { cancel: true };
-          }
-        }
-
-        return { cancel: false };
-      },
-      { urls: ["<all_urls>"] },
-      ["blocking"]
-    );
-  } catch (e) { }
-}
+// All request header & network blocking rules are enforced via MV3 declarativeNetRequest.
+// Passive non-blocking webRequest logging is registered above without 'blocking'.
 
 // Messaging Interface
 api.runtime.onMessage.addListener((message, sender, sendResponse) => {
@@ -2025,6 +1919,7 @@ async function ensureOutOfTheBoxDefaults() {
       peripheralsShieldEnabled: true,
       timingShieldEnabled: true,
       mediaQuerySpoofEnabled: true,
+      preferredColorScheme: 'auto',
       canvasProtectEnabled: true,
       webglProtectEnabled: true,
       audioProtectEnabled: true,

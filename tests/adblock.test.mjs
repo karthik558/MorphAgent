@@ -163,9 +163,10 @@ test('identity bundle honors explicit CPU cores, RAM, GPU, screen, and arch over
 });
 
 test('configuration validation, site allow rules, and CH headers cover edge cases', () => {
-  const valid = validateConfiguration({ globalSettings: { customBlockedDomains: ['bad.example'], webAuthnMode: 'conceal', customHardwareCores: '12' } });
+  const valid = validateConfiguration({ globalSettings: { customBlockedDomains: ['bad.example'], webAuthnMode: 'conceal', customHardwareCores: '12', preferredColorScheme: 'auto' } });
   assert.deepEqual(valid.globalSettings.customBlockedDomains, ['bad.example']);
   assert.throws(() => validateConfiguration({ globalSettings: { webAuthnMode: 'invalid-mode' } }));
+  assert.throws(() => validateConfiguration({ globalSettings: { preferredColorScheme: 'sepia' } }));
   assert.throws(() => validateConfiguration({ globalSettings: { customBlockedDomains: 'not-an-array' } }));
   const allowRules = buildSiteAllowRules(['127.0.0.1', 'example.com']);
   assert.ok(allowRules.some(r => r.action.type === 'allowAllRequests' && r.condition.requestDomains?.includes('127.0.0.1')));

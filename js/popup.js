@@ -48,6 +48,18 @@ function startPopup() {
   const geoControls = document.getElementById('geo-controls');
   const geoPreset = document.getElementById('geo-preset');
   const customGeoInputs = document.getElementById('custom-geo-inputs');
+
+  // Compact Quick-Jump Nav inside popup header
+  const quickNav = document.getElementById('popup-quick-nav');
+  if (quickNav) {
+    quickNav.querySelectorAll('.quick-nav-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = document.getElementById(btn.dataset.jump);
+        quickNav.querySelectorAll('.quick-nav-pill').forEach(b => b.classList.toggle('active', b === btn));
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+  }
   const geoLat = document.getElementById('geo-lat');
   const geoLng = document.getElementById('geo-lng');
   const rtcProtectToggle = document.getElementById('rtc-protect-toggle');
@@ -1351,8 +1363,8 @@ function startPopup() {
 
     // Update selects
     platformSelect.value = platform;
-    if (browserType) {
-      browserSelect.value = browserType;
+    if (browserSelect) {
+      browserSelect.value = browserType || 'all';
     }
     profileSelect.value = resolvedIndex;
     updateHardwareStrip({ selectedUA: profile.ua, activeCategory: category });

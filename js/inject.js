@@ -286,22 +286,34 @@
         defineNativeGetter(Navigator.prototype, 'maxTouchPoints', () => maxTouchPoints);
       }
 
-      // CSS Media Query Spoofing
+      // CSS Media Query Harmonizer — preserves browser/site dark mode by default ('auto')
       if (s.mediaQuerySpoofEnabled && window.matchMedia && !window.__MORPH_MATCHMEDIA_WRAPPED__) {
         window.__MORPH_MATCHMEDIA_WRAPPED__ = true;
         const origMatchMedia = window.matchMedia;
         window.matchMedia = cloak(function matchMedia(query) {
-          if (window.__MORPH_FLAGS__.mediaQuerySpoofEnabled && typeof query === 'string' && query.includes('prefers-color-scheme')) {
-            return {
-              matches: !query.includes('dark'),
-              media: query,
-              onchange: null,
-              addListener: function () { },
-              removeListener: function () { },
-              addEventListener: function () { },
-              removeEventListener: function () { },
-              dispatchEvent: function () { return true; }
-            };
+          const flags = window.__MORPH_FLAGS__ || {};
+          if (flags.mediaQuerySpoofEnabled && typeof query === 'string') {
+            const schemePref = flags.preferredColorScheme || 'auto';
+            if (query.includes('prefers-color-scheme') && (schemePref === 'dark' || schemePref === 'light')) {
+              const wantsDark = schemePref === 'dark';
+              const wantsQueryDark = /\bprefers-color-scheme\s*:\s*dark\b/i.test(query);
+              const wantsQueryLight = /\bprefers-color-scheme\s*:\s*light\b/i.test(query);
+              if (wantsQueryDark || wantsQueryLight) {
+                const targetMatches = wantsQueryDark ? wantsDark : !wantsDark;
+                const nativeMql = origMatchMedia.apply(this, arguments);
+                if (nativeMql && nativeMql.matches === targetMatches) return nativeMql;
+                return {
+                  matches: targetMatches,
+                  media: query,
+                  onchange: null,
+                  addListener: function () {},
+                  removeListener: function () {},
+                  addEventListener: function () {},
+                  removeEventListener: function () {},
+                  dispatchEvent: function () { return true; }
+                };
+              }
+            }
           }
           return origMatchMedia.apply(this, arguments);
         }, 'matchMedia');
