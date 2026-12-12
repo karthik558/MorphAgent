@@ -112,4 +112,21 @@ test('popup hides scrollbars, footer uses love icon by Karthik Lal, toggles use 
   assert.ok(labHtml.includes('id="lab-autofix-btn"'));
   assert.equal(labHtml.includes('ADVANCED SETTINGS'), false);
   assert.ok(labHtml.includes('data-lab-tab="lab-section-studio"'));
+  assert.ok(labHtml.includes('value="conceal"') && !labHtml.includes('value="concealed"'));
+});
+
+test('popup Manage prefill, multi-site Website Rules, and Spoof Lab effective scope stay synchronized', () => {
+  const popupJs = fs.readFileSync(new URL('../js/popup.js', import.meta.url), 'utf8');
+  const advJs = fs.readFileSync(new URL('../js/advanced-settings.js', import.meta.url), 'utf8');
+  const labJs = fs.readFileSync(new URL('../js/spoof-test.js', import.meta.url), 'utf8');
+  const bgJs = fs.readFileSync(new URL('../js/background.js', import.meta.url), 'utf8');
+
+  assert.ok(popupJs.includes('?site=${encodeURIComponent(cleanHost)}#section-rules'));
+  assert.ok(popupJs.includes("settings.applyScope === 'current'"));
+  assert.ok(bgJs.includes("'applyScope', 'shieldMode'"));
+  assert.equal(popupJs.includes('selectedUA: navigator.userAgent'), false);
+  assert.ok(advJs.includes("urlParams.get('site')"));
+  assert.ok(advJs.includes('renderRuleSiteChips'));
+  assert.ok(labJs.includes('resolveEffectiveTabState'));
+  assert.ok(labJs.includes("return 'gaming';"));
 });

@@ -49,16 +49,49 @@ function startPopup() {
   const geoPreset = document.getElementById('geo-preset');
   const customGeoInputs = document.getElementById('custom-geo-inputs');
 
-  // Compact Quick-Jump Nav inside popup header
+  // Compact Quick-Jump Nav inside popup header (with live scroll-spy)
   const quickNav = document.getElementById('popup-quick-nav');
+  const mainContentEl = document.querySelector('.main-content');
   if (quickNav) {
-    quickNav.querySelectorAll('.quick-nav-pill').forEach(btn => {
+    const navButtons = Array.from(quickNav.querySelectorAll('.quick-nav-pill'));
+    navButtons.forEach(btn => {
       btn.addEventListener('click', () => {
         const target = document.getElementById(btn.dataset.jump);
-        quickNav.querySelectorAll('.quick-nav-pill').forEach(b => b.classList.toggle('active', b === btn));
-        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        navButtons.forEach(b => b.classList.toggle('active', b === btn));
+        if (target) {
+          const parentSec = target.closest('.form-section');
+          if (parentSec && parentSec.classList.contains('is-collapsed')) {
+            parentSec.classList.remove('is-collapsed');
+            const cBtn = parentSec.querySelector('.section-collapse-btn');
+            if (cBtn) cBtn.setAttribute('aria-expanded', 'true');
+          }
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
       });
     });
+
+    if (mainContentEl) {
+      const trackedIds = navButtons.map(b => b.dataset.jump);
+      let scrollSpyRaf = 0;
+      const syncNavOnScroll = () => {
+        scrollSpyRaf = 0;
+        const containerTop = mainContentEl.getBoundingClientRect().top;
+        let currentId = trackedIds[0];
+        for (const id of trackedIds) {
+          const sec = document.getElementById(id);
+          if (sec && (sec.getBoundingClientRect().top - containerTop) <= 84) {
+            currentId = id;
+          }
+        }
+        if (mainContentEl.scrollTop + mainContentEl.clientHeight >= mainContentEl.scrollHeight - 12) {
+          currentId = trackedIds[trackedIds.length - 1];
+        }
+        navButtons.forEach(b => b.classList.toggle('active', b.dataset.jump === currentId));
+      };
+      mainContentEl.addEventListener('scroll', () => {
+        if (!scrollSpyRaf) scrollSpyRaf = requestAnimationFrame(syncNavOnScroll);
+      }, { passive: true });
+    }
   }
   const geoLat = document.getElementById('geo-lat');
   const geoLng = document.getElementById('geo-lng');
@@ -1713,11 +1746,19 @@ function startPopup() {
           updateProxyUI(settings.proxyConfig);
         }
 
-        currentScope = 'all';
-        btnAllTabs.classList.add('btn-solid');
-        btnAllTabs.classList.remove('btn-ghost');
-        btnCurrentTab.classList.add('btn-ghost');
-        btnCurrentTab.classList.remove('btn-solid');
+        const savedScope = settings.applyScope === 'current' ? 'current' : 'all';
+        currentScope = savedScope;
+        if (savedScope === 'current') {
+          btnCurrentTab.classList.add('btn-solid');
+          btnCurrentTab.classList.remove('btn-ghost');
+          btnAllTabs.classList.add('btn-ghost');
+          btnAllTabs.classList.remove('btn-solid');
+        } else {
+          btnAllTabs.classList.add('btn-solid');
+          btnAllTabs.classList.remove('btn-ghost');
+          btnCurrentTab.classList.add('btn-ghost');
+          btnCurrentTab.classList.remove('btn-solid');
+        }
       } else {
         // Set defaults
         selectCategory('desktop');
@@ -1887,7 +1928,7 @@ function startPopup() {
         geoSpoofEnabled,
         geoPresetValue,
         geoCoords,
-        applyScope: 'all',
+        applyScope: applyScope === 'current' ? 'current' : 'all',
         adBlockEnabled: adblockToggle ? adblockToggle.checked : true,
         shieldMode: document.getElementById('shield-mode') ? document.getElementById('shield-mode').value : 'balanced',
         dnsProvider: dnsProviderSelect ? dnsProviderSelect.value : 'adguard',
@@ -1911,6 +1952,7 @@ function startPopup() {
             data: settings
           }, () => {
             showStatus('Saved');
+            document.dispatchEvent(new CustomEvent('morph-popup-scope-updated'));
           });
         } catch (error) {
           showStatus('Saved');
@@ -1931,8 +1973,8 @@ function startPopup() {
 
           const currentTab = tabs[0];
 
-          // If on a protected/system page, save globally instead of failing with an error
-          if (!currentTab.url || currentTab.url.startsWith('chrome://') || currentTab.url.startsWith('moz-extension://') || currentTab.url.startsWith('about:') || currentTab.url.includes('proxyium.com')) {
+          // If on a non-web / protected / extension page, save globally instead of creating an invalid rule
+          if (!currentTab.url || !/^https?:/i.test(currentTab.url) || currentTab.url.includes('proxyium.com')) {
             saveGlobally();
             return;
           }
@@ -1987,9 +2029,13 @@ function startPopup() {
 
               // Save updated rules
               browser.storage.sync.set({ websiteRules }, () => {
+                if (browser.storage && browser.storage.local) {
+                  try { browser.storage.local.set({ applyScope: 'current' }); } catch {}
+                }
                 if (browser.runtime && browser.runtime.sendMessage) {
                   try { browser.runtime.sendMessage({ type: 'reload-dnr-rules' }); } catch {}
                 }
+                document.dispatchEvent(new CustomEvent('morph-popup-scope-updated'));
                 showStatus('Saved for site');
               });
             });
@@ -2050,8 +2096,13 @@ function startPopup() {
     }
 
     localHardwarePrefs = { cores: null, memory: null, webglPreset: '', screenPreset: '', arch: 'auto' };
+    const defaultWinVariant = profilesData?.desktop?.platforms?.windows?.variants?.[0];
+    const cleanDefaultUA = (defaultWinVariant && defaultWinVariant.ua) || '';
     const resetData = {
-      selectedUA: navigator.userAgent,
+      selectedUA: cleanDefaultUA,
+      customUA: cleanDefaultUA,
+      uaSpoofEnabled: true,
+      activeCategory: 'desktop',
       maxTouchPoints: 0,
       touchSpoofEnabled: false,
       jsBlockEnabled: false,
@@ -2066,8 +2117,8 @@ function startPopup() {
       geoSpoofEnabled: false,
       geoPresetValue: '40.7128,-74.0060',
       geoCoords: { lat: 40.7128, lng: -74.0060 },
-      applyScope: 'current',
-      identityBundle: (globalThis.MorphIdentity && globalThis.MorphIdentity.buildBundle(navigator.userAgent, 'desktop')) || null,
+      applyScope: 'all',
+      identityBundle: (globalThis.MorphIdentity && cleanDefaultUA && globalThis.MorphIdentity.buildBundle(cleanDefaultUA, 'desktop')) || null,
       customHardwareCores: null,
       customDeviceMemory: null,
       customWebglPreset: '',
@@ -2077,8 +2128,8 @@ function startPopup() {
     };
     updateHardwareStrip(resetData);
 
-    // Clear the custom UA input
-    customUAInput.value = '';
+    // Sync default UA input cleanly
+    customUAInput.value = cleanDefaultUA;
 
     if (browser && browser.runtime && browser.runtime.sendMessage) {
       try {
@@ -2139,7 +2190,7 @@ function startPopup() {
   const NON_PROFILE_FORM_CONTROLS = new Set([
     'domain-block-input', 'shield-mode', 'setup-select', 'dns-provider-select',
     'dns-custom-endpoint', 'adblock-toggle', 'popup-import-file',
-    'proxyium-node-select', 'browser-proxy-toggle', 'profile-search'
+    'proxyium-node-select', 'browser-proxy-toggle', 'profile-search', 'popup-rule-global'
   ]);
   form.addEventListener('change', (e) => {
     if (e && e.target && NON_PROFILE_FORM_CONTROLS.has(e.target.id)) return;
@@ -2600,11 +2651,34 @@ function startPopup() {
       });
     };
     refreshTabStatus();
+    document.addEventListener('morph-popup-scope-updated', refreshTabStatus);
 
     if (tabJumpBtn) {
       tabJumpBtn.addEventListener('click', () => {
-        const targetUrl = browser?.runtime?.getURL ? browser.runtime.getURL('advanced-settings.html#section-rules') : 'advanced-settings.html#section-rules';
-        fallbackOpenSettings(targetUrl);
+        const openRulesForHost = (host) => {
+          const cleanHost = String(host || '').trim().toLowerCase();
+          const base = browser?.runtime?.getURL ? browser.runtime.getURL('advanced-settings.html') : 'advanced-settings.html';
+          const targetUrl = cleanHost
+            ? `${base}?site=${encodeURIComponent(cleanHost)}#section-rules`
+            : `${base}#section-rules`;
+          fallbackOpenSettings(targetUrl);
+        };
+        if (activeTabInfo && activeTabInfo.url && /^https?:/i.test(activeTabInfo.url)) {
+          try {
+            openRulesForHost(new URL(activeTabInfo.url).hostname);
+            return;
+          } catch {}
+        }
+        if (browser?.tabs?.query) {
+          browser.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+            const tab = tabs && tabs[0];
+            let host = '';
+            try { if (tab && tab.url && /^https?:/i.test(tab.url)) host = new URL(tab.url).hostname; } catch {}
+            openRulesForHost(host);
+          });
+          return;
+        }
+        openRulesForHost('');
       });
     }
 

@@ -734,17 +734,17 @@ input:checked + .toggle-slider:before {
   height: 36px;
   padding: 0 14px;
   border-radius: var(--radius-sm);
-  border: 1px solid rgba(255, 9, 5, 0.5);
+  border: 1px solid var(--border-danger);
   background: var(--accent-red-soft);
   color: var(--accent-red);
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.2px;
   cursor: pointer;
-  transition: all 0.22s var(--ease);
+  transition: all 0.2s var(--ease);
   position: relative;
   overflow: hidden;
-  box-shadow: 0 2px 8px rgba(255, 9, 5, 0.1);
+  box-shadow: none;
 }
 
 .tunnel-action-btn::before {

@@ -2710,8 +2710,125 @@ document.addEventListener('DOMContentLoaded', () => {
       renderBlockList();
       renderLocations();
       refreshActiveSiteChip();
+      applySiteRulePrefill();
     });
   }
+
+  function ruleMatchesHost(host, rawPattern) {
+    let p = String(rawPattern || '').trim().toLowerCase().replace(/^\*:\/\//, 'https://');
+    if (p === '*') return false;
+    try { if (p.includes('://')) p = new URL(p).hostname; } catch {}
+    p = p.replace(/^\*\./, '').replace(/\/.*$/, '');
+    return !!p && (host === p || host.endsWith('.' + p));
+  }
+
+  let openTabHostsCache = [];
+  function parseSelectedRuleSites() {
+    if (!websiteUrlInput) return [];
+    return [...new Set(websiteUrlInput.value.split(/[\s,]+/).map(s => s.trim().toLowerCase()).filter(Boolean))];
+  }
+
+  function syncRuleSiteChipsSelection() {
+    const chipsBox = document.getElementById('ruleSiteChips');
+    if (!chipsBox) return;
+    const activeSet = new Set(parseSelectedRuleSites());
+    chipsBox.querySelectorAll('.rule-site-chip').forEach(ch => {
+      ch.classList.toggle('active', activeSet.has((ch.dataset.site || '').toLowerCase()));
+    });
+  }
+
+  async function renderRuleSiteChips(seedHost = '') {
+    const chipsBox = document.getElementById('ruleSiteChips');
+    if (!chipsBox) return;
+    const browser = window.morphApi || window.browser || window.chrome;
+    const cleanSeed = String(seedHost || '').trim().toLowerCase();
+    const candidates = new Set();
+    if (cleanSeed) {
+      candidates.add(cleanSeed);
+      const rootParts = cleanSeed.split('.');
+      if (rootParts.length > 2) {
+        const root = rootParts.slice(-2).join('.');
+        candidates.add(root);
+        candidates.add(`*.${root}`);
+      } else if (rootParts.length === 2) {
+        candidates.add(`*.${cleanSeed}`);
+      }
+    }
+    if (browser && browser.tabs && browser.tabs.query) {
+      try {
+        const tabs = await browser.tabs.query({});
+        const tabHosts = (tabs || [])
+          .filter(t => t && /^https?:/i.test(t.url || '') && !/proxyium\.com/i.test(t.url || ''))
+          .map(t => { try { return new URL(t.url).hostname.toLowerCase(); } catch { return ''; } })
+          .filter(Boolean);
+        openTabHostsCache = [...new Set(tabHosts)];
+        openTabHostsCache.forEach(h => candidates.add(h));
+      } catch {}
+    }
+    candidates.add('*');
+
+    const activeSet = new Set(parseSelectedRuleSites());
+    chipsBox.replaceChildren(...[...candidates].map(site => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'rule-site-chip' + (activeSet.has(site) ? ' active' : '');
+      btn.dataset.site = site;
+      btn.textContent = site === '*' ? '* (All Sites)' : site;
+      btn.addEventListener('click', () => {
+        const current = parseSelectedRuleSites();
+        const next = current.includes(site) ? current.filter(s => s !== site) : [...current, site];
+        if (websiteUrlInput) websiteUrlInput.value = next.join(', ');
+        syncRuleSiteChipsSelection();
+      });
+      return btn;
+    }));
+  }
+
+  let siteParamApplied = false;
+  async function applySiteRulePrefill(forceSite = '') {
+    const urlParams = new URLSearchParams(window.location.search);
+    const siteParam = (forceSite || urlParams.get('site') || '').trim().toLowerCase();
+    await renderRuleSiteChips(siteParam);
+    if (!siteParam || siteParamApplied) return;
+    siteParamApplied = true;
+
+    const contextLabel = document.getElementById('ruleContextLabel');
+    const existing = (websiteRules || []).find(r => r && r.website && (r.website.toLowerCase() === siteParam || ruleMatchesHost(siteParam, r.website)));
+    if (existing) {
+      editRule(existing);
+      if (contextLabel) contextLabel.textContent = `Editing active rule (${existing.website}) for ${siteParam} — select additional sites below if needed:`;
+    } else if (websiteUrlInput) {
+      websiteUrlInput.value = siteParam;
+      if (contextLabel) contextLabel.textContent = `Defining new rule for ${siteParam} — select extra sites or wildcards below to multi-apply:`;
+      if (customUaText && !customUaText.value.trim()) {
+        const browser = window.morphApi || window.browser || window.chrome;
+        if (browser && browser.storage && browser.storage.local) {
+          browser.storage.local.get('selectedUA', (localRes) => {
+            const fallbackUA = (localRes && localRes.selectedUA)
+              || (typeof profilesStructured !== 'undefined' && profilesStructured?.desktop?.platforms?.windows?.variants?.[0]?.ua)
+              || '';
+            if (fallbackUA && !customUaText.value.trim()) {
+              customUaText.value = fallbackUA;
+              if (customUaInput) customUaInput.hidden = false;
+              if (touchPointsInput && !touchPointsInput.dataset.userEdited) {
+                touchPointsInput.value = /iPhone|Android|Mobile|iPad|Tablet/i.test(fallbackUA) ? '5' : '0';
+              }
+            }
+          });
+        }
+      }
+    }
+    syncRuleSiteChipsSelection();
+  }
+
+  document.getElementById('ruleSelectOpenTabsBtn')?.addEventListener('click', async () => {
+    await renderRuleSiteChips();
+    if (!openTabHostsCache.length || !websiteUrlInput) return;
+    const merged = [...new Set([...parseSelectedRuleSites(), ...openTabHostsCache])];
+    websiteUrlInput.value = merged.join(', ');
+    syncRuleSiteChipsSelection();
+  });
+  websiteUrlInput?.addEventListener('input', syncRuleSiteChipsSelection);
 
   function refreshActiveSiteChip() {
     const chip = document.getElementById('site-chip');
@@ -2748,13 +2865,16 @@ document.addEventListener('DOMContentLoaded', () => {
   function saveSettings() {
     const browser = window.morphApi || window.browser || window.chrome;
     browser.storage.sync.set({
-      websiteRules: (websiteRules || []).filter(r => r && r.website && !r.website.includes('proxyium.com')),
+      websiteRules: (websiteRules || []).filter(r => r && r.website && !r.website.includes('proxyium.com') && !/^[a-p]{32}$/i.test(r.website.trim())),
       siteGroups: siteGroups || [],
       blockList: blockList,
       whiteList: whiteList,
       customLocations: customLocations,
       listMode: listMode
     }, () => {
+      if (browser.runtime && browser.runtime.sendMessage) {
+        try { browser.runtime.sendMessage({ type: 'reload-dnr-rules' }); } catch {}
+      }
       showStatus('Settings saved successfully!');
     });
   }
@@ -2958,16 +3078,36 @@ document.addEventListener('DOMContentLoaded', () => {
         const variant = variants[parseInt(val)];
         customUaText.value = variant.ua;
         touchPointsInput.value = variant.touchPoints || 0;
+        delete touchPointsInput.dataset.userEdited;
       }
     } else {
       customUaInput.hidden = true;
     }
   });
 
+  if (touchPointsInput) {
+    touchPointsInput.addEventListener('input', () => {
+      touchPointsInput.dataset.userEdited = '1';
+    });
+  }
+  if (customUaText) {
+    customUaText.addEventListener('input', () => {
+      if (touchPointsInput && !touchPointsInput.dataset.userEdited) {
+        const val = customUaText.value.trim();
+        touchPointsInput.value = /iPhone|Android|Mobile|iPad|Tablet/i.test(val) ? '5' : '0';
+      }
+    });
+  }
+
   function addOrUpdateRule() {
     const website = websiteUrlInput.value.trim();
     const customUA = customUaText.value.trim();
-    const touchPoints = parseInt(touchPointsInput.value) || 0;
+    const isMobileUa = /iPhone|Android|Mobile|iPad|Tablet/i.test(customUA);
+    let touchPoints = parseInt(touchPointsInput.value, 10) || 0;
+    if (touchPoints === 0 && isMobileUa && (!touchPointsInput || !touchPointsInput.dataset.userEdited)) {
+      touchPoints = 5;
+      if (touchPointsInput) touchPointsInput.value = '5';
+    }
 
     if (!website) {
       showStatus('Please enter a website URL', 'error');
@@ -2998,37 +3138,59 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
+    const targets = [...new Set(website.split(/[\s,]+/).map(s => s.trim()).filter(Boolean))];
     const hardwareCores = ruleCoresSelect ? ruleCoresSelect.value : 'auto';
     const deviceMemory = ruleMemorySelect ? ruleMemorySelect.value : 'auto';
-    const rule = {
-      id: editingRule ? editingRule.id : Date.now(),
-      website: website === '*' ? '*' : website,
+    const identityApi = globalThis.MorphIdentity;
+    const inferredCat = /PlayStation|Xbox|Nintendo/i.test(userAgent) ? 'gaming'
+      : /iPad|Tablet/i.test(userAgent) ? 'tablet'
+      : /iPhone|Android|Mobile/i.test(userAgent) ? 'mobile'
+      : 'desktop';
+    const ruleBundle = identityApi ? identityApi.buildBundle(userAgent, inferredCat, {
+      cores: hardwareCores !== 'auto' ? Number(hardwareCores) : null,
+      memory: deviceMemory !== 'auto' ? Number(deviceMemory) : null
+    }) : null;
+
+    const buildRuleObject = (sitePattern, existingObj = null, offset = 0) => ({
+      id: existingObj ? existingObj.id : (Date.now() + offset),
+      website: sitePattern === '*' ? '*' : sitePattern,
       userAgent: userAgent,
       touchPoints: touchPoints,
       touchSpoofEnabled: touchPoints > 0,
       hardwareCores,
       deviceMemory,
+      identityBundle: ruleBundle,
       jsBlocked: jsBlockRuleCheckbox.checked,
       jsProtected: jsProtectRuleCheckbox.checked,
       mediaQuerySpoofEnabled: mediaQueryRuleCheckbox ? mediaQueryRuleCheckbox.checked : false,
       timingShieldEnabled: timingShieldRuleCheckbox ? timingShieldRuleCheckbox.checked : false,
       geoSpoofEnabled: geoSpoofRuleCheckbox.checked,
       geoCoords: geoCoords,
-      created: editingRule ? editingRule.created : new Date().toISOString()
-    };
+      created: existingObj ? existingObj.created : new Date().toISOString()
+    });
 
-    if (editingRule) {
+    if (editingRule && targets.length === 1) {
       const index = websiteRules.findIndex(r => r.id === editingRule.id);
-      websiteRules[index] = rule;
+      websiteRules[index] = buildRuleObject(targets[0], editingRule);
       editingRule = null;
       addRuleBtn.innerHTML = '<span class="icon">+</span> Add Rule';
-    } else {
-      // Check for duplicates
-      if (websiteRules.some(r => r.website === website)) {
+    } else if (targets.length === 1) {
+      if (websiteRules.some(r => r.website === targets[0])) {
         showStatus('Rule for this website already exists', 'error');
         return;
       }
-      websiteRules.push(rule);
+      websiteRules.push(buildRuleObject(targets[0]));
+    } else {
+      editingRule = null;
+      addRuleBtn.innerHTML = '<span class="icon">+</span> Add Rule';
+      targets.forEach((sitePat, idx) => {
+        const existingIdx = websiteRules.findIndex(r => r.website === sitePat);
+        if (existingIdx >= 0) {
+          websiteRules[existingIdx] = buildRuleObject(sitePat, websiteRules[existingIdx], idx);
+        } else {
+          websiteRules.push(buildRuleObject(sitePat, null, idx));
+        }
+      });
     }
 
     websiteUrlInput.value = '';
@@ -3041,12 +3203,13 @@ document.addEventListener('DOMContentLoaded', () => {
     profileSelect.disabled = true;
     customUaText.value = '';
     touchPointsInput.value = '0';
+    if (touchPointsInput) delete touchPointsInput.dataset.userEdited;
     if (ruleCoresSelect) ruleCoresSelect.value = 'auto';
     if (ruleMemorySelect) ruleMemorySelect.value = 'auto';
     jsBlockRuleCheckbox.checked = false;
-    jsProtectRuleCheckbox.checked = false;
-    if (mediaQueryRuleCheckbox) mediaQueryRuleCheckbox.checked = false;
-    if (timingShieldRuleCheckbox) timingShieldRuleCheckbox.checked = false;
+    jsProtectRuleCheckbox.checked = true;
+    if (mediaQueryRuleCheckbox) mediaQueryRuleCheckbox.checked = true;
+    if (timingShieldRuleCheckbox) timingShieldRuleCheckbox.checked = true;
     geoSpoofRuleCheckbox.checked = false;
     geoCoordsPresetSelect.value = '40.7128,-74.0060';
     geoLatRuleInput.value = '';
@@ -3057,6 +3220,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     saveSettings();
     renderRules();
+    syncRuleSiteChipsSelection();
   }
 
   function editRule(rule) {
@@ -3064,6 +3228,7 @@ document.addEventListener('DOMContentLoaded', () => {
     editingRule = rule;
     websiteUrlInput.value = rule.website;
     touchPointsInput.value = rule.touchPoints || 0;
+    if (touchPointsInput) touchPointsInput.dataset.userEdited = '1';
     if (ruleCoresSelect) ruleCoresSelect.value = rule.hardwareCores || 'auto';
     if (ruleMemorySelect) ruleMemorySelect.value = rule.deviceMemory || 'auto';
     jsBlockRuleCheckbox.checked = !!rule.jsBlocked;
@@ -3110,6 +3275,7 @@ document.addEventListener('DOMContentLoaded', () => {
     websiteRules = websiteRules.filter(r => r.id !== id);
     saveSettings();
     renderRules();
+    syncRuleSiteChipsSelection();
     showStatus(`Deleted rule for ${removed.website}`);
     window.dispatchEvent(new CustomEvent('morph-undo-action', {
       detail: {
@@ -3727,7 +3893,7 @@ document.addEventListener('DOMContentLoaded', () => {
       profileSelect.disabled = true;
       customUaText.value = '';
       jsBlockRuleCheckbox.checked = false;
-      jsProtectRuleCheckbox.checked = false;
+      jsProtectRuleCheckbox.checked = true;
       customUaInput.hidden = true;
       addRuleBtn.innerHTML = '<span class="icon">+</span> Add Rule';
 
@@ -3874,12 +4040,17 @@ document.addEventListener('DOMContentLoaded', () => {
   // ==========================================
   function handleHashNavigation() {
     const hash = window.location.hash;
-    if (hash) {
-      const target = hash.replace('#', '');
+    const urlParams = new URLSearchParams(window.location.search);
+    const siteParam = (urlParams.get('site') || '').trim().toLowerCase();
+    const target = hash ? hash.replace('#', '') : (siteParam ? 'section-rules' : '');
+    if (target) {
       const btn = [...document.querySelectorAll('.sidebar-link[data-target]')].find(button => button.dataset.target === target);
       if (btn) {
         btn.click();
       }
+    }
+    if (target === 'section-rules' || target === 'rules' || siteParam) {
+      applySiteRulePrefill(siteParam);
     }
   }
 

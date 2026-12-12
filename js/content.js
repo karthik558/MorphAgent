@@ -136,17 +136,19 @@
     return out;
   }
 
-  function applyExplicitHardwareOverrides(settings, rule) {
+  function applyExplicitHardwareOverrides(settings, rule, isolateGlobalHw = false) {
     if (!settings.identityBundle || typeof settings.identityBundle !== 'object') {
       settings.identityBundle = {};
     }
-    if (settings.customHardwareCores && settings.customHardwareCores !== 'auto') {
-      const c = parseInt(settings.customHardwareCores, 10);
-      if (!isNaN(c) && c > 0) settings.identityBundle.cores = c;
-    }
-    if (settings.customDeviceMemory && settings.customDeviceMemory !== 'auto') {
-      const m = parseFloat(settings.customDeviceMemory);
-      if (!isNaN(m) && m > 0) settings.identityBundle.memory = m;
+    if (!isolateGlobalHw) {
+      if (settings.customHardwareCores && settings.customHardwareCores !== 'auto') {
+        const c = parseInt(settings.customHardwareCores, 10);
+        if (!isNaN(c) && c > 0) settings.identityBundle.cores = c;
+      }
+      if (settings.customDeviceMemory && settings.customDeviceMemory !== 'auto') {
+        const m = parseFloat(settings.customDeviceMemory);
+        if (!isNaN(m) && m > 0) settings.identityBundle.memory = m;
+      }
     }
     if (rule && rule.hardwareCores && rule.hardwareCores !== 'auto') {
       settings.customHardwareCores = rule.hardwareCores;
@@ -216,6 +218,12 @@
         activeSiteRule = rule;
         if (rule) {
           settings.selectedUA = rule.userAgent || settings.selectedUA;
+          if (rule.userAgent) {
+            settings.activeCategory = /PlayStation|Xbox|Nintendo/i.test(rule.userAgent) ? 'gaming'
+              : /iPad|Tablet/i.test(rule.userAgent) ? 'tablet'
+              : /iPhone|Android|Mobile/i.test(rule.userAgent) ? 'mobile'
+              : 'desktop';
+          }
           settings.uaSpoofEnabled = settings.uaSpoofEnabled !== false && rule.uaSpoofEnabled !== false;
           settings.maxTouchPoints = rule.touchPoints !== undefined ? rule.touchPoints : settings.maxTouchPoints;
           settings.touchSpoofEnabled = rule.touchSpoofEnabled !== undefined ? !!rule.touchSpoofEnabled : settings.touchSpoofEnabled;
@@ -226,7 +234,12 @@
           settings.geoSpoofEnabled = rule.geoSpoofEnabled !== undefined ? !!rule.geoSpoofEnabled : !!settings.geoSpoofEnabled;
           settings.geoCoords = rule.geoCoords || settings.geoCoords;
           if (rule.identityBundle && typeof rule.identityBundle === 'object') {
-            settings.identityBundle = { ...settings.identityBundle, ...rule.identityBundle };
+            settings.identityBundle = { ...rule.identityBundle };
+            if (!rule.hardwareCores || rule.hardwareCores === 'auto') settings.customHardwareCores = null;
+            if (!rule.deviceMemory || rule.deviceMemory === 'auto') settings.customDeviceMemory = null;
+            settings.customWebglPreset = '';
+            settings.customScreenPreset = '';
+            settings.customArch = 'auto';
           }
         }
         if (activePersona) {
@@ -234,10 +247,13 @@
           if (activePersona.category) settings.activeCategory = activePersona.category;
           settings.uaSpoofEnabled = true;
           if (activePersona.identityBundle && typeof activePersona.identityBundle === 'object') {
-            settings.identityBundle = { ...(settings.identityBundle || {}), ...activePersona.identityBundle };
+            settings.identityBundle = { ...activePersona.identityBundle };
+            settings.customWebglPreset = '';
+            settings.customScreenPreset = '';
+            settings.customArch = 'auto';
           }
-          if (activePersona.cores) settings.customHardwareCores = String(activePersona.cores);
-          if (activePersona.memory) settings.customDeviceMemory = String(activePersona.memory);
+          settings.customHardwareCores = activePersona.cores ? String(activePersona.cores) : null;
+          settings.customDeviceMemory = activePersona.memory ? String(activePersona.memory) : null;
           if (activePersona.geoCoords) {
             settings.geoSpoofEnabled = true;
             settings.geoCoords = activePersona.geoCoords;
@@ -248,11 +264,12 @@
             settings.maxTouchPoints = Number(activePersona.touchPoints) || 0;
           }
         }
-        applyExplicitHardwareOverrides(settings, rule);
+        const isolateGlobalHw = !!(activePersona || (rule && rule.identityBundle));
+        applyExplicitHardwareOverrides(settings, rule, isolateGlobalHw);
         const stable = settings.siteIdentities && settings.siteIdentities[currentHostname];
         const expectedCores = settings.identityBundle && settings.identityBundle.cores;
         const expectedMemory = settings.identityBundle && settings.identityBundle.memory;
-        const stableMatches = stable && stable.ua === settings.selectedUA
+        const stableMatches = !isolateGlobalHw && stable && stable.ua === settings.selectedUA
           && (!expectedCores || stable.cores === expectedCores)
           && (!expectedMemory || stable.memory === expectedMemory)
           && (!settings.customWebglPreset)
@@ -282,7 +299,7 @@
             }
           });
         }
-        applyExplicitHardwareOverrides(settings, rule);
+        applyExplicitHardwareOverrides(settings, rule, isolateGlobalHw);
       }
 
       const exceptions = (settings.temporaryExceptions || []).filter(e => (e.expiresAt === null || e.expiresAt > Date.now()) && matchesSite(currentHostname, e.domain));

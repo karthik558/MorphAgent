@@ -141,6 +141,11 @@ document.addEventListener('DOMContentLoaded', () => {
         el.geoTzEnabled.checked = true;
       }
     });
+    el.geoTzEnabled.addEventListener('change', () => {
+      if (!el.geoTzEnabled.checked && el.tzSelect.value !== 'auto') {
+        el.tzSelect.value = 'auto';
+      }
+    });
   }
 
   // ------------------------------------------
@@ -174,7 +179,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function inferCategoryFromUa(ua, fallback = 'desktop') {
     const v = String(ua || '');
     if (!v) return fallback || 'desktop';
-    if (/PlayStation|Xbox|Nintendo/i.test(v)) return 'console';
+    if (/PlayStation|Xbox|Nintendo/i.test(v)) return 'gaming';
     if (/iPad|Tablet/i.test(v)) return 'tablet';
     if (/iPhone|Mobile|Android/i.test(v)) return 'mobile';
     return 'desktop';
@@ -518,7 +523,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const tzSelected = (el.tzSelect && el.tzSelect.value) || stored.geoTimezone || 'auto';
     const geoTzActive = autoFix
       ? !!(stored.geoSpoofEnabled || (el.geoTzEnabled && el.geoTzEnabled.checked) || (tzSelected && tzSelected !== 'auto'))
-      : !!((el.geoTzEnabled && el.geoTzEnabled.checked) || (tzSelected && tzSelected !== 'auto'));
+      : !!(el.geoTzEnabled && el.geoTzEnabled.checked);
     if (geoTzActive && bundle) {
       bundle.languages = null;
       bundle.acceptLanguage = '';
@@ -814,46 +819,157 @@ document.addEventListener('DOMContentLoaded', () => {
     return res && res.result;
   }
 
+  function matchesHostPattern(hostname, rawPattern) {
+    let dom = String(rawPattern || '').trim().toLowerCase().replace(/^\*:\/\//, 'https://');
+    if (!dom) return false;
+    try { if (dom.includes('://')) dom = new URL(dom).hostname; } catch { return false; }
+    dom = dom.replace(/^\*\./, '').replace(/\/.*$/, '');
+    return !!dom && (hostname === dom || hostname.endsWith('.' + dom));
+  }
+
+  function resolveEffectiveTabState(selectedTab, storedLocal, syncRes) {
+    const base = { ...storedLocal };
+    if (!selectedTab || !selectedTab.url) return { effective: base, scopeLabel: 'Global Default' };
+    let hostname = '';
+    try { hostname = new URL(selectedTab.url).hostname.toLowerCase(); } catch {}
+    const listMode = (syncRes && syncRes.listMode) || 'blacklist';
+    const blockList = (syncRes && syncRes.blockList) || [];
+    const whiteList = (syncRes && syncRes.whiteList) || [];
+    const inBlock = blockList.some(b => matchesHostPattern(hostname, b.website));
+    const inWhite = whiteList.some(w => matchesHostPattern(hostname, w.website));
+    if ((listMode === 'blacklist' && inBlock) || (listMode === 'whitelist' && !inWhite) || matchesHostPattern(hostname, 'proxyium.com')) {
+      return {
+        effective: {
+          ...base,
+          uaSpoofEnabled: false,
+          jsProtectEnabled: false,
+          hardwareHarmonizeEnabled: false,
+          geoSpoofEnabled: false,
+          safetyNetSpoofEnabled: false,
+          webAuthnSpoofEnabled: false
+        },
+        scopeLabel: `Bypassed Host (${hostname})`
+      };
+    }
+
+    const personas = (storedLocal && storedLocal.tabPersonas) || {};
+    const persona = personas[String(selectedTab.id)];
+    const websiteRules = (syncRes && syncRes.websiteRules) || [];
+    const siteGroups = (syncRes && syncRes.siteGroups) || [];
+    let matchedRule = null;
+    let wildcardRule = null;
+    for (const r of websiteRules) {
+      const p = String(r.website || '').trim();
+      if (p === '*') { if (!wildcardRule) wildcardRule = r; continue; }
+      if (p && matchesHostPattern(hostname, p)) { matchedRule = r; break; }
+    }
+    if (!matchedRule) {
+      const grp = siteGroups.find(g => (g.websites || []).some(s => matchesHostPattern(hostname, s)));
+      if (grp) {
+        matchedRule = {
+          website: `Group: ${grp.name}`,
+          userAgent: grp.userAgent,
+          touchPoints: grp.touchPoints || 0,
+          touchSpoofEnabled: (grp.touchPoints || 0) > 0,
+          hardwareCores: grp.hardwareCores,
+          deviceMemory: grp.deviceMemory,
+          uaSpoofEnabled: true,
+          jsProtected: true
+        };
+      } else {
+        matchedRule = wildcardRule;
+      }
+    }
+
+    let scopeLabel = 'Global Default';
+    if (matchedRule) {
+      scopeLabel = `Site Rule (${matchedRule.website})`;
+      base.selectedUA = matchedRule.userAgent || base.selectedUA;
+      base.uaSpoofEnabled = base.uaSpoofEnabled !== false && matchedRule.uaSpoofEnabled !== false;
+      base.activeCategory = matchedRule.userAgent ? inferCategoryFromUa(matchedRule.userAgent, base.activeCategory) : base.activeCategory;
+      if (matchedRule.touchPoints !== undefined) base.maxTouchPoints = matchedRule.touchPoints;
+      if (matchedRule.touchSpoofEnabled !== undefined) base.touchSpoofEnabled = !!matchedRule.touchSpoofEnabled;
+      if (matchedRule.jsProtected !== undefined) base.jsProtectEnabled = !!matchedRule.jsProtected;
+      if (matchedRule.geoSpoofEnabled !== undefined) base.geoSpoofEnabled = !!matchedRule.geoSpoofEnabled;
+      if (matchedRule.geoCoords) base.geoCoords = matchedRule.geoCoords;
+      if (matchedRule.identityBundle && typeof matchedRule.identityBundle === 'object') {
+        base.identityBundle = { ...matchedRule.identityBundle };
+        base.customWebglPreset = '';
+        base.customScreenPreset = '';
+        base.customArch = 'auto';
+        base.customHardwareCores = (matchedRule.hardwareCores && matchedRule.hardwareCores !== 'auto') ? matchedRule.hardwareCores : null;
+        base.customDeviceMemory = (matchedRule.deviceMemory && matchedRule.deviceMemory !== 'auto') ? matchedRule.deviceMemory : null;
+      }
+    }
+    if (persona) {
+      scopeLabel = `Tab Persona (#${selectedTab.id})`;
+      if (persona.ua) base.selectedUA = persona.ua;
+      if (persona.category) base.activeCategory = persona.category;
+      base.uaSpoofEnabled = true;
+      if (persona.identityBundle && typeof persona.identityBundle === 'object') {
+        base.identityBundle = { ...persona.identityBundle };
+        base.customWebglPreset = '';
+        base.customScreenPreset = '';
+        base.customArch = 'auto';
+      }
+      base.customHardwareCores = persona.cores ? String(persona.cores) : null;
+      base.customDeviceMemory = persona.memory ? String(persona.memory) : null;
+      if (persona.geoCoords) { base.geoSpoofEnabled = true; base.geoCoords = persona.geoCoords; }
+      if (persona.geoTimezone) base.geoTimezone = persona.geoTimezone;
+      if (persona.touchPoints !== undefined) {
+        base.touchSpoofEnabled = Number(persona.touchPoints) > 0;
+        base.maxTouchPoints = Number(persona.touchPoints) || 0;
+      }
+    }
+    return { effective: base, scopeLabel };
+  }
+
   async function readProfileDiff() {
     if (!api || !api.storage || !api.scripting || !api.tabs) {
       setCard(el.profileDiff, 'Open this lab from the MorphAgent extension to inspect live tabs.', null);
       return;
     }
 
-    const stored = await api.storage.local.get(CONFIG_KEYS);
+    const stored = await api.storage.local.get(CONFIG_KEYS.concat(['tabPersonas']));
+    const syncRes = (api.storage.sync && api.storage.sync.get)
+      ? await api.storage.sync.get(['websiteRules', 'blockList', 'whiteList', 'listMode', 'siteGroups']).catch(() => ({}))
+      : {};
     await hydrateConfigurator(stored);
 
-    const hasConfiguredUa = !!(stored.selectedUA && stored.selectedUA.trim());
-    const inferredCat = stored.activeCategory || inferCategoryFromUa(stored.selectedUA, 'desktop');
-    const bundle = (identity && hasConfiguredUa) ? identity.buildBundle(stored.selectedUA, inferredCat, {
-      cores: stored.customHardwareCores && stored.customHardwareCores !== 'auto' ? Number(stored.customHardwareCores) : (stored.identityBundle && stored.identityBundle.cores) || null,
-      memory: stored.customDeviceMemory && stored.customDeviceMemory !== 'auto' ? Number(stored.customDeviceMemory) : (stored.identityBundle && stored.identityBundle.memory) || null,
-      webgl: stored.customWebglPreset && identity.WEBGL_PRESETS ? identity.WEBGL_PRESETS[stored.customWebglPreset] : (stored.identityBundle && stored.identityBundle.webgl) || null,
-      screen: stored.customScreenPreset && identity.SCREEN_PRESETS ? identity.SCREEN_PRESETS[stored.customScreenPreset] : (stored.identityBundle && stored.identityBundle.screen) || null,
-      arch: stored.customArch && stored.customArch !== 'auto' ? stored.customArch : ''
-    }) : (stored.identityBundle || null);
+    const webTabs = await populateTargetTabs();
+    const selectedTabId = el.targetTab && el.targetTab.value ? parseInt(el.targetTab.value, 10) : (webTabs[0] && webTabs[0].id);
+    const selectedTabObj = webTabs.find(t => t.id === selectedTabId) || null;
+    const { effective, scopeLabel } = resolveEffectiveTabState(selectedTabObj, stored, syncRes);
 
-    const expUa = hasConfiguredUa ? ((bundle && bundle.ua) || stored.selectedUA) : '';
+    const hasConfiguredUa = !!(effective.selectedUA && effective.selectedUA.trim());
+    const inferredCat = effective.activeCategory || inferCategoryFromUa(effective.selectedUA, 'desktop');
+    const bundle = (identity && hasConfiguredUa) ? identity.buildBundle(effective.selectedUA, inferredCat, {
+      cores: effective.customHardwareCores && effective.customHardwareCores !== 'auto' ? Number(effective.customHardwareCores) : (effective.identityBundle && effective.identityBundle.cores) || null,
+      memory: effective.customDeviceMemory && effective.customDeviceMemory !== 'auto' ? Number(effective.customDeviceMemory) : (effective.identityBundle && effective.identityBundle.memory) || null,
+      webgl: effective.customWebglPreset && identity.WEBGL_PRESETS ? identity.WEBGL_PRESETS[effective.customWebglPreset] : (effective.identityBundle && effective.identityBundle.webgl) || null,
+      screen: effective.customScreenPreset && identity.SCREEN_PRESETS ? identity.SCREEN_PRESETS[effective.customScreenPreset] : (effective.identityBundle && effective.identityBundle.screen) || null,
+      arch: effective.customArch && effective.customArch !== 'auto' ? effective.customArch : ''
+    }) : (effective.identityBundle || null);
+
+    const expUa = hasConfiguredUa ? ((bundle && bundle.ua) || effective.selectedUA) : '';
     const expPlatform = (bundle && bundle.platform) || (identity && expUa ? identity.osPlatformFor(expUa) : '');
     const expScreen = bundle && bundle.screen ? `${bundle.screen.width}x${bundle.screen.height}` : '';
     const expGl = bundle && bundle.webgl ? bundle.webgl.renderer : '';
     const expGpu = bundle && bundle.webgpu ? (bundle.webgpu.description || bundle.webgpu.vendor) : '';
     const expQuotaGiB = bundle && bundle.storageQuotaBytes ? `${Math.round(bundle.storageQuotaBytes / 1073741824)} GiB` : '';
-    const expTz = expectedTzFromSettings(stored);
+    const expTz = expectedTzFromSettings(effective);
     const expPointer = bundle ? (bundle.pointerCoarse ? 'coarse' : 'fine') : '';
 
-    const webTabs = await populateTargetTabs();
-    const selectedTabId = el.targetTab && el.targetTab.value ? parseInt(el.targetTab.value, 10) : (webTabs[0] && webTabs[0].id);
-
     const intendedLines = [
-      `UA Spoofing: ${stored.uaSpoofEnabled !== false ? 'ENABLED' : 'DISABLED'}`,
+      `Active Scope: ${scopeLabel}`,
+      `UA Spoofing: ${effective.uaSpoofEnabled !== false ? 'ENABLED' : 'DISABLED'}`,
       `Profile UA: ${expUa || '(None selected — click Auto-Fix or choose a profile)'}`,
-      `Category / Touch: ${inferredCat} / ${stored.touchSpoofEnabled ? `ON (${stored.maxTouchPoints || 5})` : 'OFF (0)'}`,
+      `Category / Touch: ${inferredCat} / ${effective.touchSpoofEnabled ? `ON (${effective.maxTouchPoints || 5})` : 'OFF (0)'}`,
       `CPU / RAM / Arch: ${(bundle && bundle.cores) || 'auto'}c / ${(bundle && bundle.memory) || 'auto'} GB / ${(bundle && bundle.arch) || 'auto'}`,
       `Screen / Pointer: ${expScreen || 'profile default'} (${expPointer || 'fine'})`,
       `WebGL / WebGPU: ${expGl || 'profile default'}`,
       `Timezone / Locale: ${expTz || 'native (Geo TZ disabled)'}`,
-      `WebAuthn / SafetyNet: ${stored.webAuthnSpoofEnabled !== false ? (stored.webAuthnMode || 'harmonized') : 'disabled'} / ${stored.safetyNetSpoofEnabled !== false ? 'enabled' : 'disabled'}`
+      `WebAuthn / SafetyNet: ${effective.webAuthnSpoofEnabled !== false ? (effective.webAuthnMode || 'harmonized') : 'disabled'} / ${effective.safetyNetSpoofEnabled !== false ? 'enabled' : 'disabled'}`
     ];
 
     if (!selectedTabId) {
@@ -906,8 +1022,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const contradictions = identity && typeof identity.contradictions === 'function'
       ? identity.contradictions(expUa || val.ua, {
           screen: bundle && bundle.screen,
-          touchEnabled: !!stored.touchSpoofEnabled,
-          maxTouchPoints: stored.maxTouchPoints,
+          touchEnabled: !!effective.touchSpoofEnabled,
+          maxTouchPoints: effective.maxTouchPoints,
           languages: val.languages,
           timezone: val.tzName,
           matched: !!expUa
@@ -919,7 +1035,8 @@ document.addEventListener('DOMContentLoaded', () => {
     setCard(
       el.hwOut,
       [
-        `Harmonization: ${stored.hardwareHarmonizeEnabled !== false ? 'ENABLED' : 'DISABLED'}`,
+        `Active Scope: ${scopeLabel}`,
+        `Harmonization: ${effective.hardwareHarmonizeEnabled !== false ? 'ENABLED' : 'DISABLED'}`,
         `Page CPU / RAM: ${val.cores} cores / ${val.memory} GB`,
         `Worker CPU / RAM: ${w.cores || 'n/a'} cores / ${w.memory || 'n/a'} GB`,
         `OS Platform (Page / Worker): ${val.platform} / ${w.platform || 'n/a'}`,
@@ -932,7 +1049,7 @@ document.addEventListener('DOMContentLoaded', () => {
       hwMatch ? 'pass' : 'warn'
     );
 
-    const webglOk = stored.webglProtectEnabled !== false && (!expGl || val.glRenderer === expGl) && (!w.glRenderer || w.glRenderer === 'n/a' || w.glRenderer === val.glRenderer);
+    const webglOk = effective.webglProtectEnabled !== false && (!expGl || val.glRenderer === expGl) && (!w.glRenderer || w.glRenderer === 'n/a' || w.glRenderer === val.glRenderer);
     setCard(
       el.webglOut,
       [
@@ -962,7 +1079,7 @@ document.addEventListener('DOMContentLoaded', () => {
       tzOk ? 'pass' : 'warn'
     );
 
-    const canvasProtected = stored.jsProtectEnabled !== false && stored.canvasProtectEnabled !== false && val.morphActive;
+    const canvasProtected = effective.jsProtectEnabled !== false && effective.canvasProtectEnabled !== false && val.morphActive;
     setCard(
       el.canvasOut,
       `Live Tab Canvas Hash: ${val.canvasHash}\nNoise Shield: ${canvasProtected ? 'ACTIVE (per-domain sub-pixel jitter)' : 'DISABLED / INACTIVE'}`,
@@ -985,7 +1102,7 @@ document.addEventListener('DOMContentLoaded', () => {
       screenOk ? 'pass' : 'warn'
     );
 
-    const mediaProtected = stored.jsProtectEnabled !== false && val.morphActive;
+    const mediaProtected = effective.jsProtectEnabled !== false && val.morphActive;
     setCard(
       el.mediaOut,
       val.mediaLines.join('\n'),
@@ -994,7 +1111,7 @@ document.addEventListener('DOMContentLoaded', () => {
       mediaProtected ? 'pass' : 'warn'
     );
 
-    const drmProtected = stored.jsProtectEnabled !== false && stored.mediaDrmProtectEnabled !== false && val.morphActive;
+    const drmProtected = effective.jsProtectEnabled !== false && effective.mediaDrmProtectEnabled !== false && val.morphActive;
     setCard(
       el.drmOut,
       val.drmLines.join('\n'),
@@ -1003,7 +1120,7 @@ document.addEventListener('DOMContentLoaded', () => {
       drmProtected ? 'pass' : 'warn'
     );
 
-    const batteryOk = !val.battery.supported || (stored.jsProtectEnabled !== false && stored.batteryProtectEnabled !== false && val.battery.pct >= 76 && val.battery.pct <= 85 && !val.battery.charging);
+    const batteryOk = !val.battery.supported || (effective.jsProtectEnabled !== false && effective.batteryProtectEnabled !== false && val.battery.pct >= 76 && val.battery.pct <= 85 && !val.battery.charging);
     setCard(
       el.batteryOut,
       val.battery.supported
@@ -1014,7 +1131,7 @@ document.addEventListener('DOMContentLoaded', () => {
       batteryOk ? 'pass' : 'warn'
     );
 
-    const netProtected = !val.conn || (stored.jsProtectEnabled !== false && stored.webrtcPreventLeakEnabled !== false && val.morphActive);
+    const netProtected = !val.conn || (effective.jsProtectEnabled !== false && effective.webrtcPreventLeakEnabled !== false && val.morphActive);
     setCard(
       el.networkOut,
       val.conn
@@ -1025,7 +1142,7 @@ document.addEventListener('DOMContentLoaded', () => {
       netProtected ? 'pass' : 'warn'
     );
 
-    const rectsOk = stored.jsProtectEnabled !== false && stored.clientRectsProtectEnabled !== false && val.morphActive;
+    const rectsOk = effective.jsProtectEnabled !== false && effective.clientRectsProtectEnabled !== false && val.morphActive;
     setCard(
       el.domOut,
       `${val.rectStr}\nSub-pixel Jitter: ${rectsOk ? 'ACTIVE' : 'DISABLED'}`,
@@ -1034,7 +1151,7 @@ document.addEventListener('DOMContentLoaded', () => {
       rectsOk ? 'pass' : 'warn'
     );
 
-    const fontsOk = stored.jsProtectEnabled !== false && stored.fontProtectEnabled !== false && val.morphActive;
+    const fontsOk = effective.jsProtectEnabled !== false && effective.fontProtectEnabled !== false && val.morphActive;
     setCard(
       el.fontOut,
       `${val.fontStr}\nProbe Font Guard: ${fontsOk ? 'ACTIVE' : 'DISABLED'}`,
@@ -1043,8 +1160,8 @@ document.addEventListener('DOMContentLoaded', () => {
       fontsOk ? 'pass' : 'warn'
     );
 
-    const authExpectedMode = stored.webAuthnSpoofEnabled !== false ? (stored.webAuthnMode || 'harmonized') : 'disabled';
-    const authOk = authExpectedMode !== 'disabled' && (authExpectedMode !== 'concealed' || val.uvpa === false);
+    const authExpectedMode = effective.webAuthnSpoofEnabled !== false ? (effective.webAuthnMode || 'harmonized') : 'disabled';
+    const authOk = authExpectedMode !== 'disabled' && (authExpectedMode !== 'conceal' || val.uvpa === false);
     setCard(
       el.webauthnOut,
       [
@@ -1058,11 +1175,11 @@ document.addEventListener('DOMContentLoaded', () => {
       authOk ? 'pass' : 'warn'
     );
 
-    const safetyOk = stored.safetyNetSpoofEnabled !== false && !val.webdriver && val.cdcCount === 0 && val.toStringCloaked;
+    const safetyOk = effective.safetyNetSpoofEnabled !== false && !val.webdriver && val.cdcCount === 0 && val.toStringCloaked;
     setCard(
       el.safetynetOut,
       [
-        `Configured Guard: ${stored.safetyNetSpoofEnabled !== false ? 'enabled' : 'disabled'}`,
+        `Configured Guard: ${effective.safetyNetSpoofEnabled !== false ? 'enabled' : 'disabled'}`,
         `Page navigator.webdriver: ${val.webdriver}`,
         `Automation CDC Markers Found: ${val.cdcCount}`,
         `Function.toString Cloaked: ${val.toStringCloaked}`,
@@ -1076,8 +1193,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // ------------------------------------------
     // Build Full 9-Surface Parity Diff Table
     // ------------------------------------------
-    const expectedAuthState = authExpectedMode === 'concealed' ? 'uvpa: false' : (authExpectedMode === 'harmonized' ? 'harmonized' : 'native');
-    const uaOk = stored.uaSpoofEnabled !== false && hasConfiguredUa && isRealProfileUa(expUa) && val.ua === expUa && (!w.ua || w.ua === expUa);
+    const expectedAuthState = authExpectedMode === 'conceal' ? 'uvpa: false' : (authExpectedMode === 'harmonized' ? 'harmonized' : 'native');
+    const uaOk = effective.uaSpoofEnabled !== false && hasConfiguredUa && isRealProfileUa(expUa) && val.ua === expUa && (!w.ua || w.ua === expUa);
     const platOk = !!expPlatform && val.platform === expPlatform && (!w.platform || w.platform === val.platform);
     const gpuStorageOk = webglOk && (!expQuotaGiB || val.storageBucketGiB === expQuotaGiB) && (!val.webgpu.present || !expGpu || val.webgpu.desc === expGpu);
     const batNetOk = batteryOk && netProtected;
@@ -1123,14 +1240,14 @@ document.addEventListener('DOMContentLoaded', () => {
     if (el.banner && el.bannerTitle && el.bannerDesc && el.bannerPill) {
       if (failedNames.length) {
         el.banner.className = 'lab-top-bar has-warnings';
-        el.bannerTitle.textContent = `${failedNames.length} inconsistency / leak issue${failedNames.length === 1 ? '' : 's'} detected on the inspected tab`;
+        el.bannerTitle.textContent = `${failedNames.length} inconsistency / leak issue${failedNames.length === 1 ? '' : 's'} detected (${scopeLabel})`;
         el.bannerDesc.textContent = `Issues: ${failedNames.join(', ')}. Click "Auto-Fix All" to synchronize everything.`;
         el.bannerPill.textContent = `${failedNames.length} Issue${failedNames.length === 1 ? '' : 's'}`;
         el.bannerPill.className = 'parity-pill warn';
       } else {
         el.banner.className = 'lab-top-bar all-clean';
-        el.bannerTitle.textContent = 'All 9 spoof surfaces & Workers are synchronized';
-        el.bannerDesc.textContent = 'DNR network headers, page MAIN world, Workers, WebAuthn, and SafetyNet match your configured profile.';
+        el.bannerTitle.textContent = `All 9 spoof surfaces & Workers are synchronized · ${scopeLabel}`;
+        el.bannerDesc.textContent = 'DNR network headers, page MAIN world, Workers, WebAuthn, and SafetyNet match your active profile.';
         el.bannerPill.textContent = 'Synchronized';
         el.bannerPill.className = 'parity-pill pass';
       }

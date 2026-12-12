@@ -123,7 +123,7 @@ button, a, input, select, textarea, [role="button"] { touch-action: manipulation
   color: var(--text-secondary);
   border: 1px solid var(--border-light);
 }
-.extension-container .badge-recommended { color: var(--accent-green); background: var(--accent-green-soft); border-color: rgba(34, 197, 94, 0.25); }
+.extension-container .badge-recommended { color: var(--text-primary); background: var(--bg-well); border-color: var(--border-focus); }
 .extension-container .badge-ultimate { color: var(--accent-red); background: var(--accent-red-soft); border-color: var(--border-danger); }
 
 .extension-container .toggle-switch { width: 34px; height: 19px; }

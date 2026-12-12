@@ -168,7 +168,7 @@
             <div class="feed-title-wrap">
               <span class="live-pulse"></span>
               <h3>Real-Time Fingerprint Interception Feed</h3>
-              <span class="feed-badge canvas" id="feedCounterBadge" style="margin-left: 6px;">0 Events</span>
+              <span class="header-badge" id="feedCounterBadge" style="margin-left: 6px;">0 Events</span>
             </div>
             <div class="feed-actions">
               <button class="btn btn-outline" id="clearFeedBtn" style="height: 28px; font-size: 11px; padding: 4px 10px;">
@@ -1225,6 +1225,13 @@
             <div class="input-group">
               <label for="websiteUrl">WEBSITE URL OR PATTERN</label>
               <input type="text" id="websiteUrl" class="custom-input" placeholder="example.com, *.example.com, or * for every site">
+              <div id="ruleQuickSitesBar" class="rule-quick-sites-bar">
+                <div class="rule-quick-sites-head">
+                  <span id="ruleContextLabel" class="rule-context-label">Select one or multiple target websites (open tabs &amp; wildcards):</span>
+                  <button type="button" class="btn btn-outline" id="ruleSelectOpenTabsBtn" style="height: 24px; font-size: 10.5px; padding: 0 8px;">Select All Open Tabs</button>
+                </div>
+                <div id="ruleSiteChips" class="rule-site-chips"></div>
+              </div>
               <p class="feature-desc" style="margin: 6px 0 0;">A pattern of * applies to every website. A rule for one site overrides * on that site only.</p>
             </div>
             <div class="input-group">
@@ -1298,7 +1305,7 @@
               </label>
               <label class="toggle-switch-wrapper" style="cursor: pointer;">
                 <span class="toggle-switch">
-                  <input type="checkbox" id="jsProtectRule">
+                  <input type="checkbox" id="jsProtectRule" checked>
                   <span class="toggle-slider"></span>
                 </span>
                 Protect JS
@@ -1312,14 +1319,14 @@
               </label>
               <label class="toggle-switch-wrapper" style="cursor: pointer;">
                 <span class="toggle-switch">
-                  <input type="checkbox" id="mediaQueryRule">
+                  <input type="checkbox" id="mediaQueryRule" checked>
                   <span class="toggle-slider"></span>
                 </span>
                 Media Query Spoof
               </label>
               <label class="toggle-switch-wrapper" style="cursor: pointer;">
                 <span class="toggle-switch">
-                  <input type="checkbox" id="timingShieldRule">
+                  <input type="checkbox" id="timingShieldRule" checked>
                   <span class="toggle-slider"></span>
                 </span>
                 Timing Shield

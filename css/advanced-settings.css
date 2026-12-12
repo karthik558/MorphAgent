@@ -613,6 +613,11 @@ body {
   cursor: pointer;
 }
 
+.checkbox-label input[type="checkbox"] {
+  accent-color: var(--accent-red);
+  cursor: pointer;
+}
+
 /* Toggle Switches */
 .toggle-switch-wrapper {
   display: inline-flex;
@@ -2317,4 +2322,56 @@ html.light-mode .mode-tab.active {
 .lab-target-row .select-trigger {
   background: var(--bg-well);
   border-color: var(--border-light);
+}
+
+.rule-quick-sites-bar {
+  margin-top: 8px;
+  padding: 10px 12px;
+  background: var(--bg-well);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.rule-quick-sites-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.rule-context-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.rule-site-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.rule-site-chip {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-light);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: all 0.15s var(--ease);
+}
+.rule-site-chip:hover {
+  border-color: var(--border-focus);
+  color: var(--text-primary);
+}
+.rule-site-chip.active {
+  background: var(--accent-red-soft);
+  border-color: var(--border-danger);
+  color: var(--accent-red);
 }

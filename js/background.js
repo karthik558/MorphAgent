@@ -992,6 +992,7 @@ api.runtime.onMessage.addListener((message, sender, sendResponse) => {
       'selectedUA', 'uaSpoofEnabled', 'maxTouchPoints', 'touchSpoofEnabled',
       'jsBlockEnabled', 'jsProtectEnabled', 'webrtcPreventLeakEnabled',
       'ghostModeEnabled', 'ghostInterval', 'geoSpoofEnabled', 'geoPresetValue', 'geoCoords',
+      'geoTimezone', 'autoHarmonizeTzEnabled', 'applyScope', 'shieldMode',
       'activeCategory', 'uiState',
       'adBlockEnabled', 'adBlockNetworkEnabled', 'dnsProvider', 'dnsCustomEndpoint',
       'adBlockCosmeticEnabled', 'adBlockAntiAdblockEnabled', 'adBlockStats',

@@ -63,8 +63,8 @@
 .hw-telemetry-strip { display: flex; align-items: center; gap: 5px; margin-bottom: 7px; padding: 5px 8px; background: var(--bg-card); border: 1px solid var(--border-light); border-radius: var(--radius-sm); overflow: hidden; }
 .hw-chip { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 999px; background: var(--bg-well); color: var(--text-secondary); font-size: 10px; font-weight: 600; white-space: nowrap; flex-shrink: 0; border: 1px solid var(--border-light); }
 .hw-chip-gpu { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; line-height: 18px; }
-.hw-chip-guard { color: var(--accent-green); background: var(--accent-green-soft); border-color: rgba(34, 197, 94, 0.25); font-weight: 600; }
-.hw-chip-guard.off { color: var(--text-tertiary); background: var(--bg-well); }
+.hw-chip-guard { color: var(--text-primary); background: var(--bg-well); border-color: var(--border-focus); font-weight: 600; }
+.hw-chip-guard.off { color: var(--accent-red); background: var(--accent-red-soft); border-color: var(--border-danger); }
 
 /* Accordion for Power Firewall inside Shield */
 .shield-accordion { border: 1px solid var(--border-light); border-radius: var(--radius-sm); background: var(--bg-well); overflow: hidden; }
