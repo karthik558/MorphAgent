@@ -41,6 +41,7 @@ const browserTypes = {
   }
 };
 
+// Append variants within each platform. Saved selections can refer to their array positions.
 const profiles = {
   mobile: {
     name: 'Mobile Devices',
@@ -164,6 +165,16 @@ const profiles = {
           {
             name: 'iPhone 16e (iOS 27.2.1)',
             ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 27_2_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1',
+            touchPoints: 5
+          },
+          {
+            name: 'Safari 16.6 (iOS 16.6)',
+            ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 16_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.6 Mobile/15E148 Safari/604.1',
+            touchPoints: 5
+          },
+          {
+            name: 'Safari 14.1 (iOS 14.5)',
+            ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 14_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/14.1 Mobile/15E148 Safari/604.1',
             touchPoints: 5
           }
         ]
@@ -333,6 +344,21 @@ const profiles = {
             name: 'Nothing Phone (2a) (Android 15)',
             ua: 'Mozilla/5.0 (Linux; Android 15; A142) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36',
             touchPoints: 10
+          },
+          {
+            name: 'Chrome 158 (Android)',
+            ua: 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36',
+            touchPoints: 10
+          },
+          {
+            name: 'Chrome 120 (Android)',
+            ua: 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36',
+            touchPoints: 10
+          },
+          {
+            name: 'Chrome 96 (Android 11, Pixel 5)',
+            ua: 'Mozilla/5.0 (Linux; Android 11; Pixel 5) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.45 Mobile Safari/537.36',
+            touchPoints: 10
           }
         ]
       }
@@ -380,6 +406,11 @@ const profiles = {
             name: 'iPad 10th Gen (iPadOS 27.2.1)',
             ua: 'Mozilla/5.0 (iPad; CPU OS 27_2_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1',
             touchPoints: 10
+          },
+          {
+            name: 'Safari 16.6 (iPadOS 16.6)',
+            ua: 'Mozilla/5.0 (iPad; CPU OS 16_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.6 Mobile/15E148 Safari/604.1',
+            touchPoints: 10
           }
         ]
       },
@@ -411,6 +442,16 @@ const profiles = {
             name: 'Lenovo Tab P12 Pro',
             ua: 'Mozilla/5.0 (Linux; Android 15; TB-Q706F) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36',
             touchPoints: 10
+          },
+          {
+            name: 'Chrome 158 (Android tablet)',
+            ua: 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36',
+            touchPoints: 10
+          },
+          {
+            name: 'Chrome 96 (Android 11, Galaxy Tab S7)',
+            ua: 'Mozilla/5.0 (Linux; Android 11; SM-T870) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.45 Safari/537.36',
+            touchPoints: 10
           }
         ]
       },
@@ -431,6 +472,11 @@ const profiles = {
           {
             name: 'Microsoft Surface Pro 10',
             ua: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; ARM64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36 Edg/143.0.0.0',
+            touchPoints: 10
+          },
+          {
+            name: 'Edge 109 (Windows 10 tablet)',
+            ua: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; Touch) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/109.0.0.0 Safari/537.36 Edg/109.0.1518.78',
             touchPoints: 10
           }
         ]
@@ -506,6 +552,46 @@ const profiles = {
           {
             name: 'Opera 117 (Windows 11)',
             ua: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 OPR/117.0.0.0',
+            touchPoints: 0
+          },
+          {
+            name: 'Chrome 158 (Windows 10 / 11)',
+            ua: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36',
+            touchPoints: 0
+          },
+          {
+            name: 'Chrome 120 (Windows 10)',
+            ua: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+            touchPoints: 0
+          },
+          {
+            name: 'Chrome 109 (Windows 10)',
+            ua: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/109.0.0.0 Safari/537.36',
+            touchPoints: 0
+          },
+          {
+            name: 'Chrome 96 (Windows 7)',
+            ua: 'Mozilla/5.0 (Windows NT 6.1; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36',
+            touchPoints: 0
+          },
+          {
+            name: 'Edge 120 (Windows 10)',
+            ua: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36 Edg/120.0.0.0',
+            touchPoints: 0
+          },
+          {
+            name: 'Firefox 128 ESR (Windows 10)',
+            ua: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) Gecko/20100101 Firefox/128.0',
+            touchPoints: 0
+          },
+          {
+            name: 'Firefox 115 ESR (Windows 8.1)',
+            ua: 'Mozilla/5.0 (Windows NT 6.3; Win64; x64; rv:115.0) Gecko/20100101 Firefox/115.0',
+            touchPoints: 0
+          },
+          {
+            name: 'Firefox 115 ESR (Windows 7)',
+            ua: 'Mozilla/5.0 (Windows NT 6.1; Win64; x64; rv:115.0) Gecko/20100101 Firefox/115.0',
             touchPoints: 0
           }
         ]
@@ -600,6 +686,21 @@ const profiles = {
             name: 'Firefox 140 (macOS Sequoia)',
             ua: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 15.7; rv:140.0) Gecko/20100101 Firefox/140.0',
             touchPoints: 0
+          },
+          {
+            name: 'Safari 15.6 (macOS Monterey)',
+            ua: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.6 Safari/605.1.15',
+            touchPoints: 0
+          },
+          {
+            name: 'Chrome 120 (macOS)',
+            ua: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+            touchPoints: 0
+          },
+          {
+            name: 'Firefox 115 ESR (macOS)',
+            ua: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7; rv:115.0) Gecko/20100101 Firefox/115.0',
+            touchPoints: 0
           }
         ]
       },
@@ -636,6 +737,21 @@ const profiles = {
           {
             name: 'Firefox 142 (Linux)',
             ua: 'Mozilla/5.0 (X11; Linux x86_64; rv:142.0) Gecko/20100101 Firefox/142.0',
+            touchPoints: 0
+          },
+          {
+            name: 'Chrome 158 (Linux)',
+            ua: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36',
+            touchPoints: 0
+          },
+          {
+            name: 'Chrome 120 (Linux)',
+            ua: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+            touchPoints: 0
+          },
+          {
+            name: 'Firefox 115 ESR (Linux)',
+            ua: 'Mozilla/5.0 (X11; Linux x86_64; rv:115.0) Gecko/20100101 Firefox/115.0',
             touchPoints: 0
           }
         ]

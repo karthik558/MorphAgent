@@ -455,7 +455,7 @@ html.mobile .extension-container {
   border: 1px solid rgba(255, 9, 5, 0.25);
 }
 
-.toggle-switch { margin-left: auto; }
+.feature-row .toggle-switch { margin-left: auto; }
 
 /* Sub controls */
 .sub-controls {

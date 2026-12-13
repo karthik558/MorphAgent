@@ -40,6 +40,7 @@ function startPopup() {
   const webAuthnModeSelect = document.getElementById('webauthn-mode-select');
   const safetyNetSpoofToggle = document.getElementById('safetynet-spoof-toggle');
   const uaSpoofToggle = document.getElementById('ua-spoof-toggle');
+  const deviceUAToggle = document.getElementById('device-ua-toggle');
   const hwChipCpu = document.getElementById('hw-chip-cpu');
   const hwChipRam = document.getElementById('hw-chip-ram');
   const hwChipGpu = document.getElementById('hw-chip-gpu');
@@ -59,6 +60,7 @@ function startPopup() {
       tab.setAttribute('aria-selected', String(active));
       document.getElementById(tab.getAttribute('aria-controls')).hidden = !active;
     }
+    if (selected.id === 'tab-identity') updateStealthCount();
     viewport.scrollTop = 0;
   }
   tabs.forEach((tab, index) => {
@@ -177,7 +179,8 @@ function startPopup() {
   initTheme();
 
   function updateUASpoofUIState() {
-    const enabled = uaSpoofToggle ? uaSpoofToggle.checked : true;
+    const enabled = uaSpoofToggle.checked;
+    deviceUAToggle.checked = enabled;
     if (customUAInput) {
       customUAInput.disabled = !enabled;
       customUAInput.style.opacity = enabled ? '1' : '0.5';
@@ -222,9 +225,12 @@ function startPopup() {
     }
   }
 
-  if (uaSpoofToggle) {
-    uaSpoofToggle.addEventListener('change', updateUASpoofUIState);
-  }
+  // Both controls bubble to the same form save handler.
+  uaSpoofToggle.addEventListener('change', updateUASpoofUIState);
+  deviceUAToggle.addEventListener('change', () => {
+    uaSpoofToggle.checked = deviceUAToggle.checked;
+    updateUASpoofUIState();
+  });
 
   // Scope Selection Handlers
   if (btnCurrentTab && btnAllTabs) {
@@ -1349,6 +1355,14 @@ function startPopup() {
     let variants = profileSelect.activeVariants || profilesFor(category, platform, browserType);
     let resolvedIndex = numericIndex;
     let profile = Number.isInteger(resolvedIndex) ? variants[resolvedIndex] : null;
+    // Appended catalog entries can shift the positions of user-created profiles.
+    if (fallbackUA && profile?.ua !== fallbackUA) {
+      const savedIndex = variants.findIndex(item => item.ua === fallbackUA);
+      if (savedIndex >= 0) {
+        resolvedIndex = savedIndex;
+        profile = variants[savedIndex];
+      }
+    }
     if (!profile) {
       const full = profilesFor(category, platform, null);
       const fromFull = Number.isInteger(resolvedIndex) ? full[resolvedIndex] : null;
@@ -1599,6 +1613,7 @@ function startPopup() {
     btnCurrentTab.classList.remove('btn-ghost');
     btnAllTabs.classList.add('btn-ghost');
     btnAllTabs.classList.remove('btn-solid');
+    updateStealthCount();
     isInitialized = true;
   }
 
@@ -1790,6 +1805,7 @@ function startPopup() {
         btnAllTabs.classList.add('btn-ghost');
         btnAllTabs.classList.remove('btn-solid');
       }
+      updateStealthCount();
       isInitialized = true;
     }
 
@@ -2404,7 +2420,12 @@ function startPopup() {
     });
   }
 
-  // Start Popup Enhancements: Collapsible Accordions, Profile Search/Pins, Active-Tab Status & Persona Isolation
+  function updateStealthCount() {
+    const switches = document.querySelectorAll('#sec-identity .toggle-switch input');
+    const active = [...switches].filter(input => input.checked).length;
+    document.getElementById('stealth-active-count').textContent = `${active} of ${switches.length} controls on`;
+  }
+
   function initEnhancedPopupControls() {
     const searchInput = document.getElementById('profile-search');
     const searchResults = document.getElementById('profile-search-results');
@@ -2414,14 +2435,6 @@ function startPopup() {
     const tabHostEl = document.getElementById('popup-tab-host');
     const tabStateEl = document.getElementById('popup-tab-state');
     const tabJumpBtn = document.getElementById('popup-tab-jump');
-    const stealthCountEl = document.getElementById('stealth-active-count');
-
-    const updateStealthCount = () => {
-      if (!stealthCountEl) return;
-      const ids = ['ua-spoof-toggle', 'touch-toggle', 'js-block-toggle', 'js-protect-toggle', 'webauthn-spoof-toggle', 'safetynet-spoof-toggle', 'geo-toggle', 'rtc-protect-toggle', 'ghost-mode-toggle'];
-      const active = ids.filter(id => document.getElementById(id)?.checked).length;
-      stealthCountEl.textContent = `${active} of ${ids.length} controls on`;
-    };
     updateStealthCount();
     form.addEventListener('change', updateStealthCount);
 
@@ -2462,10 +2475,9 @@ function startPopup() {
         browserSelect.value = targetBrowser;
       }
       populateProfiles(item.cat, item.plat, currentBrowser);
-      const filteredIdx = flatProfiles.filter(p => p.cat === item.cat && p.plat === item.plat && (currentBrowser === 'all' || p.browser === currentBrowser))
-        .findIndex(p => p.ua === item.ua);
-      selectProfile(item.cat, item.plat, filteredIdx >= 0 ? filteredIdx : 0, currentBrowser, item.ua);
-      customUAInput.value = item.ua;
+      const variant = profilesData[item.cat].platforms[item.plat].variants[item.index];
+      const filteredIdx = profileSelect.activeVariants.indexOf(variant);
+      selectProfile(item.cat, item.plat, filteredIdx, currentBrowser, item.ua);
       if (isInitialized) saveSettings();
       if (searchResults) searchResults.hidden = true;
       if (searchInput) searchInput.value = '';
