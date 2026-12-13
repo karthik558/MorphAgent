@@ -2983,10 +2983,10 @@ document.addEventListener('DOMContentLoaded', () => {
     option.value = 'all';
     option.textContent = 'Default / All';
     browserSelect.appendChild(option);
-    // For simplicity, we just use "Default / All" in advanced settings unless we copy browserTypes
+    const variants = profilesStructured[categorySelect.value].platforms[platKey].variants;
     if (typeof browserTypes !== 'undefined') {
       Object.entries(browserTypes).forEach(([bKey, bVal]) => {
-        if (bKey !== 'all' && (bVal.platforms.includes('all') || bVal.platforms.includes(platKey))) {
+        if (bKey !== 'all' && filterProfilesByBrowser(variants, bKey).length) {
           const opt = document.createElement('option');
           opt.value = bKey;
           opt.textContent = bVal.name;
@@ -2995,56 +2995,6 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }
   });
-
-  function filterProfilesByBrowser(profilesList, browserType) {
-    if (typeof browserTypes === 'undefined') return profilesList;
-    const bObj = browserTypes[browserType];
-    if (!bObj) return profilesList;
-
-    const patterns = bObj.patterns || (bObj.pattern ? [bObj.pattern] : []);
-
-    const filtered = profilesList.filter(profile => {
-      if (!profile.ua) return false;
-      if (browserType === 'safari') {
-        return profile.ua.includes('Safari') &&
-          !profile.ua.includes('Chrome') &&
-          !profile.ua.includes('Edg') &&
-          !profile.ua.includes('OPR') &&
-          !profile.ua.includes('CriOS');
-      }
-      return patterns.some(pat => pat && profile.ua.includes(pat));
-    });
-
-    if (filtered.length > 0) return filtered;
-
-    return profilesList.map(profile => {
-      let newUA = profile.ua;
-      if (browserType === 'chrome') {
-        if (newUA.includes('iPhone') || newUA.includes('iPad')) {
-          newUA = newUA.replace(/Version\/[0-9.]+(\s+Mobile\/[A-Z0-9]+)?\s+Safari\/[0-9.]+/, 'CriOS/158.0.8127.35 Mobile/15E148 Safari/604.1');
-        } else {
-          newUA = newUA.replace(/Version\/[0-9.]+\s+Safari\/[0-9.]+/, 'Chrome/145.0.0.0 Safari/537.36');
-        }
-      } else if (browserType === 'firefox') {
-        if (newUA.includes('iPhone') || newUA.includes('iPad')) {
-          newUA = newUA.replace(/Version\/[0-9.]+(\s+Mobile\/[A-Z0-9]+)?\s+Safari\/[0-9.]+/, 'FxiOS/142.0 Mobile/15E148 Safari/604.1');
-        } else {
-          newUA = newUA.replace(/Version\/[0-9.]+\s+Safari\/[0-9.]+/, 'Firefox/142.0');
-        }
-      } else if (browserType === 'edge') {
-        if (newUA.includes('iPhone') || newUA.includes('iPad')) {
-          newUA = newUA.replace(/Version\/[0-9.]+(\s+Mobile\/[A-Z0-9]+)?\s+Safari\/[0-9.]+/, 'EdgiOS/145.0.3211.55 Mobile/15E148 Safari/604.1');
-        } else {
-          newUA = newUA.replace(/Version\/[0-9.]+\s+Safari\/[0-9.]+/, 'Chrome/145.0.0.0 Safari/537.36 Edg/145.0.3211.55');
-        }
-      }
-      return {
-        ...profile,
-        name: profile.name.includes('(') ? profile.name : `${profile.name} (${bObj.name || browserType})`,
-        ua: newUA
-      };
-    });
-  }
 
   browserSelect.addEventListener('change', (e) => {
     const catKey = categorySelect.value;

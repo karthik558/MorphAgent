@@ -1,15 +1,8 @@
 // Profile facts for the popup, network rules, and page spoof. Opt-in: nothing here runs until a profile is matched.
 
-export const BUNDLED_VERSIONS = {
-  crios: '158.0.8127.35',
-  chrome: '158.0.8127.35',
-  fxios: '144.0',
-  firefox: '144.0',
-  edgios: '146.0.3250.70',
-  edga: '146.0.3250.70',
-  edg: '146.0.3250.70',
-  safari: '27.2'
-};
+import './current-profiles.js';
+
+export const BUNDLED_VERSIONS = globalThis.MorphCurrent.versions;
 
 function major(version) {
   const value = Number(String(version || '').split('.')[0]);
@@ -27,7 +20,12 @@ export function refreshUserAgent(ua) {
   let next = String(ua || '');
   if (!next) return next;
   next = bumpToken(next, 'CriOS', BUNDLED_VERSIONS.crios);
-  next = bumpToken(next, 'Chrome', BUNDLED_VERSIONS.chrome);
+  const chromeVersion = /EdgA\//.test(next) ? BUNDLED_VERSIONS.edga
+    : /Edg\//.test(next) ? BUNDLED_VERSIONS.edg
+    : /Android/.test(next) ? BUNDLED_VERSIONS.android
+    : /CrOS/.test(next) ? BUNDLED_VERSIONS.chromeos
+    : /Linux/.test(next) ? BUNDLED_VERSIONS.linux : BUNDLED_VERSIONS.chrome;
+  next = bumpToken(next, 'Chrome', chromeVersion);
   next = bumpToken(next, 'FxiOS', BUNDLED_VERSIONS.fxios);
   next = bumpToken(next, 'Firefox', BUNDLED_VERSIONS.firefox);
   next = bumpToken(next, 'EdgiOS', BUNDLED_VERSIONS.edgios);

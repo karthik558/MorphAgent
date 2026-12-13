@@ -27,6 +27,8 @@ const puppeteer = require('puppeteer');
     await wait(() => !document.querySelector('#profile-select-trigger').disabled);
     assert.equal(await page.$eval('#ua-spoof-toggle', el => el.checked), true);
 
+    const current = await page.$eval('#custom-ua', el => el.value);
+    assert.match(current, /Windows NT 10.*Chrome\/160\./);
     const name = 'Chrome 96 (Windows 7)';
     await page.type('#profile-search', name);
     await page.click('.profile-search-item');
@@ -39,6 +41,10 @@ const puppeteer = require('puppeteer');
     await page.reload();
     await wait(ua => document.querySelector('#custom-ua').value === ua, ua);
     assert.equal(await page.$eval('#profile-select', el => el.selectedOptions[0].textContent), name);
+    assert.equal(await page.$eval('#use-current-profile', el => el.innerText), 'Use Chrome 160');
+    await page.click('#use-current-profile');
+    await wait(async current => (await chrome.storage.local.get('selectedUA')).selectedUA === current, current);
+    assert.equal(await page.$eval('#use-current-profile', el => el.hidden), true);
     await page.click('#tab-identity');
     await page.click('#ua-spoof-toggle + .toggle-slider');
     await page.click('#tab-device');
@@ -52,6 +58,10 @@ const puppeteer = require('puppeteer');
     ]) {
       await page.goto(origin + '/' + url);
       await wait(id => document.querySelector(id).options.length > 1, category);
+      if (url === 'spoof_test.html') {
+        await wait(id => document.querySelector(id).value === 'desktop', category);
+        assert.equal(await page.$eval(platform, el => el.value), 'windows');
+      }
       await page.select(category, 'desktop');
       await page.select(platform, 'windows');
       await page.select(filter, 'chrome');

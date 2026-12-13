@@ -25,6 +25,7 @@ function startPopup() {
   const browserSelect = document.getElementById('browser-select');
   const platformSelect = document.getElementById('platform-select');
   const profileSelect = document.getElementById('profile-select');
+  const useCurrent = document.getElementById('use-current-profile');
   const customUAInput = document.getElementById('custom-ua');
   const touchToggle = document.getElementById('touch-toggle');
   const touchControls = document.getElementById('touch-controls');
@@ -181,6 +182,7 @@ function startPopup() {
   function updateUASpoofUIState() {
     const enabled = uaSpoofToggle.checked;
     deviceUAToggle.checked = enabled;
+    useCurrent.disabled = !enabled;
     if (customUAInput) {
       customUAInput.disabled = !enabled;
       customUAInput.style.opacity = enabled ? '1' : '0.5';
@@ -1163,63 +1165,6 @@ function startPopup() {
 
 
 
-  // Filter profiles by browser type with multi-pattern support and smart fallback
-  function filterProfilesByBrowser(profilesList, browserType) {
-    if (!browserType || browserType === 'all') {
-      return profilesList;
-    }
-
-    const bObj = availableBrowserTypes[browserType];
-    if (!bObj) return profilesList;
-
-    const patterns = bObj.patterns || (bObj.pattern ? [bObj.pattern] : []);
-
-    const filtered = profilesList.filter(profile => {
-      if (!profile.ua) return false;
-      if (browserType === 'safari') {
-        return profile.ua.includes('Safari') &&
-          !profile.ua.includes('Chrome') &&
-          !profile.ua.includes('Edg') &&
-          !profile.ua.includes('OPR') &&
-          !profile.ua.includes('CriOS');
-      }
-      return patterns.some(pat => pat && profile.ua.includes(pat));
-    });
-
-    if (filtered.length > 0) {
-      return filtered;
-    }
-
-    // Dynamic adaptation fallback so no dropdown is ever blank!
-    return profilesList.map(profile => {
-      let newUA = profile.ua;
-      if (browserType === 'chrome') {
-        if (newUA.includes('iPhone') || newUA.includes('iPad')) {
-          newUA = newUA.replace(/Version\/[0-9.]+(\s+Mobile\/[A-Z0-9]+)?\s+Safari\/[0-9.]+/, 'CriOS/158.0.8127.35 Mobile/15E148 Safari/604.1');
-        } else {
-          newUA = newUA.replace(/Version\/[0-9.]+\s+Safari\/[0-9.]+/, 'Chrome/145.0.0.0 Safari/537.36');
-        }
-      } else if (browserType === 'firefox') {
-        if (newUA.includes('iPhone') || newUA.includes('iPad')) {
-          newUA = newUA.replace(/Version\/[0-9.]+(\s+Mobile\/[A-Z0-9]+)?\s+Safari\/[0-9.]+/, 'FxiOS/142.0 Mobile/15E148 Safari/604.1');
-        } else {
-          newUA = newUA.replace(/Version\/[0-9.]+\s+Safari\/[0-9.]+/, 'Firefox/142.0');
-        }
-      } else if (browserType === 'edge') {
-        if (newUA.includes('iPhone') || newUA.includes('iPad')) {
-          newUA = newUA.replace(/Version\/[0-9.]+(\s+Mobile\/[A-Z0-9]+)?\s+Safari\/[0-9.]+/, 'EdgiOS/145.0.3211.55 Mobile/15E148 Safari/604.1');
-        } else {
-          newUA = newUA.replace(/Version\/[0-9.]+\s+Safari\/[0-9.]+/, 'Chrome/145.0.0.0 Safari/537.36 Edg/145.0.3211.55');
-        }
-      }
-      return {
-        ...profile,
-        name: profile.name.includes('(') ? profile.name : `${profile.name} (${bObj.name || browserType})`,
-        ua: newUA
-      };
-    });
-  }
-
   // Device Category Selection
   function initDeviceCards() {
     deviceCards.forEach(card => {
@@ -1250,6 +1195,7 @@ function startPopup() {
     currentPlatform = null; // Reset platform when category changes
     currentBrowser = null; // Reset browser when category changes
 
+    useCurrent.hidden = true;
     // Populate platforms for this category
     populatePlatforms(category);
   }
@@ -1299,7 +1245,7 @@ function startPopup() {
       const shouldShow = browser.platforms.includes('all') ||
         browser.platforms.includes(currentPlatform);
 
-      if (shouldShow) {
+      if (shouldShow && profilesFor(currentCategory, currentPlatform, browserKey).length) {
         const option = document.createElement('option');
         option.value = browserKey;
         option.textContent = browser.name;
@@ -1309,6 +1255,7 @@ function startPopup() {
   }
 
   function populateProfiles(category, platform, browserType) {
+    useCurrent.hidden = true;
     // Clear existing options
     profileSelect.innerHTML = '<option value="">Select profile...</option>';
 
@@ -1317,19 +1264,7 @@ function startPopup() {
       return;
     }
 
-    let variants = profilesData[category].platforms[platform].variants;
-
-    if (!variants || variants.length === 0) {
-      console.warn('No variants found for:', category, platform);
-      return;
-    }
-
-    // Filter by browser type if selected
-    if (browserType && browserType !== 'all') {
-      variants = filterProfilesByBrowser(variants, browserType);
-    }
-    const forks = forkedProfiles.filter(item => item.category === category && item.platform === platform);
-    variants = variants.concat(browserType && browserType !== 'all' ? filterProfilesByBrowser(forks, browserType) : forks);
+    const variants = profilesFor(category, platform, browserType);
 
     // Cache active variants list for selectProfile lookup
     profileSelect.activeVariants = variants;
@@ -1350,37 +1285,43 @@ function startPopup() {
     return filterProfilesByBrowser(combined, browserType);
   }
 
+  function restoreProfileByUA(ua, category) {
+    const match = findProfileMatch(ua, category);
+    if (!match) {
+      customUAInput.value = ua || '';
+      return;
+    }
+    selectCategory(match.catKey);
+    currentPlatform = platformSelect.value = match.platKey;
+    updateBrowserOptions();
+    populateProfiles(match.catKey, match.platKey, null);
+    selectProfile(match.catKey, match.platKey, match.idx, null);
+  }
+
   function selectProfile(category, platform, index, browserType = null, fallbackUA = '') {
     const numericIndex = typeof index === 'number' ? index : parseInt(index, 10);
     let variants = profileSelect.activeVariants || profilesFor(category, platform, browserType);
     let resolvedIndex = numericIndex;
     let profile = Number.isInteger(resolvedIndex) ? variants[resolvedIndex] : null;
-    // Appended catalog entries can shift the positions of user-created profiles.
+    // A saved UA is authoritative when a release adds profiles ahead of it.
     if (fallbackUA && profile?.ua !== fallbackUA) {
-      const savedIndex = variants.findIndex(item => item.ua === fallbackUA);
-      if (savedIndex >= 0) {
-        resolvedIndex = savedIndex;
-        profile = variants[savedIndex];
-      }
-    }
-    if (!profile) {
-      const full = profilesFor(category, platform, null);
-      const fromFull = Number.isInteger(resolvedIndex) ? full[resolvedIndex] : null;
-      const wanted = fallbackUA || (customUAInput && customUAInput.value.trim()) || '';
-      const byUA = wanted ? (variants.find(item => item.ua === wanted) || full.find(item => item.ua === wanted)) : null;
-      profile = fromFull || byUA || null;
-      if (!profile) return;
-      if (!variants.includes(profile)) {
-        currentBrowser = null;
-        if (browserSelect) browserSelect.value = 'all';
+      resolvedIndex = variants.findIndex(item => item.ua === fallbackUA);
+      if (resolvedIndex < 0 && browserType && browserType !== 'all') {
+        currentBrowser = browserType = null;
+        browserSelect.value = 'all';
         populateProfiles(category, platform, null);
-        variants = profileSelect.activeVariants || full;
-        browserType = null;
+        variants = profileSelect.activeVariants;
+        resolvedIndex = variants.findIndex(item => item.ua === fallbackUA);
       }
-      resolvedIndex = variants.findIndex(item => item === profile || (item.name === profile.name && item.ua === profile.ua));
-      if (resolvedIndex < 0) return;
+      if (resolvedIndex < 0) {
+        selectedProfile = null;
+        profileSelect.value = '';
+        customUAInput.value = fallbackUA;
+        return;
+      }
       profile = variants[resolvedIndex];
     }
+    if (!profile) return;
 
     selectedProfile = { category, platform, index: resolvedIndex, profile, browserType };
 
@@ -1399,6 +1340,20 @@ function startPopup() {
       browserSelect.value = browserType || 'all';
     }
     profileSelect.value = resolvedIndex;
+    // Offer an update without silently replacing a saved compatibility profile.
+    const family = profileBrowser(profile.ua);
+    const latest = variants.findIndex(item => profileBrowser(item.ua) === family);
+    const version = ua => family === 'safari'
+      ? ua.match(/Version\/(\d+(?:\.\d+)?)/)?.[1]
+      : ua.match(/(?:Edg(?:iOS|A|e)?|Firefox|FxiOS|CriOS|OPR)\/(\d+)/)?.[1] || ua.match(/Chrome\/(\d+)/)?.[1];
+    const current = version(variants[latest].ua);
+    const saved = version(profile.ua);
+    useCurrent.hidden = !(availableBrowserTypes[family] && family !== 'all' && current && saved &&
+      current.localeCompare(saved, 'en', { numeric: true }) > 0);
+    if (!useCurrent.hidden) {
+      useCurrent.textContent = `Use ${availableBrowserTypes[family].name.replace(/^(Google|Microsoft|Mozilla) /, '')} ${current}`;
+      useCurrent.value = String(latest);
+    }
     updateHardwareStrip({ selectedUA: profile.ua, activeCategory: category });
   }
 
@@ -1407,6 +1362,11 @@ function startPopup() {
     return /^[a-z0-9.-]+\.[a-z]{2,}$/.test(domain) && !domain.includes('..') ? domain : '';
   }
 
+  useCurrent.addEventListener('click', () => {
+    profileSelect.value = useCurrent.value;
+    profileSelect.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+
   // Event Listeners for selects
   platformSelect.addEventListener('change', (e) => {
     const platform = e.target.value;
@@ -1414,7 +1374,8 @@ function startPopup() {
 
     if (platform && currentCategory) {
       updateBrowserOptions();
-      populateProfiles(currentCategory, platform, currentBrowser || null);
+      currentBrowser = null;
+      populateProfiles(currentCategory, platform, currentBrowser);
     } else {
       browserSelect.innerHTML = '<option value="">Select browser...</option>';
       profileSelect.innerHTML = '<option value="">Select profile...</option>';
@@ -1551,31 +1512,12 @@ function startPopup() {
         populateProfiles(category, platform, browserType || null);
         if (profileIndex !== null && profileIndex !== undefined) {
           selectProfile(category, platform, profileIndex, browserType || null, rule.userAgent || '');
+        } else {
+          customUAInput.value = rule.userAgent || '';
         }
       }
     } else {
-      // Fallback: find matching profile by UA string
-      let foundProfile = false;
-
-      Object.keys(profilesData).forEach(category => {
-        Object.keys(profilesData[category].platforms || {}).forEach(platform => {
-          profilesData[category].platforms[platform].variants.forEach((profile, index) => {
-            if (!foundProfile && profile.ua === rule.userAgent) {
-              selectCategory(category);
-              currentPlatform = platform;
-              platformSelect.value = platform;
-              updateBrowserOptions();
-              populateProfiles(category, platform, null);
-              selectProfile(category, platform, index, null);
-              foundProfile = true;
-            }
-          });
-        });
-      });
-
-      if (!foundProfile) {
-        customUAInput.value = rule.userAgent || '';
-      }
+      restoreProfileByUA(rule.userAgent, rule.activeCategory);
     }
 
     touchToggle.checked = rule.touchSpoofEnabled !== undefined ? !!rule.touchSpoofEnabled : false;
@@ -1635,31 +1577,12 @@ function startPopup() {
             populateProfiles(category, platform, browserType || null);
             if (profileIndex !== null && profileIndex !== undefined) {
               selectProfile(category, platform, profileIndex, browserType || null, settings.selectedUA || '');
+            } else {
+              customUAInput.value = settings.selectedUA || '';
             }
           }
         } else {
-          // Fallback: find matching profile by UA string
-          let foundProfile = false;
-
-          Object.keys(profilesData).forEach(category => {
-            Object.keys(profilesData[category].platforms || {}).forEach(platform => {
-              profilesData[category].platforms[platform].variants.forEach((profile, index) => {
-                if (!foundProfile && profile.ua === settings.selectedUA) {
-                  selectCategory(category);
-                  currentPlatform = platform;
-                  platformSelect.value = platform;
-                  updateBrowserOptions();
-                  populateProfiles(category, platform, null);
-                  selectProfile(category, platform, index, null);
-                  foundProfile = true;
-                }
-              });
-            });
-          });
-
-          if (!foundProfile) {
-            customUAInput.value = settings.selectedUA || '';
-          }
+          restoreProfileByUA(settings.selectedUA, settings.activeCategory);
         }
 
         if (isTunnelTab) {
@@ -2211,6 +2134,7 @@ function startPopup() {
 
   // Custom UA input changes
   customUAInput.addEventListener('input', () => {
+    useCurrent.hidden = true;
     // Clear profile selection when user types custom UA
     if (customUAInput.value.trim() && selectedProfile) {
       profileSelect.value = '';
@@ -2447,13 +2371,14 @@ function startPopup() {
           const list = Array.isArray(platObj.variants) ? platObj.variants : [];
           list.forEach((p, idx) => {
             const label = p.name || p.title || 'Profile';
-            const browserTag = p.browser || (/Firefox|FxiOS/i.test(p.ua || '') ? 'firefox' : /Edg/i.test(p.ua || '') ? 'edge' : /Safari/i.test(p.ua || '') && !/Chrome|CriOS/i.test(p.ua || '') ? 'safari' : 'chrome');
+            const browserTag = p.browser || profileBrowser(p.ua);
+            const filter = browserTypes[browserTag] ? browserTag : 'all';
             flatProfiles.push({
               cat,
               plat: platKey,
               platName: platObj.name || platKey,
               title: label,
-              browser: browserTag,
+              browser: filter,
               ua: p.ua || '',
               index: idx,
               haystack: `${cat} ${platObj.name || platKey} ${label} ${browserTag} ${p.ua || ''}`.toLowerCase()

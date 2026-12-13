@@ -1,6 +1,7 @@
 // Enhanced Device/Browser Profiles for UA Spoofing (2026 Edition)
 // Organized by categories with platform subcategories
-// Mobile catalog reviewed 2026-11-13; sources and UA-template limits: docs/device-catalog.md
+if (typeof module !== 'undefined' && module.exports) require('./current-profiles.js');
+const { versions, uas, major } = globalThis.MorphCurrent;
 
 // Browser types with their typical patterns
 const browserTypes = {
@@ -41,7 +42,7 @@ const browserTypes = {
   }
 };
 
-// Append variants within each platform. Saved selections can refer to their array positions.
+// List current releases first. The popup restores saved choices by UA before index.
 const profiles = {
   mobile: {
     name: 'Mobile Devices',
@@ -50,32 +51,48 @@ const profiles = {
       ios: {
         name: 'iOS Devices',
         variants: [
-          // Current Apple lineup (verified November 2026)
+          // Safari identifies the OS, not the individual iPhone model.
           {
-            name: 'iPhone 18 Pro Max (iOS 27.2.1)',
-            ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 27_2_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1',
+            name: `iPhone 18 Pro Max (iOS ${versions.appleOS})`,
+            ua: uas.iosSafari,
             touchPoints: 5
           },
           {
-            name: 'iPhone 18 Pro (iOS 27.2.1)',
-            ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 27_2_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1',
+            name: `iPhone 18 Pro (iOS ${versions.appleOS})`,
+            ua: uas.iosSafari,
             touchPoints: 5
           },
           {
-            name: 'iPhone Duo (iOS 27.2.1)',
-            ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 27_2_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1',
+            name: `iPhone Duo (iOS ${versions.appleOS})`,
+            ua: uas.iosSafari,
             touchPoints: 5
           },
           {
-            name: 'iPhone Air (iOS 27.2.1)',
-            ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 27_2_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1',
+            name: `iPhone Air (iOS ${versions.appleOS})`,
+            ua: uas.iosSafari,
             touchPoints: 5
           },
           {
-            name: 'iPhone 17 (iOS 27.2.1)',
-            ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 27_2_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1',
+            name: `iPhone 17 (iOS ${versions.appleOS})`,
+            ua: uas.iosSafari,
             touchPoints: 5
           },
+          { name: `iPhone 18 Pro Max (Chrome ${major(versions.crios)})`, ua: uas.iosChrome, touchPoints: 5 },
+          { name: `iPhone 18 Pro Max (Firefox ${major(versions.fxios)})`, ua: uas.iosFirefox, touchPoints: 5 },
+          { name: `iPhone 18 Pro Max (Edge ${major(versions.edgios)})`, ua: uas.iosEdge, touchPoints: 5 },
+          { name: `iPhone 18 Pro (Chrome ${major(versions.crios)})`, ua: uas.iosChrome, touchPoints: 5 },
+          { name: `iPhone 18 Pro (Firefox ${major(versions.fxios)})`, ua: uas.iosFirefox, touchPoints: 5 },
+          { name: `iPhone 18 Pro (Edge ${major(versions.edgios)})`, ua: uas.iosEdge, touchPoints: 5 },
+          { name: `iPhone Duo (Chrome ${major(versions.crios)})`, ua: uas.iosChrome, touchPoints: 5 },
+          { name: `iPhone Duo (Firefox ${major(versions.fxios)})`, ua: uas.iosFirefox, touchPoints: 5 },
+          { name: `iPhone Duo (Edge ${major(versions.edgios)})`, ua: uas.iosEdge, touchPoints: 5 },
+          { name: `iPhone 17 Pro Max (Chrome ${major(versions.crios)})`, ua: uas.iosChrome, touchPoints: 5 },
+          { name: `iPhone 17 Pro Max (Firefox ${major(versions.fxios)})`, ua: uas.iosFirefox, touchPoints: 5 },
+          { name: `iPhone 17 Pro Max (Edge ${major(versions.edgios)})`, ua: uas.iosEdge, touchPoints: 5 },
+          { name: `iPhone 17 Pro (Chrome ${major(versions.crios)})`, ua: uas.iosChrome, touchPoints: 5 },
+          { name: `iPhone 17 Pro (Firefox ${major(versions.fxios)})`, ua: uas.iosFirefox, touchPoints: 5 },
+          { name: `iPhone 17 Pro (Edge ${major(versions.edgios)})`, ua: uas.iosEdge, touchPoints: 5 },
+          // Earlier browser releases
           // iPhone 18 Chrome Profiles
           {
             name: 'iPhone 18 Pro Max (Chrome 158)',
@@ -111,18 +128,18 @@ const profiles = {
           },
           // iPhone 17 Series
           {
-            name: 'iPhone 17 Pro Max (iOS 27.2.1)',
-            ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 27_2_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1',
+            name: `iPhone 17 Pro Max (iOS ${versions.appleOS})`,
+            ua: uas.iosSafari,
             touchPoints: 5
           },
           {
-            name: 'iPhone 17 Pro (iOS 27.2.1)',
-            ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 27_2_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1',
+            name: `iPhone 17 Pro (iOS ${versions.appleOS})`,
+            ua: uas.iosSafari,
             touchPoints: 5
           },
           {
-            name: 'iPhone 17e (iOS 27.2.1)',
-            ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 27_2_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1',
+            name: `iPhone 17e (iOS ${versions.appleOS})`,
+            ua: uas.iosSafari,
             touchPoints: 5
           },
           {
@@ -142,29 +159,29 @@ const profiles = {
           },
           // iPhone 16 Series
           {
-            name: 'iPhone 16 Pro Max (iOS 27.2.1)',
-            ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 27_2_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1',
+            name: `iPhone 16 Pro Max (iOS ${versions.appleOS})`,
+            ua: uas.iosSafari,
             touchPoints: 5
           },
           {
-            name: 'iPhone 16 Pro (iOS 27.2.1)',
-            ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 27_2_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1',
+            name: `iPhone 16 Pro (iOS ${versions.appleOS})`,
+            ua: uas.iosSafari,
             touchPoints: 5
           },
           {
-            name: 'iPhone 16 (iOS 27.2.1)',
-            ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 27_2_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1',
+            name: `iPhone 16 (iOS ${versions.appleOS})`,
+            ua: uas.iosSafari,
             touchPoints: 5
           },
           // iPhone 15 & SE Series
           {
-            name: 'iPhone 15 Pro Max (iOS 27.2.1)',
-            ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 27_2_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1',
+            name: `iPhone 15 Pro Max (iOS ${versions.appleOS})`,
+            ua: uas.iosSafari,
             touchPoints: 5
           },
           {
-            name: 'iPhone 16e (iOS 27.2.1)',
-            ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 27_2_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1',
+            name: `iPhone 16e (iOS ${versions.appleOS})`,
+            ua: uas.iosSafari,
             touchPoints: 5
           },
           {
@@ -182,167 +199,170 @@ const profiles = {
       android: {
         name: 'Android Devices',
         variants: [
+          { name: `Chrome ${major(versions.android)} (Android)`, ua: uas.androidChrome, touchPoints: 10 },
+          { name: `Firefox ${major(versions.firefox)} (Android)`, ua: uas.androidFirefox, touchPoints: 10 },
+          { name: `Edge ${major(versions.edga)} (Android)`, ua: uas.androidEdge, touchPoints: 10 },
           // Verified 2026 releases; explicit device/OS testing templates.
           {
             name: 'Google Pixel 11 Pro XL (Android 17)',
-            ua: 'Mozilla/5.0 (Linux; Android 17; Pixel 11 Pro XL) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Mobile Safari/537.36',
+            ua: `Mozilla/5.0 (Linux; Android 17; Pixel 11 Pro XL) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major(versions.android)}.0.0.0 Mobile Safari/537.36`,
             touchPoints: 10
           },
           {
             name: 'Google Pixel 11 Pro (Android 17)',
-            ua: 'Mozilla/5.0 (Linux; Android 17; Pixel 11 Pro) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Mobile Safari/537.36',
+            ua: `Mozilla/5.0 (Linux; Android 17; Pixel 11 Pro) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major(versions.android)}.0.0.0 Mobile Safari/537.36`,
             touchPoints: 10
           },
           {
             name: 'Google Pixel 11 (Android 17)',
-            ua: 'Mozilla/5.0 (Linux; Android 17; Pixel 11) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Mobile Safari/537.36',
+            ua: `Mozilla/5.0 (Linux; Android 17; Pixel 11) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major(versions.android)}.0.0.0 Mobile Safari/537.36`,
             touchPoints: 10
           },
           {
             name: 'Google Pixel 11 Pro Fold (Android 17)',
-            ua: 'Mozilla/5.0 (Linux; Android 17; Pixel 11 Pro Fold) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Mobile Safari/537.36',
+            ua: `Mozilla/5.0 (Linux; Android 17; Pixel 11 Pro Fold) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major(versions.android)}.0.0.0 Mobile Safari/537.36`,
             touchPoints: 10
           },
           {
             name: 'Samsung Galaxy Z Fold8 Ultra (Android 17)',
-            ua: 'Mozilla/5.0 (Linux; Android 17; SM-F976U) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Mobile Safari/537.36',
+            ua: `Mozilla/5.0 (Linux; Android 17; SM-F976U) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major(versions.android)}.0.0.0 Mobile Safari/537.36`,
             touchPoints: 10
           },
           {
             name: 'Samsung Galaxy Z Fold8 (Android 17)',
-            ua: 'Mozilla/5.0 (Linux; Android 17; SM-F971U) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Mobile Safari/537.36',
+            ua: `Mozilla/5.0 (Linux; Android 17; SM-F971U) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major(versions.android)}.0.0.0 Mobile Safari/537.36`,
             touchPoints: 10
           },
           // Microsoft Surface Duo Series (Dual-Screen Foldables)
           {
             name: 'Surface Duo 3 (Android 16)',
-            ua: 'Mozilla/5.0 (Linux; Android 16; Surface Duo 3) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Mobile Safari/537.36 EdgA/146.0.0.0',
+            ua: `Mozilla/5.0 (Linux; Android 16; Surface Duo 3) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major(versions.edga)}.0.0.0 Mobile Safari/537.36 EdgA/${major(versions.edga)}.0.0.0`,
             touchPoints: 10
           },
           {
             name: 'Surface Duo 2 (Android 15)',
-            ua: 'Mozilla/5.0 (Linux; Android 15; Surface Duo 2) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Mobile Safari/537.36 EdgA/146.0.0.0',
+            ua: `Mozilla/5.0 (Linux; Android 15; Surface Duo 2) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major(versions.edga)}.0.0.0 Mobile Safari/537.36 EdgA/${major(versions.edga)}.0.0.0`,
             touchPoints: 10
           },
           {
             name: 'Surface Duo (Android 14)',
-            ua: 'Mozilla/5.0 (Linux; Android 14; Surface Duo) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Mobile Safari/537.36 EdgA/145.0.0.0',
+            ua: `Mozilla/5.0 (Linux; Android 14; Surface Duo) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major(versions.edga)}.0.0.0 Mobile Safari/537.36 EdgA/${major(versions.edga)}.0.0.0`,
             touchPoints: 10
           },
           // Latest Foldable Devices (2026)
           {
             name: 'Google Pixel 10 Pro Fold (Android 17)',
-            ua: 'Mozilla/5.0 (Linux; Android 17; Pixel 10 Pro Fold) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Mobile Safari/537.36',
+            ua: `Mozilla/5.0 (Linux; Android 17; Pixel 10 Pro Fold) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major(versions.android)}.0.0.0 Mobile Safari/537.36`,
             touchPoints: 10
           },
           {
             name: 'Samsung Galaxy Z Fold 7 (One UI 8.1)',
-            ua: 'Mozilla/5.0 (Linux; Android 16; SM-F968B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Mobile Safari/537.36',
+            ua: `Mozilla/5.0 (Linux; Android 16; SM-F968B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major(versions.android)}.0.0.0 Mobile Safari/537.36`,
             touchPoints: 10
           },
           {
             name: 'Samsung Galaxy Z Flip 7 (One UI 8.1)',
-            ua: 'Mozilla/5.0 (Linux; Android 16; SM-F758B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Mobile Safari/537.36',
+            ua: `Mozilla/5.0 (Linux; Android 16; SM-F758B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major(versions.android)}.0.0.0 Mobile Safari/537.36`,
             touchPoints: 10
           },
           {
             name: 'OnePlus Open 2 (Android 16)',
-            ua: 'Mozilla/5.0 (Linux; Android 16; CPH2699) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Mobile Safari/537.36',
+            ua: `Mozilla/5.0 (Linux; Android 16; CPH2699) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major(versions.android)}.0.0.0 Mobile Safari/537.36`,
             touchPoints: 10
           },
           // Latest 2026 Samsung Flagships
           {
             name: 'Samsung Galaxy S26 Ultra (One UI 8.1)',
-            ua: 'Mozilla/5.0 (Linux; Android 16; SM-S948B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Mobile Safari/537.36',
+            ua: `Mozilla/5.0 (Linux; Android 16; SM-S948B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major(versions.android)}.0.0.0 Mobile Safari/537.36`,
             touchPoints: 10
           },
           {
             name: 'Samsung Galaxy S26 Plus (One UI 8.1)',
-            ua: 'Mozilla/5.0 (Linux; Android 16; SM-S946B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Mobile Safari/537.36',
+            ua: `Mozilla/5.0 (Linux; Android 16; SM-S946B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major(versions.android)}.0.0.0 Mobile Safari/537.36`,
             touchPoints: 10
           },
           {
             name: 'Samsung Galaxy S26 (One UI 8.1)',
-            ua: 'Mozilla/5.0 (Linux; Android 16; SM-S941B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Mobile Safari/537.36',
+            ua: `Mozilla/5.0 (Linux; Android 16; SM-S941B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major(versions.android)}.0.0.0 Mobile Safari/537.36`,
             touchPoints: 10
           },
           {
             name: 'Samsung Galaxy S25 Ultra (One UI 7.1)',
-            ua: 'Mozilla/5.0 (Linux; Android 15; SM-S938B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.0.0 Mobile Safari/537.36',
+            ua: `Mozilla/5.0 (Linux; Android 15; SM-S938B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major(versions.android)}.0.0.0 Mobile Safari/537.36`,
             touchPoints: 10
           },
           {
             name: 'Samsung Galaxy S24 Ultra',
-            ua: 'Mozilla/5.0 (Linux; Android 15; SM-S928B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Mobile Safari/537.36',
+            ua: `Mozilla/5.0 (Linux; Android 15; SM-S928B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major(versions.android)}.0.0.0 Mobile Safari/537.36`,
             touchPoints: 10
           },
           // Earlier Pixel models with Android 17 support
           {
             name: 'Google Pixel 10 Pro XL (Android 17)',
-            ua: 'Mozilla/5.0 (Linux; Android 17; Pixel 10 Pro XL) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Mobile Safari/537.36',
+            ua: `Mozilla/5.0 (Linux; Android 17; Pixel 10 Pro XL) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major(versions.android)}.0.0.0 Mobile Safari/537.36`,
             touchPoints: 10
           },
           {
             name: 'Google Pixel 10 Pro (Android 17)',
-            ua: 'Mozilla/5.0 (Linux; Android 17; Pixel 10 Pro) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Mobile Safari/537.36',
+            ua: `Mozilla/5.0 (Linux; Android 17; Pixel 10 Pro) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major(versions.android)}.0.0.0 Mobile Safari/537.36`,
             touchPoints: 10
           },
           {
             name: 'Google Pixel 10 (Android 17)',
-            ua: 'Mozilla/5.0 (Linux; Android 17; Pixel 10) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Mobile Safari/537.36',
+            ua: `Mozilla/5.0 (Linux; Android 17; Pixel 10) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major(versions.android)}.0.0.0 Mobile Safari/537.36`,
             touchPoints: 5
           },
           {
             name: 'Google Pixel 9 Pro XL (Android 17)',
-            ua: 'Mozilla/5.0 (Linux; Android 17; Pixel 9 Pro XL) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Mobile Safari/537.36',
+            ua: `Mozilla/5.0 (Linux; Android 17; Pixel 9 Pro XL) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major(versions.android)}.0.0.0 Mobile Safari/537.36`,
             touchPoints: 10
           },
           {
             name: 'Google Pixel 9 (Android 17)',
-            ua: 'Mozilla/5.0 (Linux; Android 17; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Mobile Safari/537.36',
+            ua: `Mozilla/5.0 (Linux; Android 17; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major(versions.android)}.0.0.0 Mobile Safari/537.36`,
             touchPoints: 5
           },
           // Latest OnePlus Devices (2026)
           {
             name: 'OnePlus 14 Pro (Android 16)',
-            ua: 'Mozilla/5.0 (Linux; Android 16; CPH2781) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Mobile Safari/537.36',
+            ua: `Mozilla/5.0 (Linux; Android 16; CPH2781) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major(versions.android)}.0.0.0 Mobile Safari/537.36`,
             touchPoints: 10
           },
           {
             name: 'OnePlus 14 (Android 16)',
-            ua: 'Mozilla/5.0 (Linux; Android 16; CPH2751) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Mobile Safari/537.36',
+            ua: `Mozilla/5.0 (Linux; Android 16; CPH2751) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major(versions.android)}.0.0.0 Mobile Safari/537.36`,
             touchPoints: 10
           },
           {
             name: 'OnePlus 13 (Android 15)',
-            ua: 'Mozilla/5.0 (Linux; Android 15; CPH2649) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36',
+            ua: `Mozilla/5.0 (Linux; Android 15; CPH2649) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major(versions.android)}.0.0.0 Mobile Safari/537.36`,
             touchPoints: 10
           },
           // Latest Xiaomi Devices (2026)
           {
             name: 'Xiaomi 16 Ultra (Android 16)',
-            ua: 'Mozilla/5.0 (Linux; Android 16; 2602CPX5DG) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Mobile Safari/537.36',
+            ua: `Mozilla/5.0 (Linux; Android 16; 2602CPX5DG) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major(versions.android)}.0.0.0 Mobile Safari/537.36`,
             touchPoints: 10
           },
           {
             name: 'Xiaomi 16 Pro (Android 16)',
-            ua: 'Mozilla/5.0 (Linux; Android 16; 2601CPX3DG) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Mobile Safari/537.36',
+            ua: `Mozilla/5.0 (Linux; Android 16; 2601CPX3DG) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major(versions.android)}.0.0.0 Mobile Safari/537.36`,
             touchPoints: 10
           },
           {
             name: 'Xiaomi 15 Ultra (Android 15)',
-            ua: 'Mozilla/5.0 (Linux; Android 15; 2405CPH4DH) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36',
+            ua: `Mozilla/5.0 (Linux; Android 15; 2405CPH4DH) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major(versions.android)}.0.0.0 Mobile Safari/537.36`,
             touchPoints: 10
           },
           // Nothing Phone
           {
             name: 'Nothing Phone (3) (Android 16)',
-            ua: 'Mozilla/5.0 (Linux; Android 16; A069) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Mobile Safari/537.36',
+            ua: `Mozilla/5.0 (Linux; Android 16; A069) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major(versions.android)}.0.0.0 Mobile Safari/537.36`,
             touchPoints: 10
           },
           {
             name: 'Nothing Phone (2a) (Android 15)',
-            ua: 'Mozilla/5.0 (Linux; Android 15; A142) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36',
+            ua: `Mozilla/5.0 (Linux; Android 15; A142) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major(versions.android)}.0.0.0 Mobile Safari/537.36`,
             touchPoints: 10
           },
           {
@@ -371,42 +391,45 @@ const profiles = {
       ios: {
         name: 'iPadOS Devices',
         variants: [
-          // Latest 2026 iPad Models
+          // iPad models
           {
-            name: 'iPad Pro 13" M5 (iPadOS 27.2.1)',
-            ua: 'Mozilla/5.0 (iPad; CPU OS 27_2_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1',
+            name: `iPad Pro 13" M5 (iPadOS ${versions.appleOS})`,
+            ua: uas.ipadSafari,
             touchPoints: 10
           },
           {
-            name: 'iPad Pro 11" M5 (iPadOS 27.2.1)',
-            ua: 'Mozilla/5.0 (iPad; CPU OS 27_2_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1',
+            name: `iPad Pro 11" M5 (iPadOS ${versions.appleOS})`,
+            ua: uas.ipadSafari,
             touchPoints: 10
           },
           {
-            name: 'iPad Air 13" M4 (iPadOS 27.2.1)',
-            ua: 'Mozilla/5.0 (iPad; CPU OS 27_2_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1',
+            name: `iPad Air 13" M4 (iPadOS ${versions.appleOS})`,
+            ua: uas.ipadSafari,
             touchPoints: 10
           },
           {
-            name: 'iPad Air 11" M4 (iPadOS 27.2.1)',
-            ua: 'Mozilla/5.0 (iPad; CPU OS 27_2_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1',
+            name: `iPad Air 11" M4 (iPadOS ${versions.appleOS})`,
+            ua: uas.ipadSafari,
             touchPoints: 10
           },
           {
-            name: 'iPad mini (A20 Pro) (iPadOS 27.2.1)',
-            ua: 'Mozilla/5.0 (iPad; CPU OS 27_2_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1',
+            name: `iPad mini (A20 Pro) (iPadOS ${versions.appleOS})`,
+            ua: uas.ipadSafari,
             touchPoints: 10
           },
           {
-            name: 'iPad Pro 13" M4 (iPadOS 27.2.1)',
-            ua: 'Mozilla/5.0 (iPad; CPU OS 27_2_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1',
+            name: `iPad Pro 13" M4 (iPadOS ${versions.appleOS})`,
+            ua: uas.ipadSafari,
             touchPoints: 10
           },
           {
-            name: 'iPad 10th Gen (iPadOS 27.2.1)',
-            ua: 'Mozilla/5.0 (iPad; CPU OS 27_2_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1',
+            name: `iPad 10th Gen (iPadOS ${versions.appleOS})`,
+            ua: uas.ipadSafari,
             touchPoints: 10
           },
+          { name: `iPad Pro (Chrome ${major(versions.crios)})`, ua: uas.ipadChrome, touchPoints: 10 },
+          { name: `iPad Pro (Firefox ${major(versions.fxios)})`, ua: uas.ipadFirefox, touchPoints: 10 },
+          { name: `iPad Pro (Edge ${major(versions.edgios)})`, ua: uas.ipadEdge, touchPoints: 10 },
           {
             name: 'Safari 16.6 (iPadOS 16.6)',
             ua: 'Mozilla/5.0 (iPad; CPU OS 16_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.6 Mobile/15E148 Safari/604.1',
@@ -417,30 +440,33 @@ const profiles = {
       android: {
         name: 'Android Tablets',
         variants: [
+          { name: `Chrome ${major(versions.android)} (Android tablet)`, ua: uas.tabletChrome, touchPoints: 10 },
+          { name: `Firefox ${major(versions.firefox)} (Android tablet)`, ua: uas.tabletFirefox, touchPoints: 10 },
+          { name: `Edge ${major(versions.edga)} (Android tablet)`, ua: uas.tabletEdge, touchPoints: 10 },
           // Latest Samsung Galaxy Tab Models (2026)
           {
             name: 'Samsung Galaxy Tab S11 Ultra (Android 16)',
-            ua: 'Mozilla/5.0 (Linux; Android 16; SM-X936B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36',
+            ua: `Mozilla/5.0 (Linux; Android 16; SM-X936B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major(versions.android)}.0.0.0 Safari/537.36`,
             touchPoints: 10
           },
           {
             name: 'Samsung Galaxy Tab S11 Plus (Android 16)',
-            ua: 'Mozilla/5.0 (Linux; Android 16; SM-X836B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36',
+            ua: `Mozilla/5.0 (Linux; Android 16; SM-X836B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major(versions.android)}.0.0.0 Safari/537.36`,
             touchPoints: 10
           },
           {
             name: 'Samsung Galaxy Tab S10 Ultra (Android 15)',
-            ua: 'Mozilla/5.0 (Linux; Android 15; SM-X926B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.0.0 Safari/537.36',
+            ua: `Mozilla/5.0 (Linux; Android 15; SM-X926B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major(versions.android)}.0.0.0 Safari/537.36`,
             touchPoints: 10
           },
           {
             name: 'Google Pixel Tablet 2 (Android 16)',
-            ua: 'Mozilla/5.0 (Linux; Android 16; Pixel Tablet 2) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36',
+            ua: `Mozilla/5.0 (Linux; Android 16; Pixel Tablet 2) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major(versions.android)}.0.0.0 Safari/537.36`,
             touchPoints: 10
           },
           {
             name: 'Lenovo Tab P12 Pro',
-            ua: 'Mozilla/5.0 (Linux; Android 15; TB-Q706F) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36',
+            ua: `Mozilla/5.0 (Linux; Android 15; TB-Q706F) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major(versions.android)}.0.0.0 Safari/537.36`,
             touchPoints: 10
           },
           {
@@ -458,20 +484,23 @@ const profiles = {
       windows: {
         name: 'Windows Tablets',
         variants: [
-          // Latest Surface Pro Models (2026)
+          { name: `Chrome ${major(versions.chrome)} (Windows tablet)`, ua: uas.winChrome, touchPoints: 10 },
+          { name: `Edge ${major(versions.edg)} (Windows tablet)`, ua: uas.winEdge, touchPoints: 10 },
+          { name: `Firefox ${major(versions.firefox)} (Windows tablet)`, ua: uas.winFirefox, touchPoints: 10 },
+          // Surface Pro templates
           {
             name: 'Microsoft Surface Pro 12 (Windows 11 26H2, ARM64)',
-            ua: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; ARM64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36 Edg/146.0.0.0',
+            ua: `Mozilla/5.0 (Windows NT 10.0; Win64; x64; ARM64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major(versions.edg)}.0.0.0 Safari/537.36 Edg/${major(versions.edg)}.0.0.0`,
             touchPoints: 10
           },
           {
             name: 'Microsoft Surface Pro 11 Copilot+ (Windows 11, ARM64)',
-            ua: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; ARM64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36 Edg/146.0.0.0',
+            ua: `Mozilla/5.0 (Windows NT 10.0; Win64; x64; ARM64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major(versions.edg)}.0.0.0 Safari/537.36 Edg/${major(versions.edg)}.0.0.0`,
             touchPoints: 10
           },
           {
             name: 'Microsoft Surface Pro 10',
-            ua: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; ARM64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36 Edg/143.0.0.0',
+            ua: `Mozilla/5.0 (Windows NT 10.0; Win64; x64; ARM64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major(versions.edg)}.0.0.0 Safari/537.36 Edg/${major(versions.edg)}.0.0.0`,
             touchPoints: 10
           },
           {
@@ -490,6 +519,9 @@ const profiles = {
       windows: {
         name: 'Windows',
         variants: [
+          { name: `Chrome ${major(versions.chrome)} (Windows 10 / 11)`, ua: uas.winChrome, touchPoints: 0 },
+          { name: `Edge ${major(versions.edg)} (Windows 10 / 11)`, ua: uas.winEdge, touchPoints: 0 },
+          { name: `Firefox ${major(versions.firefox)} (Windows 10 / 11)`, ua: uas.winFirefox, touchPoints: 0 },
           // Latest Chrome versions for Windows (2026)
           {
             name: 'Chrome 146 (Windows 11 26H2)',
@@ -599,30 +631,34 @@ const profiles = {
       macos: {
         name: 'macOS',
         variants: [
+          { name: `MacBook Pro 14″ M6 · Chrome ${major(versions.chrome)}`, ua: uas.macChrome, touchPoints: 0 },
+          { name: `Safari ${versions.safari} (macOS ${versions.appleOS})`, ua: uas.macSafari, touchPoints: 0 },
+          { name: `Firefox ${major(versions.firefox)} (macOS)`, ua: uas.macFirefox, touchPoints: 0 },
+          { name: `Edge ${major(versions.edg)} (macOS)`, ua: uas.macEdge, touchPoints: 0 },
           {
-            name: 'MacBook Pro 16-inch (M5, macOS 27)',
+            name: 'MacBook Pro 16-inch (M5, Chrome 158)',
             ua: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 27_0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36',
             touchPoints: 0,
             cores: 16,
             memory: 64
           },
           {
-            name: 'MacBook Pro 14-inch (M5, macOS 27)',
+            name: 'MacBook Pro 14-inch (M5, Chrome 158)',
             ua: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 27_0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36',
             touchPoints: 0,
             cores: 12,
             memory: 32
           },
           {
-            name: 'MacBook Air 15-inch (M5, macOS 27)',
-            ua: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 27_0) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Safari/605.1.15',
+            name: `MacBook Air 15-inch (M5, Safari ${versions.safari})`,
+            ua: uas.macSafari,
             touchPoints: 0,
             cores: 10,
             memory: 16
           },
           {
-            name: 'MacBook Air 13-inch (M5, macOS 27)',
-            ua: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 27_0) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Safari/605.1.15',
+            name: `MacBook Air 13-inch (M5, Safari ${versions.safari})`,
+            ua: uas.macSafari,
             touchPoints: 0,
             cores: 10,
             memory: 16
@@ -634,9 +670,9 @@ const profiles = {
             cores: 12,
             memory: 32
           },
-          // Latest Safari versions for macOS (2026)
+          // Previous Safari releases
           {
-            name: 'Safari 27.0 (macOS Redwood M5)',
+            name: 'Safari 27.0 (macOS 27)',
             ua: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 27_0) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Safari/605.1.15',
             touchPoints: 0
           },
@@ -657,7 +693,7 @@ const profiles = {
           },
           // Latest Chrome versions for macOS (2026)
           {
-            name: 'Chrome 146 (macOS Redwood M5)',
+            name: 'Chrome 146 (macOS 27)',
             ua: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 27_0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36',
             touchPoints: 0
           },
@@ -707,6 +743,9 @@ const profiles = {
       linux: {
         name: 'Linux',
         variants: [
+          { name: `Chrome ${major(versions.linux)} (Linux)`, ua: uas.linuxChrome, touchPoints: 0 },
+          { name: `Firefox ${major(versions.firefox)} (Linux)`, ua: uas.linuxFirefox, touchPoints: 0 },
+          { name: `Edge ${major(versions.edg)} (Linux)`, ua: uas.linuxEdge, touchPoints: 0 },
           // Latest Chrome on Linux (2026)
           {
             name: 'Chrome 146 (Ubuntu 26.04 LTS)',
@@ -806,34 +845,34 @@ const profiles = {
           // Latest Steam Deck models (2026)
           {
             name: 'Steam Deck OLED 2 (SteamOS 4.0)',
-            ua: 'Mozilla/5.0 (X11; Linux x86_64; Valve Steam Client/Steam Deck [Steam Deck Stable]/default/0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36',
+            ua: `Mozilla/5.0 (X11; Linux x86_64; Valve Steam Client/Steam Deck [Steam Deck Stable]/default/0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major(versions.linux)}.0.0.0 Safari/537.36`,
             touchPoints: 10
           },
           {
             name: 'Steam Deck OLED',
-            ua: 'Mozilla/5.0 (X11; Linux x86_64; Valve Steam Client/Steam Deck [Steam Deck Stable]/default/0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.0.0 Safari/537.36',
+            ua: `Mozilla/5.0 (X11; Linux x86_64; Valve Steam Client/Steam Deck [Steam Deck Stable]/default/0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major(versions.linux)}.0.0.0 Safari/537.36`,
             touchPoints: 10
           },
           // ROG Ally series (2026)
           {
             name: 'ROG Ally 2 (Windows 11)',
-            ua: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36',
+            ua: uas.winChrome,
             touchPoints: 10
           },
           {
             name: 'ROG Ally X (Windows 11)',
-            ua: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.0.0 Safari/537.36',
+            ua: uas.winChrome,
             touchPoints: 10
           },
           // Lenovo Legion Go & MSI Claw
           {
             name: 'Lenovo Legion Go 2 (Windows 11)',
-            ua: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36',
+            ua: uas.winChrome,
             touchPoints: 10
           },
           {
             name: 'MSI Claw 8 AI+ (Windows 11)',
-            ua: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36',
+            ua: uas.winChrome,
             touchPoints: 10
           }
         ]
@@ -841,6 +880,34 @@ const profiles = {
     }
   }
 };
+
+// Browser tokens overlap: Edge includes Chrome, and Chrome includes Safari.
+// Reduced UA strings can be shared by desktop and touch devices.
+function findProfileMatch(ua, preferredCategory = 'desktop', preferredPlatform) {
+  if (!ua) return null;
+  for (const catKey of new Set([preferredCategory, 'desktop', ...Object.keys(profiles)])) {
+    const platforms = profiles[catKey]?.platforms;
+    if (!platforms) continue;
+    for (const platKey of new Set([preferredPlatform, ...Object.keys(platforms)])) {
+      const idx = platforms[platKey]?.variants?.findIndex(v => v.ua === ua);
+      if (idx >= 0) return { catKey, platKey, idx };
+    }
+  }
+}
+
+function profileBrowser(ua) {
+  if (/Edg(?:A|iOS|e)?\//.test(ua)) return 'edge';
+  if (/OPR\//.test(ua)) return 'opera';
+  if (/Firefox\/|FxiOS\//.test(ua)) return 'firefox';
+  if (/Chrome\/|CriOS\//.test(ua)) return 'chrome';
+  if (/Safari\//.test(ua)) return 'safari';
+  return 'all';
+}
+
+function filterProfilesByBrowser(list, browser) {
+  if (!browser || browser === 'all') return list;
+  return list.filter(profile => profileBrowser(profile.ua) === browser);
+}
 
 // 4.0 Client Hints & Metadata Generator Helpers
 function getClientHintsForUA(ua) {
@@ -850,12 +917,12 @@ function getClientHintsForUA(ua) {
   let bitness = '64';
   let model = '';
   let brandName = 'Google Chrome';
-  let version = '146.0.0.0';
-  let majorVersion = '146';
+  let majorVersion = major(versions.chrome);
+  let version = majorVersion + '.0.0.0';
 
   if (ua.includes('Windows')) {
     platform = 'Windows';
-  } else if (ua.includes('Macintosh') || ua.includes('Mac OS X')) {
+  } else if (ua.includes('Macintosh')) {
     platform = 'macOS';
     architecture = 'arm';
   } else if (ua.includes('iPhone') || ua.includes('iPad') || ua.includes('iPod')) {
@@ -873,8 +940,8 @@ function getClientHintsForUA(ua) {
   }
 
   // Extract browser version
-  const chromeMatch = ua.match(/Chrome\/([0-9.]+)/);
-  const firefoxMatch = ua.match(/Firefox\/([0-9.]+)/);
+  const chromeMatch = ua.match(/(?:Chrome|CriOS)\/([0-9.]+)/);
+  const firefoxMatch = ua.match(/(?:Firefox|FxiOS)\/([0-9.]+)/);
   const edgeMatch = ua.match(/Edg\/([0-9.]+)/) || ua.match(/EdgA\/([0-9.]+)/) || ua.match(/EdgiOS\/([0-9.]+)/);
   const safariMatch = ua.match(/Version\/([0-9.]+).*Safari/);
 
@@ -1013,9 +1080,12 @@ Object.keys(profiles).forEach(category => {
 
 // Export both new structure and legacy compatibility
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { profiles, legacyProfiles, browserTypes, getClientHintsForUA, getScreenSpecsForUA, getWebGLSpecsForUA };
+  module.exports = { findProfileMatch, profileBrowser, filterProfilesByBrowser, profiles, legacyProfiles, browserTypes, getClientHintsForUA, getScreenSpecsForUA, getWebGLSpecsForUA };
 } else {
   // For browser environment, maintain backward compatibility
+  window.findProfileMatch = findProfileMatch;
+  window.profileBrowser = profileBrowser;
+  window.filterProfilesByBrowser = filterProfilesByBrowser;
   window.profiles = profiles;
   window.profilesStructured = profiles;
   window.browserTypes = browserTypes;

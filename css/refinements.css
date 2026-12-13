@@ -24,6 +24,35 @@ button, a, input, select, textarea, [role="button"] { touch-action: manipulation
 .analytics-bg-icon { display: none; }
 .live-pulse { animation: none; box-shadow: none; }
 
+:is(.quick-nav-pill, .sidebar-link) {
+  --tab-bg: var(--bg-main);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 9px 0 11px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--tab-bg);
+  color: var(--text-tertiary);
+  cursor: pointer;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+:is(.quick-nav-pill, .sidebar-link):hover { --tab-bg: var(--bg-card); color: var(--text-primary); }
+:is(.quick-nav-pill, .sidebar-link):is([aria-selected="true"], .active) { color: var(--accent-red); }
+:is(.quick-nav-pill, .sidebar-link):is([aria-selected="true"], .active)::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  width: 64%;
+  height: 3px;
+  background: currentColor;
+  border-radius: 3px 3px 0 0;
+}
+:is(.quick-nav-pill, .sidebar-link):focus-visible { outline-offset: -2px; }
+
 /* Shared masthead */
 .brand-header {
   background: var(--bg-main);
@@ -59,7 +88,7 @@ button, a, input, select, textarea, [role="button"] { touch-action: manipulation
 .extension-container .popup-card-group {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
 }
 .extension-container .features-list {
   gap: 0;
@@ -162,7 +191,13 @@ svg:has(+ h3) {
   min-width: 72px;
 }
 
-#advDohUrlPreview, #advDnsIpPreview {
+.harmonize-row > div {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.harmonize-row .harmonize-tag, #advDohUrlPreview, #advDnsIpPreview {
   max-width: 100%;
   height: auto;
   min-height: 22px;

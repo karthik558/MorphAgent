@@ -83,15 +83,23 @@
         <!-- Device & Profile Card -->
         <div class="form-section" id="sec-device" role="tabpanel" aria-labelledby="tab-device">
           <div class="section-label">
-            <h2 id="device-ua-title">User agent</h2>
-            <label class="toggle-switch" title="Enable user agent switching">
-              <input type="checkbox" id="device-ua-toggle" aria-labelledby="device-ua-title" checked>
-              <span class="toggle-slider"></span>
-            </label>
+            <h2>Device profile</h2>
             <button type="button" class="shield-site-button section-inline-btn" id="pin-profile-btn" title="Pin current profile"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3l6 6-4 1-4 5v4l-8-8h4l5-4zM9 15l-6 6"/></svg>Pin</button>
             <button type="button" class="shield-site-button" id="rotate-identity-btn"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 5v6h-6M4 19v-6h6M20 11a8 8 0 0 0-14-4M4 13a8 8 0 0 0 14 4"/></svg>Rotate</button>
           </div>
           <div class="popup-card-group">
+            <label class="ua-control">
+              <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+                <rect x="2" y="4" width="20" height="16" rx="3"/>
+                <circle cx="8.5" cy="10.5" r="2.1"/><path d="M5 16c1-3 6-3 7 0M15 10h4M15 14h3"/>
+              </svg>
+              <span id="device-ua-title">User agent</span>
+              <span class="ua-state" aria-hidden="true"><span>Off</span><span>On</span></span>
+              <span class="toggle-switch">
+                <input type="checkbox" id="device-ua-toggle" aria-labelledby="device-ua-title" checked>
+                <span class="toggle-slider"></span>
+              </span>
+            </label>
             <div class="profile-search-wrap">
               <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
               <input type="text" id="profile-search" class="custom-input profile-search-input" placeholder="Search profiles by device or browser" autocomplete="off" spellcheck="false" aria-label="Search profiles">
@@ -135,7 +143,10 @@
                 </div>
               </div>
               <div class="select-wrapper">
-                <label class="field-caption" for="profile-select">Profile</label>
+                <div class="profile-caption">
+                  <label class="field-caption" for="profile-select">Profile</label>
+                  <button id="use-current-profile" type="button" hidden></button>
+                </div>
                 <select id="profile-select" class="custom-select">
                   <option value="">Device...</option>
                 </select>
@@ -641,8 +652,8 @@
   </div>
   
   <script src="js/browser-api.js"></script>
-  <script src="js/profiles.js"></script>
   <script type="module" src="js/identity.mjs"></script>
+  <script type="module" src="js/profiles.js"></script>
   <script src="js/popup.js"></script>
   <script src="js/ui-accessibility.js"></script>
   <script src="js/select-controls.js"></script>

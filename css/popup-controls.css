@@ -6,34 +6,33 @@
   padding: 0 10px;
   border-bottom: 1px solid var(--border-light);
 }
-.quick-nav-pill {
-  --tab-bg: var(--bg-main);
-  position: relative;
+.ua-control {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 5px;
-  padding: 9px 0 11px;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: var(--tab-bg);
-  color: var(--text-tertiary);
-  cursor: pointer;
-  font-size: 11.5px;
+  gap: 10px;
+  padding: 11px 12px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  font-size: 13px;
   font-weight: 600;
+  cursor: pointer;
 }
-.quick-nav-pill:hover { --tab-bg: var(--bg-card); color: var(--text-primary); }
-.quick-nav-pill[aria-selected="true"] { color: var(--accent-red); }
-.quick-nav-pill[aria-selected="true"]::after {
-  content: "";
-  position: absolute;
-  bottom: -1px;
-  width: 64%;
-  height: 3px;
-  background: currentColor;
-  border-radius: 3px 3px 0 0;
+.ua-control:hover { border-color: var(--control-border); }
+.ua-state { margin-left: auto; color: var(--text-tertiary); font-size: 12px; }
+.ua-control:has(:checked) :is(svg, .ua-state) { color: var(--accent-red); }
+.ua-control:has(:checked) .ua-state span:first-child,
+.ua-control:not(:has(:checked)) .ua-state span:last-child { display: none; }
+.profile-caption { display: flex; align-items: baseline; justify-content: space-between; }
+#use-current-profile {
+  border: 0;
+  background: transparent;
+  color: var(--accent-red);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
 }
-.quick-nav-pill:focus-visible { outline-offset: -2px; }
+#use-current-profile:hover { text-decoration: underline; }
 .section-label h2 { font-size: 17px; letter-spacing: -0.025em; font-weight: 650; }
 .section-label button svg { width: 14px; height: 14px; flex: none; }
 .field-caption { display: block; color: var(--text-secondary); font-size: 11.5px; font-weight: 600; }

@@ -241,10 +241,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function populateBrowsers(platKey, selectedBrowser) {
     if (!el.browserSelect) return;
-    const keys = Object.keys(browserTypes).filter(k => {
-      const b = browserTypes[k];
-      return !b.platforms || b.platforms.includes('all') || b.platforms.includes(platKey);
-    });
+    const variants = profilesData[el.categorySelect.value]?.platforms[platKey]?.variants || [];
+    const keys = Object.keys(browserTypes).filter(k => k === 'all' || filterProfilesByBrowser(variants, k).length);
     el.browserSelect.replaceChildren(...keys.map(k => {
       const opt = document.createElement('option');
       opt.value = k;
@@ -259,12 +257,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!el.profileSelect) return;
     const plat = profilesData[catKey] && profilesData[catKey].platforms && profilesData[catKey].platforms[platKey];
     const allVariants = (plat && Array.isArray(plat.variants)) ? plat.variants : [];
-    const filterDef = browserTypes[browserKey];
-    const filtered = allVariants.map((v, idx) => ({ v, idx })).filter(({ v }) => {
-      if (!filterDef || !filterDef.patterns || !filterDef.patterns.length) return true;
-      return filterDef.patterns.some(pat => String(v.ua || '').includes(pat));
-    });
-    const list = filtered.length ? filtered : allVariants.map((v, idx) => ({ v, idx }));
+    const list = filterProfilesByBrowser(allVariants, browserKey).map(v => ({ v, idx: allVariants.indexOf(v) }));
     el.profileSelect.replaceChildren(...list.map(({ v, idx }) => {
       const opt = document.createElement('option');
       opt.value = String(idx);
@@ -276,17 +269,6 @@ document.addEventListener('DOMContentLoaded', () => {
     } else if (list.length) {
       el.profileSelect.value = String(list[0].idx);
     }
-  }
-
-  function findProfileMatch(ua) {
-    if (!ua) return null;
-    for (const [catKey, cat] of Object.entries(profilesData)) {
-      for (const [platKey, plat] of Object.entries((cat && cat.platforms) || {})) {
-        const idx = (plat.variants || []).findIndex(v => v.ua === ua);
-        if (idx >= 0) return { catKey, platKey, idx, variant: plat.variants[idx] };
-      }
-    }
-    return null;
   }
 
   function getSelectedVariant() {
@@ -352,10 +334,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
   async function hydrateConfigurator(stored) {
     const s = stored || {};
-    const match = findProfileMatch(s.selectedUA);
+    const match = findProfileMatch(s.selectedUA, s.uiState?.category || s.activeCategory, s.uiState?.platform);
     const uiCat = match ? match.catKey : (s.uiState && s.uiState.category) || s.activeCategory || 'desktop';
     const uiPlat = match ? match.platKey : (s.uiState && s.uiState.platform) || undefined;
-    const uiBrowser = (s.uiState && s.uiState.browserType) || 'all';
+    const uiBrowser = match && s.uiState?.browserType && s.uiState.browserType !== 'all'
+      ? profileBrowser(s.selectedUA) : 'all';
     const uiIdx = match ? match.idx : (s.uiState && s.uiState.profileIndex);
 
     populateCategories(uiCat);
