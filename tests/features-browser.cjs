@@ -115,6 +115,16 @@ const wait = async (page, predicate, ...args) => {try {return await page.waitFor
     await wait(settings,async()=>!await chrome.alarms.get('ghostModeRotate'));
     console.log('PASS: popup profiles, custom UA, WebRTC browser policy, Ghost Mode alarm controls');
 
+    // Each top-level tab owns one panel. Keyboard navigation wraps to Device.
+    await popup.focus('#tab-device');
+    for (const name of ['identity', 'shield', 'network', 'apply', 'device']) {
+      await popup.keyboard.press('ArrowRight');
+      assert.equal(await popup.$eval('[role="tab"][aria-selected="true"]', el => el.id), 'tab-' + name);
+      assert.deepEqual(await popup.$$eval('[role="tabpanel"]', panels =>
+        panels.filter(panel => panel.offsetHeight).map(panel => panel.id)), ['sec-' + name]);
+      assert.ok(await popup.$eval('.main-content', el => !el.scrollTop && el.scrollWidth <= el.clientWidth));
+    }
+
     // Capture both themes and verify popup layout.
     for (const theme of ['dark','light']) {
       if (theme==='light') await click(popup,'#theme-toggle');

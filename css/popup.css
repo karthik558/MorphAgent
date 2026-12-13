@@ -64,7 +64,7 @@ html.mobile .extension-container {
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent-red);
+  outline: 2px solid var(--text-primary);
   outline-offset: 1px;
 }
 
@@ -149,33 +149,6 @@ html.mobile .extension-container {
   flex-shrink: 0;
 }
 
-.icon-btn {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  border: 1px solid var(--border-light);
-  background: transparent;
-  color: var(--text-secondary);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: all 0.2s var(--ease);
-  text-decoration: none;
-  outline: none;
-  user-select: none;
-}
-
-.icon-btn:hover {
-  background: var(--bg-hover);
-  color: var(--text-primary);
-  border-color: var(--border-focus);
-}
-
-.icon-btn:active {
-  transform: scale(0.94);
-}
-
 .icon-btn svg {
   pointer-events: none;
 }
@@ -218,92 +191,46 @@ html.mobile .extension-container {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--text-secondary);
-  text-transform: uppercase;
-  letter-spacing: 0.8px;
-  margin-bottom: 8px;
+  justify-content: space-between;
+  min-height: 30px;
+  margin: 2px 0 11px;
 }
 
-.section-label svg {
-  color: var(--accent-red);
-  flex-shrink: 0;
-}
-
-/* Device Grid */
+/* Device categories use a smaller segmented control within the Device panel. */
 .device-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
-  width: 100%;
-}
-
-.device-card {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px;
+  padding: 4px;
   background: var(--bg-card);
   border: 1px solid var(--border-light);
   border-radius: var(--radius-md);
-  padding: 10px 2px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  color: var(--text-secondary);
-  cursor: pointer;
-  transition: all 0.2s var(--ease);
-  user-select: none;
-  min-width: 0;
 }
-
-.device-card-icon {
+.device-card {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  gap: 5px;
+  padding: 8px 0;
+  border: 1px solid transparent;
   border-radius: var(--radius-sm);
-  background: var(--icon-bg);
-  transition: all 0.2s var(--ease);
-}
-
-.device-card svg {
-  stroke-width: 1.5;
-  transition: stroke 0.2s var(--ease);
-}
-
-.device-card span {
-  font-size: 10px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 11px;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 100%;
-  padding: 0 2px;
+  cursor: pointer;
 }
-
-.device-card:hover {
-  border-color: var(--border-focus);
-  color: var(--text-primary);
-  transform: translateY(-1px);
-}
-
+.device-card-icon { display: flex; }
+.device-card svg { stroke-width: 1.8; }
+.device-card:hover { background: var(--bg-hover); color: var(--text-primary); }
 .device-card.active {
-  border-color: var(--accent-red);
-  color: var(--accent-red);
-  background: var(--bg-card);
-  box-shadow: 0 2px 8px rgba(255, 9, 5, 0.15);
+  background: var(--selected);
+  border-color: var(--border-danger);
+  color: var(--text-primary);
 }
-
-.device-card.active .device-card-icon {
-  background: var(--accent-red-soft);
-}
-
-.device-card.active svg {
-  stroke: var(--accent-red);
-  filter: drop-shadow(0 0 4px rgba(255, 9, 5, 0.6));
+.device-card.active svg { color: var(--accent-red); }
+@media (max-width: 359px) {
+  .device-card { flex-direction: column; }
 }
 
 /* Select Stack */
@@ -403,14 +330,7 @@ html.mobile .extension-container {
   resize: none;
   max-height: 60px;
   overflow-y: auto;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-
-.ua-text::-webkit-scrollbar {
-  display: none;
-  width: 0;
-  height: 0;
+  scrollbar-width: thin;
 }
 
 .copy-btn {
@@ -509,9 +429,7 @@ html.mobile .extension-container {
 .feature-desc {
   font-size: 11px;
   color: var(--text-tertiary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 .badge {
@@ -537,52 +455,7 @@ html.mobile .extension-container {
   border: 1px solid rgba(255, 9, 5, 0.25);
 }
 
-/* iOS Toggle Switch */
-.toggle-switch {
-  position: relative;
-  display: inline-block;
-  width: 38px;
-  height: 22px;
-  flex-shrink: 0;
-  margin-left: auto;
-}
-
-.toggle-switch input {
-  opacity: 0;
-  width: 0;
-  height: 0;
-  position: absolute;
-}
-
-.toggle-slider {
-  position: absolute;
-  cursor: pointer;
-  top: 0; left: 0; right: 0; bottom: 0;
-  background-color: var(--border-light);
-  transition: 0.25s var(--ease);
-  border-radius: 22px;
-}
-
-.toggle-slider:before {
-  position: absolute;
-  content: "";
-  height: 16px;
-  width: 16px;
-  left: 3px;
-  bottom: 3px;
-  background-color: white;
-  transition: 0.25s var(--ease);
-  border-radius: 50%;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
-}
-
-input:checked + .toggle-slider {
-  background-color: var(--accent-red);
-}
-
-input:checked + .toggle-slider:before {
-  transform: translateX(16px);
-}
+.toggle-switch { margin-left: auto; }
 
 /* Sub controls */
 .sub-controls {
@@ -633,64 +506,7 @@ input:checked + .toggle-slider:before {
   min-width: 0;
 }
 
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-  min-width: 0;
-  max-width: 100%;
-  padding: 9px 12px;
-  min-height: 36px;
-  border-radius: var(--radius-sm);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.2s var(--ease), border-color 0.2s var(--ease), color 0.2s var(--ease);
-  border: none;
-  user-select: none;
-  white-space: nowrap;
-}
-
-.btn:active {
-  transform: scale(0.98);
-}
-
-.btn-ghost {
-  background: var(--bg-card);
-  color: var(--text-secondary);
-  border: 1px solid var(--border-light);
-}
-
-.btn-ghost:hover {
-  background: var(--bg-hover);
-  color: var(--text-primary);
-  border-color: var(--border-focus);
-}
-
-.btn-outline {
-  background: transparent;
-  color: var(--text-primary);
-  border: 1px solid var(--border-light);
-}
-
-.btn-outline:hover {
-  background: var(--bg-hover);
-  border-color: var(--border-focus);
-  color: var(--text-primary);
-}
-
-.btn-solid {
-  background: var(--accent-red);
-  color: #ffffff;
-  box-shadow: 0 2px 8px rgba(255, 9, 5, 0.25);
-}
-
-.btn-solid:hover {
-  background: var(--accent-red-hover);
-  box-shadow: 0 4px 12px rgba(255, 9, 5, 0.35);
-}
+.action-buttons .btn { width: 100%; min-width: 0; }
 
 .btn-full {
   grid-column: span 2;
@@ -726,36 +542,7 @@ input:checked + .toggle-slider:before {
   gap: 6px;
 }
 
-.tunnel-action-btn {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  height: 36px;
-  padding: 0 14px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-danger);
-  background: var(--accent-red-soft);
-  color: var(--accent-red);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.2px;
-  cursor: pointer;
-  transition: all 0.2s var(--ease);
-  position: relative;
-  overflow: hidden;
-  box-shadow: none;
-}
-
-.tunnel-action-btn::before {
-  content: '';
-  position: absolute;
-  top: 0; left: 0; right: 0; bottom: 0;
-  background: var(--accent-red-soft);
-  opacity: 0;
-  transition: opacity 0.22s var(--ease);
-  z-index: 0;
-}
+.btn.tunnel-action-btn { width: 100%; justify-content: space-between; }
 
 .tunnel-btn-content {
   display: flex;
@@ -781,47 +568,14 @@ input:checked + .toggle-slider:before {
   transition: transform 0.22s var(--ease);
 }
 
-.tunnel-action-btn:hover {
-  border-color: #dc0000;
-  color: #ffffff;
-  transform: translateY(-1px);
-  box-shadow: 0 4px 14px rgba(255, 9, 5, 0.38);
-}
-
-.tunnel-action-btn:hover::before {
-  opacity: 1;
-}
-
-.tunnel-action-btn:hover .tunnel-arrow-icon {
-  transform: translateX(3px);
-}
-
-.tunnel-action-btn:hover .tunnel-btn-icon {
-  transform: scale(1.1);
-}
-
-.tunnel-action-btn:active {
-  transform: translateY(0);
-  box-shadow: 0 2px 6px rgba(255, 9, 5, 0.25);
-}
-
-.tunnel-action-btn.tunneling {
-  pointer-events: none;
-  border-color: var(--accent-green);
-  color: #ffffff;
-}
-
-.tunnel-action-btn.tunneling::before {
-  background: var(--accent-red-soft);
-  opacity: 1;
-}
+.tunnel-action-btn.tunneling { pointer-events: none; }
 
 .tunnel-spinner {
   display: inline-block;
   width: 12px;
   height: 12px;
   border: 2px solid rgba(255, 255, 255, 0.3);
-  border-top-color: #ffffff;
+  border-top-color: currentColor;
   border-radius: 50%;
   animation: spin 0.6s linear infinite;
   margin-right: 6px;

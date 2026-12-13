@@ -336,8 +336,7 @@ function initTabPersonasPanel() {
         tdHw.textContent = b ? `${b.cores || '?'}c / ${b.memory || '?'} GB / ${(b.screen && b.screen.width) || '?'}px` : 'UA only';
         const tdAct = document.createElement('td');
         const clearBtn = document.createElement('button');
-        clearBtn.className = 'btn btn-danger-outline';
-        clearBtn.style.cssText = 'height:24px;font-size:10px;padding:4px 8px;';
+        clearBtn.className = 'btn btn-small btn-danger-outline';
         clearBtn.textContent = 'Remove';
         clearBtn.addEventListener('click', async () => {
           await api.runtime.sendMessage({ type: 'set-tab-persona', data: { tabId: item.tabId, persona: null, reload: true } });

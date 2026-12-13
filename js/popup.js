@@ -49,50 +49,35 @@ function startPopup() {
   const geoPreset = document.getElementById('geo-preset');
   const customGeoInputs = document.getElementById('custom-geo-inputs');
 
-  // Compact Quick-Jump Nav inside popup header (with live scroll-spy)
-  const quickNav = document.getElementById('popup-quick-nav');
-  const mainContentEl = document.querySelector('.main-content');
-  if (quickNav) {
-    const navButtons = Array.from(quickNav.querySelectorAll('.quick-nav-pill'));
-    navButtons.forEach(btn => {
-      btn.addEventListener('click', () => {
-        const target = document.getElementById(btn.dataset.jump);
-        navButtons.forEach(b => b.classList.toggle('active', b === btn));
-        if (target) {
-          const parentSec = target.closest('.form-section');
-          if (parentSec && parentSec.classList.contains('is-collapsed')) {
-            parentSec.classList.remove('is-collapsed');
-            const cBtn = parentSec.querySelector('.section-collapse-btn');
-            if (cBtn) cBtn.setAttribute('aria-expanded', 'true');
-          }
-          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-      });
-    });
-
-    if (mainContentEl) {
-      const trackedIds = navButtons.map(b => b.dataset.jump);
-      let scrollSpyRaf = 0;
-      const syncNavOnScroll = () => {
-        scrollSpyRaf = 0;
-        const containerTop = mainContentEl.getBoundingClientRect().top;
-        let currentId = trackedIds[0];
-        for (const id of trackedIds) {
-          const sec = document.getElementById(id);
-          if (sec && (sec.getBoundingClientRect().top - containerTop) <= 84) {
-            currentId = id;
-          }
-        }
-        if (mainContentEl.scrollTop + mainContentEl.clientHeight >= mainContentEl.scrollHeight - 12) {
-          currentId = trackedIds[trackedIds.length - 1];
-        }
-        navButtons.forEach(b => b.classList.toggle('active', b.dataset.jump === currentId));
-      };
-      mainContentEl.addEventListener('scroll', () => {
-        if (!scrollSpyRaf) scrollSpyRaf = requestAnimationFrame(syncNavOnScroll);
-      }, { passive: true });
+  // Keep each panel mounted so switching tabs preserves edits.
+  const tabs = [...document.querySelectorAll('#popup-quick-nav [role="tab"]')];
+  const viewport = document.querySelector('.main-content');
+  function activateTab(selected) {
+    for (const tab of tabs) {
+      const active = tab === selected;
+      tab.tabIndex = active ? 0 : -1;
+      tab.setAttribute('aria-selected', String(active));
+      document.getElementById(tab.getAttribute('aria-controls')).hidden = !active;
     }
+    viewport.scrollTop = 0;
   }
+  tabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => activateTab(tab));
+    tab.addEventListener('keydown', event => {
+      const destinations = {
+        ArrowLeft: (index + tabs.length - 1) % tabs.length,
+        ArrowRight: (index + 1) % tabs.length,
+        Home: 0,
+        End: tabs.length - 1
+      };
+      const next = tabs[destinations[event.key]];
+      if (!next) return;
+      event.preventDefault();
+      activateTab(next);
+      next.focus();
+    });
+  });
+
   const geoLat = document.getElementById('geo-lat');
   const geoLng = document.getElementById('geo-lng');
   const rtcProtectToggle = document.getElementById('rtc-protect-toggle');
@@ -513,9 +498,9 @@ function startPopup() {
 
     const stats = payload.stats || {};
     const byCategory = stats.byCategory || {};
-    ads.textContent = `Ads ${stats.adsBlocked || 0}`;
-    trackers.textContent = `Trackers ${stats.trackersBlocked || 0}`;
-    elements.textContent = `Elements ${byCategory.cosmetic || 0}`;
+    ads.textContent = `${stats.adsBlocked || 0}`;
+    trackers.textContent = `${stats.trackersBlocked || 0}`;
+    elements.textContent = `${byCategory.cosmetic || 0}`;
     log.replaceChildren();
 
     const applyScopeHost = () => (popupRuleGlobalEl && popupRuleGlobalEl.checked) ? '*' : (shieldHostname || '*');
@@ -2435,42 +2420,10 @@ function startPopup() {
       if (!stealthCountEl) return;
       const ids = ['ua-spoof-toggle', 'touch-toggle', 'js-block-toggle', 'js-protect-toggle', 'webauthn-spoof-toggle', 'safetynet-spoof-toggle', 'geo-toggle', 'rtc-protect-toggle', 'ghost-mode-toggle'];
       const active = ids.filter(id => document.getElementById(id)?.checked).length;
-      stealthCountEl.textContent = `${active}/${ids.length} On`;
+      stealthCountEl.textContent = `${active} of ${ids.length} controls on`;
     };
     updateStealthCount();
     form.addEventListener('change', updateStealthCount);
-
-    // Collapsible sections (persisted in storage.local popupCollapsedGroups)
-    const collapseBtns = document.querySelectorAll('.section-collapse-btn[data-collapse]');
-    if (browser?.storage?.local) {
-      browser.storage.local.get('popupCollapsedGroups', res => {
-        const collapsed = (res && res.popupCollapsedGroups && typeof res.popupCollapsedGroups === 'object') ? res.popupCollapsedGroups : {};
-        collapseBtns.forEach(btn => {
-          const sec = document.getElementById(btn.dataset.collapse);
-          const isCollapsed = !!collapsed[btn.dataset.collapse];
-          if (sec) sec.classList.toggle('is-collapsed', isCollapsed);
-          btn.setAttribute('aria-expanded', String(!isCollapsed));
-        });
-      });
-    }
-    collapseBtns.forEach(btn => {
-      btn.addEventListener('click', () => {
-        const id = btn.dataset.collapse;
-        const sec = document.getElementById(id);
-        if (!sec) return;
-        const nextCollapsed = !sec.classList.contains('is-collapsed');
-        sec.classList.toggle('is-collapsed', nextCollapsed);
-        btn.setAttribute('aria-expanded', String(!nextCollapsed));
-        if (browser?.storage?.local) {
-          browser.storage.local.get('popupCollapsedGroups', res => {
-            const collapsed = (res && res.popupCollapsedGroups && typeof res.popupCollapsedGroups === 'object') ? { ...res.popupCollapsedGroups } : {};
-            if (nextCollapsed) collapsed[id] = true;
-            else delete collapsed[id];
-            browser.storage.local.set({ popupCollapsedGroups: collapsed });
-          });
-        }
-      });
-    });
 
     // Build flat searchable profile index from window.profiles structured catalog
     const flatProfiles = [];

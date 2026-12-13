@@ -13,11 +13,12 @@
 <body class="dark-mode">
   <div class="container">
     <!-- Header -->
-    <header class="header">
+    <header class="header brand-header">
       <div class="header-left">
+        <div class="logo-box"><img src="icons/icon.png" alt=""></div>
         <div class="title-section">
+          <p>MorphAgent</p>
           <h1>Spoof &amp; Stealth Lab</h1>
-          <p>Configure spoofing live, eliminate page vs. worker leaks, and audit active tabs</p>
         </div>
       </div>
       <div class="header-actions">
@@ -46,7 +47,7 @@
     <div class="layout-wrapper">
       <!-- Dedicated Spoof Lab Sidebar -->
       <aside class="sidebar">
-        <nav class="sidebar-nav">
+        <nav class="sidebar-nav" aria-label="Lab sections">
           <div class="sidebar-category">SPOOF &amp; STEALTH LAB</div>
           <button type="button" class="sidebar-link active" data-lab-tab="lab-section-studio">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v5l-4.5 9A2 2 0 0 0 7.3 20h9.4a2 2 0 0 0 1.8-3L14 8V3"/></svg>
@@ -60,14 +61,6 @@
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
             Spoof Architecture
           </button>
-
-          <div class="sidebar-brand">
-            <img src="icons/icon.png" alt="MorphAgent Logo" style="width: 36px; height: 36px; border-radius: 8px;">
-            <div class="sidebar-brand-text">
-              <span class="sidebar-brand-title">MorphAgent</span>
-              <span class="sidebar-brand-subtitle">Spoof &amp; Stealth Lab</span>
-            </div>
-          </div>
 
           <div class="developer-credit">
             Made with
@@ -102,19 +95,19 @@
                   <span id="lab-banner-desc">Inspecting active tab and worker parity.</span>
                 </div>
               </div>
-              <button type="button" id="lab-autofix-btn" class="btn btn-outline lab-sm-btn">Auto-Fix All</button>
+              <button type="button" id="lab-autofix-btn" class="btn btn-outline">Auto-Fix All</button>
             </div>
             <div class="lab-target-row">
               <select id="lab-target-tab" class="custom-select" aria-label="Target website tab">
                 <option value="">Loading website tabs...</option>
               </select>
-              <button type="button" id="profile-diff-run" class="btn btn-solid lab-sm-btn">Inspect Tab</button>
-              <button type="button" id="lab-open-target-btn" class="btn btn-outline lab-sm-btn" title="Open a target tab to inspect live injection">+ Test Tab</button>
+              <button type="button" id="profile-diff-run" class="btn btn-solid">Inspect Tab</button>
+              <button type="button" id="lab-open-target-btn" class="btn btn-outline" title="Open a target tab to inspect live injection">+ Test Tab</button>
             </div>
           </div>
 
           <!-- Calm Identity Configurator Card -->
-          <div class="form-card" style="padding: 16px;">
+          <div class="form-card">
             <div class="lab-card-head">
               <div class="lab-card-title-group">
                 <h3>Identity Profile</h3>
@@ -311,11 +304,11 @@
                 <input type="checkbox" id="lab-auto-reload" checked>
                 Reload target tab after applying
               </label>
-              <button type="button" id="lab-apply-btn" class="btn btn-solid lab-sm-btn">Apply Profile</button>
+              <button type="button" id="lab-apply-btn" class="btn btn-solid">Apply Profile</button>
             </div>
           </div>
 
-          <div class="form-card" style="padding: 14px 16px; margin-top: 12px;">
+          <div class="form-card" style="margin-top: 12px;">
             <div class="lab-surface-head">
               <h3>Profile vs. Page vs. Worker Parity</h3>
               <span class="parity-pill muted" id="parity-overall-pill">Live Diff</span>

@@ -777,12 +777,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div style="font-size: 11px; font-weight: 600; color: var(--text-tertiary); text-transform: uppercase;">Quick-Add Curated Remote Lists</div>
                 <div style="display: flex; flex-wrap: wrap; gap: 6px;" id="presetSubscriptionsRow">
                   ${((window.MorphAgentAdBlock && window.MorphAgentAdBlock.PRESET_SUBSCRIPTIONS) || []).map(p => `
-                    <button type="button" class="btn btn-outline preset-sub-add-btn" data-sub-id="${escapeHtml(p.id)}" data-sub-name="${escapeHtml(p.name)}" data-sub-url="${escapeHtml(p.url)}" title="${escapeHtml(p.desc || p.url)}" style="height: 28px; font-size: 11px; padding: 2px 10px;">+ ${escapeHtml(p.name)}</button>
+                    <button type="button" class="btn btn-small btn-outline preset-sub-add-btn" data-sub-id="${escapeHtml(p.id)}" data-sub-name="${escapeHtml(p.name)}" data-sub-url="${escapeHtml(p.url)}" title="${escapeHtml(p.desc || p.url)}">+ ${escapeHtml(p.name)}</button>
                   `).join('')}
                 </div>
                 <div style="display: flex; gap: 8px;">
                   <input type="text" id="customFilterUrlInput" class="custom-input" placeholder="https://easylist.to/easylist/easylist.txt" style="font-size: 11px;">
-                  <button type="button" class="btn btn-outline" id="addCustomFilterUrlBtn" style="height: 32px; font-size: 11px; white-space: nowrap; padding: 4px 12px;">Add Subscription URL</button>
+                  <button type="button" class="btn btn-outline" id="addCustomFilterUrlBtn">Add Subscription URL</button>
                 </div>
                 <div id="advFilterSubscriptionsList" class="saved-list" style="margin-top: 2px;">
                   ${filterSubscriptionsCache.length ? filterSubscriptionsCache.map(sub => `
@@ -796,8 +796,8 @@ document.addEventListener('DOMContentLoaded', () => {
                           <input type="checkbox" class="sub-toggle-input" data-sub-id="${escapeHtml(sub.id)}" ${sub.enabled !== false ? 'checked' : ''}>
                           <span class="toggle-slider"></span>
                         </label>
-                        <button type="button" class="btn btn-outline sub-refresh-btn" data-sub-id="${escapeHtml(sub.id)}" style="height: 26px; font-size: 11px; padding: 2px 8px;">Refresh</button>
-                        <button type="button" class="btn btn-danger-outline sub-remove-btn" data-sub-id="${escapeHtml(sub.id)}" style="height: 26px; font-size: 11px; padding: 2px 8px;">Remove</button>
+                        <button type="button" class="btn btn-small btn-outline sub-refresh-btn" data-sub-id="${escapeHtml(sub.id)}">Refresh</button>
+                        <button type="button" class="btn btn-small btn-danger-outline sub-remove-btn" data-sub-id="${escapeHtml(sub.id)}">Remove</button>
                       </div>
                     </div>
                   `).join('') : '<div class="feature-desc">No remote filter subscriptions installed yet. Click a preset above or add any uBO/AdGuard filter list URL.</div>'}
@@ -806,7 +806,7 @@ document.addEventListener('DOMContentLoaded', () => {
                   <label for="customFilterRulesTextarea" style="font-size: 11px; font-weight: 600; color: var(--text-tertiary); text-transform: uppercase;">My Custom Filter Rules (uBO / AdGuard / Hosts Syntax)</label>
                   <textarea id="customFilterRulesTextarea" class="custom-input" rows="5" placeholder="||ads.example.com^$3p&#10;@@||trusted.example.com^$domain=news.example.com&#10;example.com##.sponsored-box&#10;example.com##+js(set-constant, canRunAds, true)" style="font-size: 11.5px; font-family: var(--font-mono, monospace);">${escapeHtml(customFilterRulesCache)}</textarea>
                   <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                    <button type="button" class="btn btn-solid" id="saveCustomRulesBtn" style="height: 30px; font-size: 11px; padding: 4px 14px;">Compile &amp; Apply Custom Rules</button>
+                    <button type="button" class="btn btn-small btn-solid" id="saveCustomRulesBtn">Compile &amp; Apply Custom Rules</button>
                     <span id="customRulesCompiledTag" style="font-size: 11px; color: var(--text-tertiary);">Saved rules stay live across reloads</span>
                   </div>
                 </div>
@@ -1023,7 +1023,11 @@ document.addEventListener('DOMContentLoaded', () => {
       allThreatLogs = result.threatLogs || [];
       const totalEl = document.getElementById('analytics-total');
       const domainEl = document.getElementById('analytics-domain');
+      const domainSub = document.getElementById('analytics-domain-sub');
+      if (domainSub) domainSub.textContent = 'No domain recorded';
       const canvasEl = document.getElementById('threatChart');
+      const chartCard = document.getElementById('threat-chart-card');
+      if (chartCard) chartCard.hidden = !allThreatLogs.length || typeof Chart === 'undefined';
 
       if (totalEl) totalEl.textContent = allThreatLogs.length.toString();
 
@@ -1039,6 +1043,8 @@ document.addEventListener('DOMContentLoaded', () => {
           if (domains.length > 0) {
             const maxDomain = domains.reduce((a, b) => domainCounts[a] > domainCounts[b] ? a : b);
             domainEl.textContent = maxDomain;
+            const count = domainCounts[maxDomain];
+            if (domainSub) domainSub.textContent = `${count} intercepted ${count === 1 ? 'event' : 'events'}`;
           } else {
             domainEl.textContent = 'None';
           }
@@ -1067,8 +1073,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 datasets: [{
                   label: 'Threats Intercepted',
                   data: Object.values(typeCounts),
-                  backgroundColor: 'rgba(239, 68, 68, 0.75)',
-                  borderColor: 'rgba(239, 68, 68, 1)',
+                  backgroundColor: getComputedStyle(document.body).getPropertyValue('--accent-red').trim(),
+                  maxBarThickness: 64,
                   borderWidth: 1,
                   borderRadius: 4
                 }]
@@ -1077,7 +1083,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 responsive: true,
                 maintainAspectRatio: false,
                 scales: {
-                  y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: textColor } },
+                  y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: textColor, precision: 0 } },
                   x: { grid: { display: false }, ticks: { color: textColor } }
                 },
                 plugins: {
@@ -1126,7 +1132,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     if (feedCounterBadge) {
-      feedCounterBadge.textContent = `${filtered.length} Events`;
+      feedCounterBadge.textContent = `${filtered.length} ${filtered.length === 1 ? 'Event' : 'Events'}`;
     }
 
     if (filtered.length === 0) {
@@ -1636,6 +1642,9 @@ document.addEventListener('DOMContentLoaded', () => {
         settingsSections.forEach(s => s.classList.remove('active-section'));
 
         btn.classList.add('active');
+        if (btn.parentElement.scrollWidth > btn.parentElement.clientWidth) {
+          btn.scrollIntoView({ block: 'nearest', inline: 'center' });
+        }
         const targetId = btn.getAttribute('data-target');
         let targetSection = document.getElementById(targetId);
         if (!targetSection && targetId === 'section-custom-rules') {
@@ -2423,10 +2432,10 @@ document.addEventListener('DOMContentLoaded', () => {
           </td>
           <td>
             <div style="display: flex; flex-wrap: wrap; gap: 4px;">
-              <button type="button" class="btn btn-danger-outline logger-item-btn" data-idx="${idx}" data-target-type="domain" data-action="block" style="height: 24px; font-size: 10px; padding: 2px 7px;">Block Dom</button>
-              <button type="button" class="btn btn-outline logger-item-btn" data-idx="${idx}" data-target-type="domain" data-action="allow" style="height: 24px; font-size: 10px; padding: 2px 7px; color: #34d399; border-color: rgba(52,211,153,0.35);">Allow Dom</button>
-              <button type="button" class="btn btn-danger-outline logger-item-btn" data-idx="${idx}" data-target-type="url" data-action="block" style="height: 24px; font-size: 10px; padding: 2px 7px;">Block URL</button>
-              <button type="button" class="btn btn-outline logger-item-btn" data-idx="${idx}" data-target-type="url" data-action="allow" style="height: 24px; font-size: 10px; padding: 2px 7px; color: #34d399; border-color: rgba(52,211,153,0.35);">Allow URL</button>
+              <button type="button" class="btn btn-small btn-danger-outline logger-item-btn" data-idx="${idx}" data-target-type="domain" data-action="block">Block Dom</button>
+              <button type="button" class="btn btn-small btn-outline logger-item-btn" data-idx="${idx}" data-target-type="domain" data-action="allow">Allow Dom</button>
+              <button type="button" class="btn btn-small btn-danger-outline logger-item-btn" data-idx="${idx}" data-target-type="url" data-action="block">Block URL</button>
+              <button type="button" class="btn btn-small btn-outline logger-item-btn" data-idx="${idx}" data-target-type="url" data-action="allow">Allow URL</button>
             </div>
           </td>
         </tr>
@@ -3584,8 +3593,8 @@ document.addEventListener('DOMContentLoaded', () => {
         <td>${loc.lng}</td>
         <td>
           <div style="display:flex;gap:8px;">
-            <button class="btn btn-outline edit-btn" style="height:24px;font-size:10px;padding:4px 8px;" data-loc='${escapeHtml(JSON.stringify(loc))}'>Edit</button>
-            <button class="btn btn-danger-outline delete-btn" style="height:24px;font-size:10px;padding:4px 8px;" data-loc-id="${loc.id}">Delete</button>
+            <button class="btn btn-small btn-outline edit-btn" data-loc='${escapeHtml(JSON.stringify(loc))}'>Edit</button>
+            <button class="btn btn-small btn-danger-outline delete-btn" data-loc-id="${loc.id}">Delete</button>
           </div>
         </td>
       </tr>
@@ -3634,10 +3643,10 @@ document.addEventListener('DOMContentLoaded', () => {
         <td><button type="button" class="inline-rule-chip ${rule.geoSpoofEnabled ? 'on' : ''}" data-rule-id="${rule.id}" data-field="geoSpoofEnabled">${rule.geoSpoofEnabled ? 'Yes' : 'No'}</button></td>
         <td>
           <div class="rule-actions">
-            <button type="button" class="btn btn-outline move-rule-btn" style="height:24px;font-size:10px;padding:2px 6px;" data-rule-idx="${idx}" data-dir="-1" ${idx === 0 ? 'disabled' : ''} title="Move up priority">&uarr;</button>
-            <button type="button" class="btn btn-outline move-rule-btn" style="height:24px;font-size:10px;padding:2px 6px;" data-rule-idx="${idx}" data-dir="1" ${idx === websiteRules.length - 1 ? 'disabled' : ''} title="Move down priority">&darr;</button>
-            <button class="btn btn-outline edit-btn" style="height:24px;font-size:10px;padding:4px 8px;" data-rule='${escapeHtml(JSON.stringify(rule))}'>Edit</button>
-            <button class="btn btn-danger-outline delete-btn" style="height:24px;font-size:10px;padding:4px 8px;" data-rule-id="${rule.id}">Delete</button>
+            <button type="button" class="btn btn-small btn-outline move-rule-btn" data-rule-idx="${idx}" data-dir="-1" ${idx === 0 ? 'disabled' : ''} title="Move up priority">&uarr;</button>
+            <button type="button" class="btn btn-small btn-outline move-rule-btn" data-rule-idx="${idx}" data-dir="1" ${idx === websiteRules.length - 1 ? 'disabled' : ''} title="Move down priority">&darr;</button>
+            <button class="btn btn-small btn-outline edit-btn" data-rule='${escapeHtml(JSON.stringify(rule))}'>Edit</button>
+            <button class="btn btn-small btn-danger-outline delete-btn" data-rule-id="${rule.id}">Delete</button>
           </div>
         </td>
       </tr>
@@ -3783,11 +3792,11 @@ document.addEventListener('DOMContentLoaded', () => {
           </td>
           <td>
             <div style="display: flex; gap: 6px; justify-content: flex-end; align-items: center;">
-              <button class="btn btn-outline move-block-btn" style="height: 26px; font-size: 11px; padding: 3px 8px; display: inline-flex; align-items: center; gap: 4px;" data-id="${item.id}" data-action="${moveAction}" title="${moveBtnTitle}">
+              <button class="btn btn-small btn-outline move-block-btn" data-id="${item.id}" data-action="${moveAction}" title="${moveBtnTitle}">
                 ${moveBtnLabel}
               </button>
-              <button class="btn btn-outline edit-block-btn" style="height: 26px; font-size: 11px; padding: 3px 8px;" data-id="${item.id}">Edit</button>
-              <button class="btn btn-danger-outline delete-block-btn" style="height: 26px; font-size: 11px; padding: 3px 8px;" data-id="${item.id}">Remove</button>
+              <button class="btn btn-small btn-outline edit-block-btn" data-id="${item.id}">Edit</button>
+              <button class="btn btn-small btn-danger-outline delete-block-btn" data-id="${item.id}">Remove</button>
             </div>
           </td>
         </tr>
@@ -3962,7 +3971,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <td style="font-size: 11px;">${tab.uaSpoofEnabled && tab.userAgent ? escapeHtml(truncateUA(tab.userAgent)) : 'Disabled'}</td>
         <td>${touchText}</td>
         <td>
-          <button class="btn btn-danger-outline delete-tab-btn" style="height:24px;font-size:10px;padding:4px 8px;" data-tab-id="${tab.tabId}">Clear</button>
+          <button class="btn btn-small btn-danger-outline delete-tab-btn" data-tab-id="${tab.tabId}">Clear</button>
         </td>
       </tr>
       `;
