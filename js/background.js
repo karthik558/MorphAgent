@@ -7,9 +7,9 @@ import { badgeFor, cosmeticRule, buildBundle, WEBGL_PRESETS, SCREEN_PRESETS } fr
 const api = typeof browser !== 'undefined' ? browser : (typeof chrome !== 'undefined' ? chrome : {});
 const VERSION = (() => {
   try {
-    return (api.runtime && typeof api.runtime.getManifest === 'function' && api.runtime.getManifest()?.version) || '5.0.2';
+    return (api.runtime && typeof api.runtime.getManifest === 'function' && api.runtime.getManifest()?.version) || '5.0.3';
   } catch {
-    return '5.0.2';
+    return '5.0.3';
   }
 })();
 
@@ -339,7 +339,7 @@ function markTabRequestBlocked(tabId, requestId, url, ruleSource, ruleId) {
   }
   if (url) {
     let host = '';
-    try { host = new URL(url).hostname.toLowerCase(); } catch {}
+    try { host = new URL(url).hostname.toLowerCase(); } catch { }
     recordTabRequest(tabId, {
       requestId: requestId || '',
       url,
@@ -365,14 +365,14 @@ if (api.webRequest && api.webRequest.onBeforeRequest) {
           if (!/^https?:/i.test(details.url || '')) return;
           const url = details.url;
           let host = '';
-          try { host = new URL(url).hostname.toLowerCase(); } catch {}
+          try { host = new URL(url).hostname.toLowerCase(); } catch { }
           if (details.type === 'main_frame' && details.frameId === 0 && host) {
             tabHosts.set(details.tabId, host);
             tabRequestLogs.set(details.tabId, []);
           }
           let initHost = tabHosts.get(details.tabId) || '';
           if (!initHost && (details.initiator || details.originUrl || details.documentUrl)) {
-            try { initHost = new URL(details.initiator || details.originUrl || details.documentUrl).hostname.toLowerCase(); } catch {}
+            try { initHost = new URL(details.initiator || details.originUrl || details.documentUrl).hostname.toLowerCase(); } catch { }
           }
           const isSameSite = initHost && host && (host === initHost || host.endsWith('.' + initHost) || initHost.endsWith('.' + host));
           recordTabRequest(details.tabId, {
@@ -386,11 +386,11 @@ if (api.webRequest && api.webRequest.onBeforeRequest) {
             status: 'allowed',
             ruleSource: ''
           });
-        } catch {}
+        } catch { }
       },
       { urls: ['<all_urls>'] }
     );
-  } catch {}
+  } catch { }
 }
 
 if (api.webRequest && api.webRequest.onErrorOccurred) {
@@ -408,14 +408,14 @@ if (api.webRequest && api.webRequest.onErrorOccurred) {
       },
       { urls: ['<all_urls>'] }
     );
-  } catch {}
+  } catch { }
 }
 
 if (api.tabs && api.tabs.onRemoved) {
   api.tabs.onRemoved.addListener(tabId => {
     tabRequestLogs.delete(tabId);
     tabHosts.delete(tabId);
-    cleanupRemovedTabPersona(tabId).catch(() => {});
+    cleanupRemovedTabPersona(tabId).catch(() => { });
   });
 }
 
@@ -448,7 +448,7 @@ async function cleanupRemovedTabPersona(tabId) {
       await api.storage.local.set({ tabPersonas });
     }
     await syncTabPersonaSessionRule(tabId, null);
-  } catch {}
+  } catch { }
 }
 
 function ruleDomainFromCondition(rule) {
@@ -465,7 +465,7 @@ function scheduleStatsFlush() {
   if (statsFlushTimer) return;
   statsFlushTimer = setTimeout(() => {
     statsFlushTimer = null;
-    api.storage.local.set({ adBlockStats, recentBlocks }).catch(() => {});
+    api.storage.local.set({ adBlockStats, recentBlocks }).catch(() => { });
   }, 600);
 }
 
@@ -502,7 +502,7 @@ if (api.declarativeNetRequest && api.declarativeNetRequest.onRuleMatchedDebug) {
         if (!isStaticBlock && !(meta && meta.isBlock)) return;
 
         let reqHost = '';
-        try { reqHost = info.request && info.request.url ? new URL(info.request.url).hostname : ''; } catch {}
+        try { reqHost = info.request && info.request.url ? new URL(info.request.url).hostname : ''; } catch { }
         const domain = reqHost || (meta && meta.domain) || (rulesetId ? rulesetId.replace('morph-', '') + ' filter' : 'Network rule');
         const isTracker = rulesetId === 'morph-trackers' || (meta && meta.category === 'trackers');
         const ruleLabel = (meta && meta.label) || (rulesetId ? rulesetId.replace('morph-', 'Static ') : 'Network');
@@ -511,16 +511,16 @@ if (api.declarativeNetRequest && api.declarativeNetRequest.onRuleMatchedDebug) {
         }
         recordAdBlockHit(domain, 1, isTracker, 'network');
         scheduleStatsFlush();
-      } catch {}
+      } catch { }
     });
-  } catch {}
+  } catch { }
 }
 
 // Update Chrome Manifest V3 DeclarativeNetRequest Dynamic Rules
 let ruleUpdateQueue = Promise.resolve();
 function updateDeclarativeNetRequestRules(targetUA) {
   const update = ruleUpdateQueue.then(() => synchronizeRules(targetUA));
-  ruleUpdateQueue = update.catch(() => {});
+  ruleUpdateQueue = update.catch(() => { });
   return update;
 }
 async function synchronizeRules(targetUA) {
@@ -661,13 +661,13 @@ api.runtime.onMessage.addListener((message, sender, sendResponse) => {
       id: Date.now() + '-' + Math.random().toString(36).substring(2, 7),
       timestamp: Date.now(),
       type: safeText(message.data.type),
-      domain: (() => {try {return new URL(sender.url || sender.tab.url).hostname;} catch {return '';}})(),
+      domain: (() => { try { return new URL(sender.url || sender.tab.url).hostname; } catch { return ''; } })(),
       actionTaken: 'Page API activity reported',
       details: safeText(message.data.details),
       tabId: sender.tab ? sender.tab.id : null
     };
 
-    threatLogQueue = threatLogQueue.catch(() => {}).then(() => api.storage.local.get(['threatLogs'])).then(result => {
+    threatLogQueue = threatLogQueue.catch(() => { }).then(() => api.storage.local.get(['threatLogs'])).then(result => {
       let logs = result.threatLogs || [];
       logs.unshift(threat);
       if (logs.length > 500) logs = logs.slice(0, 500); // Cap at 500 entries
@@ -1222,9 +1222,9 @@ api.runtime.onMessage.addListener((message, sender, sendResponse) => {
       const next = current.filter(r => {
         if (d.id !== undefined && String(r.id) === String(d.id)) return false;
         if (d.target && String(r.target) === String(d.target) &&
-            String(r.scopeHost || '*') === String(d.scopeHost || '*') &&
-            String(r.targetType || 'domain') === String(d.targetType || 'domain') &&
-            String(r.resourceType || '*') === String(d.resourceType || '*')) return false;
+          String(r.scopeHost || '*') === String(d.scopeHost || '*') &&
+          String(r.targetType || 'domain') === String(d.targetType || 'domain') &&
+          String(r.resourceType || '*') === String(d.resourceType || '*')) return false;
         return true;
       });
       itemFirewallRules = next;
@@ -1310,7 +1310,7 @@ api.runtime.onMessage.addListener((message, sender, sendResponse) => {
   } else if (message.type === 'get-page-injections') {
     let host = String(message.host || '');
     if (!host && sender && sender.tab && sender.tab.url) {
-      try { host = new URL(sender.tab.url).hostname.toLowerCase(); } catch {}
+      try { host = new URL(sender.tab.url).hostname.toLowerCase(); } catch { }
     }
     const engine = globalThis.MorphAgentAdBlock;
     const enabled = adBlockEnabled && !adBlockWhitelist.some(d => host === d || host.endsWith('.' + d));
@@ -1542,21 +1542,21 @@ api.runtime.onMessage.addListener((message, sender, sendResponse) => {
         const pointerCoarse = window.matchMedia ? window.matchMedia('(pointer: coarse)').matches : false;
         const hoverNone = window.matchMedia ? window.matchMedia('(hover: none)').matches : false;
         let storageQuota = null;
-        try { if (navigator.storage && navigator.storage.estimate) storageQuota = (await navigator.storage.estimate()).quota; } catch {}
+        try { if (navigator.storage && navigator.storage.estimate) storageQuota = (await navigator.storage.estimate()).quota; } catch { }
         let gpuDesc = '';
         try {
           if (navigator.gpu && navigator.gpu.requestAdapter) {
             const ad = await navigator.gpu.requestAdapter();
             if (ad && ad.info) gpuDesc = ad.info.description || ad.info.vendor || '';
           }
-        } catch {}
+        } catch { }
         let glRenderer = '';
         try {
           const c = document.createElement('canvas');
           const gl = c.getContext('webgl') || c.getContext('experimental-webgl');
           const ext = gl && gl.getExtension('WEBGL_debug_renderer_info');
           if (ext) glRenderer = String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || '');
-        } catch {}
+        } catch { }
         return {
           ua: navigator.userAgent,
           platform: navigator.platform,
@@ -1657,7 +1657,7 @@ async function matchedNetworkBlocks(tabId) {
       return !!(meta && meta.isBlock);
     }).slice(-8).map(item => {
       let host = '';
-      try { host = item.request && item.request.url ? new URL(item.request.url).hostname : ''; } catch {}
+      try { host = item.request && item.request.url ? new URL(item.request.url).hostname : ''; } catch { }
       const meta = dynamicRuleMeta.get(item.rule.ruleId);
       if (typeof tabId === 'number' && tabId >= 0 && item.request && item.request.url) {
         markTabRequestBlocked(tabId, item.request.requestId, item.request.url, (meta && meta.label) || rulesetLabel[item.rule.rulesetId] || 'Network rule', item.rule.ruleId);
@@ -1855,7 +1855,7 @@ function applyProfileToTab(tab) {
     return api.storage.sync.set({ websiteRules: next });
   }).then(() => updateDeclarativeNetRequestRules(cachedUA))
     .then(() => { if (api.tabs && api.tabs.reload && tab.id) api.tabs.reload(tab.id); })
-    .catch(() => {});
+    .catch(() => { });
 }
 
 function setupContextMenus() {
@@ -2185,7 +2185,7 @@ if (api.commands && api.commands.onCommand) {
       const tab = tabs && tabs[0];
       if (command === 'pause-shield-site') toggleSiteShield(tab);
       if (command === 'apply-current-tab') applyProfileToTab(tab);
-    }).catch(() => {});
+    }).catch(() => { });
   });
 }
 
@@ -2236,14 +2236,14 @@ if (api.contextMenus && api.contextMenus.onClicked) {
 
     if (info.menuItemId === 'morph-agent-pick-element') {
       if (tab && tab.id && api.tabs && api.tabs.sendMessage) {
-        api.tabs.sendMessage(tab.id, { type: 'start-element-picker' }).catch(() => {});
+        api.tabs.sendMessage(tab.id, { type: 'start-element-picker' }).catch(() => { });
       }
       return;
     }
 
     if (info.menuItemId === 'morph-agent-zap-element') {
       if (tab && tab.id && api.tabs && api.tabs.sendMessage) {
-        api.tabs.sendMessage(tab.id, { type: 'start-element-zapper' }).catch(() => {});
+        api.tabs.sendMessage(tab.id, { type: 'start-element-zapper' }).catch(() => { });
       }
       return;
     }
@@ -2403,25 +2403,25 @@ if (api.alarms && api.alarms.onAlarm) {
   });
 }
 async function synchronizeGhostAlarm() {
-  const state = await api.storage.local.get(['ghostModeEnabled','ghostInterval']);
-  if (state.ghostModeEnabled) await api.alarms.create('ghostModeRotate', {periodInMinutes:Math.max(1, Number(state.ghostInterval) || 15)});
+  const state = await api.storage.local.get(['ghostModeEnabled', 'ghostInterval']);
+  if (state.ghostModeEnabled) await api.alarms.create('ghostModeRotate', { periodInMinutes: Math.max(1, Number(state.ghostInterval) || 15) });
   else await api.alarms.clear('ghostModeRotate');
 }
 // Expiry is owned by the background, including after service-worker restarts.
 let exceptionQueue = Promise.resolve();
 function maintainExceptions(restart = false) {
-  exceptionQueue = exceptionQueue.catch(() => {}).then(async () => {
-    const {temporaryExceptions = []} = await api.storage.local.get('temporaryExceptions');
+  exceptionQueue = exceptionQueue.catch(() => { }).then(async () => {
+    const { temporaryExceptions = [] } = await api.storage.local.get('temporaryExceptions');
     const active = activeExceptions(temporaryExceptions).filter(e => !restart || e.expiresAt !== null);
-    if (JSON.stringify(active) !== JSON.stringify(temporaryExceptions)) await api.storage.local.set({temporaryExceptions:active});
+    if (JSON.stringify(active) !== JSON.stringify(temporaryExceptions)) await api.storage.local.set({ temporaryExceptions: active });
     await api.alarms.clear('exceptionExpiry');
     const times = active.map(e => e.expiresAt).filter(Number.isFinite);
-    if (times.length) await api.alarms.create('exceptionExpiry', {when:Math.min(...times)});
+    if (times.length) await api.alarms.create('exceptionExpiry', { when: Math.min(...times) });
     await updateDeclarativeNetRequestRules(cachedUA);
   });
   return exceptionQueue;
 }
-api.alarms.onAlarm.addListener(alarm => {if (alarm.name === 'exceptionExpiry') maintainExceptions();});
+api.alarms.onAlarm.addListener(alarm => { if (alarm.name === 'exceptionExpiry') maintainExceptions(); });
 api.runtime.onStartup.addListener(() => maintainExceptions(true));
-api.storage.onChanged.addListener((changes, area) => {if (area === 'local' && changes.temporaryExceptions) maintainExceptions();});
+api.storage.onChanged.addListener((changes, area) => { if (area === 'local' && changes.temporaryExceptions) maintainExceptions(); });
 maintainExceptions();

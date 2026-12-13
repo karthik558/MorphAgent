@@ -345,14 +345,16 @@ function startPopup() {
     const interval = Number(ghostInterval.value);
     if (!Number.isInteger(interval) || interval < 1 || interval > 1440) { showStatus('Rotation interval 1–1440m', 'error'); return; }
     try {
-      const response = await browser.runtime.sendMessage({ type: 'set-settings', data: {
-        webrtcPreventLeakEnabled: rtcProtectToggle.checked,
-        ghostModeEnabled: ghostModeToggle.checked,
-        ghostInterval: interval,
-        webAuthnSpoofEnabled: webAuthnSpoofToggle ? webAuthnSpoofToggle.checked : true,
-        webAuthnMode: webAuthnModeSelect ? webAuthnModeSelect.value : 'harmonized',
-        safetyNetSpoofEnabled: safetyNetSpoofToggle ? safetyNetSpoofToggle.checked : true
-      } });
+      const response = await browser.runtime.sendMessage({
+        type: 'set-settings', data: {
+          webrtcPreventLeakEnabled: rtcProtectToggle.checked,
+          ghostModeEnabled: ghostModeToggle.checked,
+          ghostInterval: interval,
+          webAuthnSpoofEnabled: webAuthnSpoofToggle ? webAuthnSpoofToggle.checked : true,
+          webAuthnMode: webAuthnModeSelect ? webAuthnModeSelect.value : 'harmonized',
+          safetyNetSpoofEnabled: safetyNetSpoofToggle ? safetyNetSpoofToggle.checked : true
+        }
+      });
       showStatus(response?.success ? 'Saved for all sites' : 'Save failed', response?.success ? 'success' : 'error');
     } catch { showStatus('Save failed', 'error'); }
   }
@@ -501,7 +503,7 @@ function startPopup() {
           }
           reqSummary.byDomain = [...domMap.values()].map(d => ({ ...d, types: [...d.types], ruleSources: [] }));
         }
-      } catch {}
+      } catch { }
     }
 
     const stats = payload.stats || {};
@@ -1059,7 +1061,7 @@ function startPopup() {
   let isInitialized = false;
 
   // Set version from manifest
-  const manifest = (browser.runtime && browser.runtime.getManifest) ? browser.runtime.getManifest() : { version: '5.0.2' };
+  const manifest = (browser.runtime && browser.runtime.getManifest) ? browser.runtime.getManifest() : { version: '5.0.3' };
   const versionBadge = document.getElementById('version-badge');
   if (versionBadge && manifest.version) {
     versionBadge.textContent = 'v' + manifest.version;
@@ -1103,7 +1105,7 @@ function startPopup() {
     } else {
       // Keep the current coordinate inputs when a saved preset is removed.
       geoPreset.value = 'custom';
-      geoPreset.dispatchEvent(new Event('change', {bubbles:true}));
+      geoPreset.dispatchEvent(new Event('change', { bubbles: true }));
     }
   }
 
@@ -1954,10 +1956,10 @@ function startPopup() {
               // Save updated rules
               browser.storage.sync.set({ websiteRules }, () => {
                 if (browser.storage && browser.storage.local) {
-                  try { browser.storage.local.set({ applyScope: 'current' }); } catch {}
+                  try { browser.storage.local.set({ applyScope: 'current' }); } catch { }
                 }
                 if (browser.runtime && browser.runtime.sendMessage) {
-                  try { browser.runtime.sendMessage({ type: 'reload-dnr-rules' }); } catch {}
+                  try { browser.runtime.sendMessage({ type: 'reload-dnr-rules' }); } catch { }
                 }
                 document.dispatchEvent(new CustomEvent('morph-popup-scope-updated'));
                 showStatus('Saved for site');
@@ -2219,10 +2221,10 @@ function startPopup() {
       }).then(() => {
         if (browser.runtime && browser.runtime.sendMessage) {
           const pending = browser.runtime.sendMessage({ type: 'reload-dnr-rules' });
-          if (pending && pending.catch) pending.catch(() => {});
+          if (pending && pending.catch) pending.catch(() => { });
         }
         showStatus(strict ? 'Shield: Strict mode' : 'Shield: Balanced mode');
-      }).catch(() => {});
+      }).catch(() => { });
     });
   }
 
@@ -2243,7 +2245,7 @@ function startPopup() {
     browser.storage.local.get(['setups', 'seenRelease'], res => {
       fillSetups(res.setups);
       const note = document.getElementById('release-note');
-      if (note && res.seenRelease !== '5.0.2') note.hidden = false;
+      if (note && res.seenRelease !== '5.0.3') note.hidden = false;
     });
   }
   const dismissRelease = document.getElementById('release-note-dismiss');
@@ -2251,7 +2253,7 @@ function startPopup() {
     dismissRelease.addEventListener('click', () => {
       const note = document.getElementById('release-note');
       if (note) note.hidden = true;
-      browser.storage.local.set({ seenRelease: '5.0.2' });
+      browser.storage.local.set({ seenRelease: '5.0.3' });
     });
   }
   if (setupSelect) {
@@ -2299,7 +2301,7 @@ function startPopup() {
         if (list.length >= 500) { showStatus('Domain blocklist full', 'error'); return; }
         await browser.storage.local.set({ customBlockedDomains: [website, ...list] });
         if (browser.runtime && browser.runtime.sendMessage) {
-          await browser.runtime.sendMessage({ type: 'reload-dnr-rules' }).catch(() => {});
+          await browser.runtime.sendMessage({ type: 'reload-dnr-rules' }).catch(() => { });
         }
         domainBlockInput.value = '';
         await refreshSiteShield();
@@ -2512,7 +2514,7 @@ function startPopup() {
           return;
         }
         let hostname = '';
-        try { hostname = new URL(tab.url).hostname.toLowerCase(); } catch {}
+        try { hostname = new URL(tab.url).hostname.toLowerCase(); } catch { }
         if (tabHostEl) tabHostEl.textContent = hostname || 'Active Tab';
         if (isolateBtn) isolateBtn.disabled = false;
         browser.storage.local.get(['tabPersonas'], localRes => {
@@ -2557,13 +2559,13 @@ function startPopup() {
           try {
             openRulesForHost(new URL(activeTabInfo.url).hostname);
             return;
-          } catch {}
+          } catch { }
         }
         if (browser?.tabs?.query) {
           browser.tabs.query({ active: true, currentWindow: true }, (tabs) => {
             const tab = tabs && tabs[0];
             let host = '';
-            try { if (tab && tab.url && /^https?:/i.test(tab.url)) host = new URL(tab.url).hostname; } catch {}
+            try { if (tab && tab.url && /^https?:/i.test(tab.url)) host = new URL(tab.url).hostname; } catch { }
             openRulesForHost(host);
           });
           return;

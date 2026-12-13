@@ -5,7 +5,7 @@
 > **Modern User Agent, Identity Parity & Anti-Fingerprinting Suite for Chrome, Edge, Brave & Firefox**
 > Manifest V3 dual-engine browser identity spoofing, Hyper-Blocker filtering, and hardware parity verification.
 
-![Version](https://img.shields.io/badge/version-5.0.2-ef5a5e.svg?style=flat-square)
+![Version](https://img.shields.io/badge/version-5.0.3-ef5a5e.svg?style=flat-square)
 ![Chrome](https://img.shields.io/badge/Chrome-Manifest_V3-1f2937.svg?style=flat-square)
 ![Firefox](https://img.shields.io/badge/Firefox-Manifest_V3-FF7139.svg?style=flat-square)
 ![Profiles](https://img.shields.io/badge/profiles-113_devices-1f2937.svg?style=flat-square)
@@ -121,7 +121,7 @@ MorphAgent is a Manifest V3 browser identity, anti-fingerprinting, and network f
 
 ---
 
-## What's New in Version 5.0.2
+## What's New in Version 5.0.3
 
 1. **Manage &amp; Multi-Site Website Rules**:
    - Clicking **Manage** on any site from the popup opens **Website-Specific Rules** with the active hostname pre-filled (`?site=<host>#section-rules`), active User-Agent pre-populated, JS/Media/Timing shields enabled by default, and clickable multi-site chips (`example.com`, `*.example.com`, open HTTP/HTTPS tabs, and `*`) to apply or update rules across multiple targets at once.

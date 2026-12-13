@@ -85,9 +85,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const EXT_VERSION = (() => {
     try {
-      return (browser.runtime && typeof browser.runtime.getManifest === 'function' && browser.runtime.getManifest()?.version) || '5.0.2';
+      return (browser.runtime && typeof browser.runtime.getManifest === 'function' && browser.runtime.getManifest()?.version) || '5.0.3';
     } catch {
-      return '5.0.2';
+      return '5.0.3';
     }
   })();
 
@@ -1609,15 +1609,17 @@ document.addEventListener('DOMContentLoaded', () => {
       try {
         initFiltersState(null);
         userFiltersState.forEach(category => category.subfilters.forEach(sub => sub.enabled = true));
-        await browser.storage.local.set({filtersState:userFiltersState, adBlockEnabled:true, adBlockNetworkEnabled:true,
-          adBlockCosmeticEnabled:true, adBlockAntiAdblockEnabled:true, trackersBlockEnabled:true});
-        const result = await browser.runtime.sendMessage({type:'reload-dnr-rules'});
+        await browser.storage.local.set({
+          filtersState: userFiltersState, adBlockEnabled: true, adBlockNetworkEnabled: true,
+          adBlockCosmeticEnabled: true, adBlockAntiAdblockEnabled: true, trackersBlockEnabled: true
+        });
+        const result = await browser.runtime.sendMessage({ type: 'reload-dnr-rules' });
         if (!result?.success) throw new Error(result?.error || 'Network rules could not be updated');
         loadDnsAndAdBlockSettings();
         renderFilterCategories(filterSearchQuery);
         showStatus('Maximum blocking enabled. Site exceptions remain active. Reload websites to retest.');
-      } catch (error) {showStatus(error.message, 'error');}
-      finally {button.disabled = false;}
+      } catch (error) { showStatus(error.message, 'error'); }
+      finally { button.disabled = false; }
     });
 
     // Theme toggle
@@ -2502,8 +2504,8 @@ document.addEventListener('DOMContentLoaded', () => {
       const hosts = Object.keys(siteBlockerMatrix || {});
       matrixEl.innerHTML = hosts.length
         ? hosts.map(host => {
-            const locks = Object.entries(siteBlockerMatrix[host] || {}).filter(([, v]) => !!v).map(([k]) => k).join(', ');
-            return `
+          const locks = Object.entries(siteBlockerMatrix[host] || {}).filter(([, v]) => !!v).map(([k]) => k).join(', ');
+          return `
               <div class="saved-row">
                 <div class="saved-copy">
                   <strong>${escapeHtml(host)}</strong>
@@ -2514,7 +2516,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
               </div>
             `;
-          }).join('')
+        }).join('')
         : '<div class="feature-desc">No per-site resource matrix locks set yet.</div>';
 
       matrixEl.querySelectorAll('.adv-clear-site-matrix').forEach(btn => {
@@ -2557,17 +2559,17 @@ document.addEventListener('DOMContentLoaded', () => {
         const prevVal = tabSelect.value;
         tabSelect.innerHTML = webTabs.length
           ? webTabs.map(t => {
-              let h = '';
-              try { h = new URL(t.url).hostname; } catch {}
-              return `<option value="${t.id}" data-host="${escapeHtml(h)}">${escapeHtml((h || t.title || 'Tab').slice(0, 42))} — ${escapeHtml((t.title || t.url || '').slice(0, 48))}</option>`;
-            }).join('')
+            let h = '';
+            try { h = new URL(t.url).hostname; } catch { }
+            return `<option value="${t.id}" data-host="${escapeHtml(h)}">${escapeHtml((h || t.title || 'Tab').slice(0, 42))} — ${escapeHtml((t.title || t.url || '').slice(0, 48))}</option>`;
+          }).join('')
           : '<option value="">No open HTTP/HTTPS tabs</option>';
         if (prevVal && webTabs.some(t => String(t.id) === String(prevVal))) tabSelect.value = prevVal;
       }
       const chosenId = Number(tabSelect && tabSelect.value ? tabSelect.value : (webTabs[0]?.id));
       const chosenTab = webTabs.find(t => t.id === chosenId) || webTabs[0];
       let host = '';
-      try { if (chosenTab && chosenTab.url) host = new URL(chosenTab.url).hostname.toLowerCase(); } catch {}
+      try { if (chosenTab && chosenTab.url) host = new URL(chosenTab.url).hostname.toLowerCase(); } catch { }
       advLoggerCurrentHost = host;
 
       if (!Number.isFinite(chosenId)) {
@@ -2726,7 +2728,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function ruleMatchesHost(host, rawPattern) {
     let p = String(rawPattern || '').trim().toLowerCase().replace(/^\*:\/\//, 'https://');
     if (p === '*') return false;
-    try { if (p.includes('://')) p = new URL(p).hostname; } catch {}
+    try { if (p.includes('://')) p = new URL(p).hostname; } catch { }
     p = p.replace(/^\*\./, '').replace(/\/.*$/, '');
     return !!p && (host === p || host.endsWith('.' + p));
   }
@@ -2772,7 +2774,7 @@ document.addEventListener('DOMContentLoaded', () => {
           .filter(Boolean);
         openTabHostsCache = [...new Set(tabHosts)];
         openTabHostsCache.forEach(h => candidates.add(h));
-      } catch {}
+      } catch { }
     }
     candidates.add('*');
 
@@ -2882,7 +2884,7 @@ document.addEventListener('DOMContentLoaded', () => {
       listMode: listMode
     }, () => {
       if (browser.runtime && browser.runtime.sendMessage) {
-        try { browser.runtime.sendMessage({ type: 'reload-dnr-rules' }); } catch {}
+        try { browser.runtime.sendMessage({ type: 'reload-dnr-rules' }); } catch { }
       }
       showStatus('Settings saved successfully!');
     });
@@ -3103,8 +3105,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const identityApi = globalThis.MorphIdentity;
     const inferredCat = /PlayStation|Xbox|Nintendo/i.test(userAgent) ? 'gaming'
       : /iPad|Tablet/i.test(userAgent) ? 'tablet'
-      : /iPhone|Android|Mobile/i.test(userAgent) ? 'mobile'
-      : 'desktop';
+        : /iPhone|Android|Mobile/i.test(userAgent) ? 'mobile'
+          : 'desktop';
     const ruleBundle = identityApi ? identityApi.buildBundle(userAgent, inferredCat, {
       cores: hardwareCores !== 'auto' ? Number(hardwareCores) : null,
       memory: deviceMemory !== 'auto' ? Number(deviceMemory) : null
@@ -3516,7 +3518,7 @@ document.addEventListener('DOMContentLoaded', () => {
         geoLatRuleInput.value = lat;
         geoLngRuleInput.value = lng;
         geoCoordsPreset.value = 'custom';
-        geoCoordsPreset.dispatchEvent(new Event('change', {bubbles:true}));
+        geoCoordsPreset.dispatchEvent(new Event('change', { bubbles: true }));
       }
     }
 
@@ -3820,9 +3822,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const file = event.target.files[0];
     if (!file) return;
 
-    if (file.size > 1024 * 1024) {showStatus('Settings file exceeds 1 MB', 'error'); return;}
+    if (file.size > 1024 * 1024) { showStatus('Settings file exceeds 1 MB', 'error'); return; }
     file.text().then(async text => {
-      const {previewImport} = await import('./privacy-tools.mjs');
+      const { previewImport } = await import('./privacy-tools.mjs');
       await previewImport(JSON.parse(text));
     }).catch(error => showStatus(error.message, 'error'));
 
@@ -4297,47 +4299,47 @@ document.addEventListener('DOMContentLoaded', () => {
 
     refreshProxySettings();
     function refreshProxySettings() {
-    browser.storage.local.get(['proxyConfig'], (res) => {
-      const cfg = (res && res.proxyConfig) ? res.proxyConfig : {
-        enabled: false,
-        mode: 'manual',
-        protocol: 'socks5',
-        host: '127.0.0.1',
-        port: 9050,
-        bypassList: 'localhost, 127.0.0.1, <local>',
-        proxyiumCountry: 'pl',
-        syncGeoWithProxyium: false,
-        enableContextMenus: true
-      };
+      browser.storage.local.get(['proxyConfig'], (res) => {
+        const cfg = (res && res.proxyConfig) ? res.proxyConfig : {
+          enabled: false,
+          mode: 'manual',
+          protocol: 'socks5',
+          host: '127.0.0.1',
+          port: 9050,
+          bypassList: 'localhost, 127.0.0.1, <local>',
+          proxyiumCountry: 'pl',
+          syncGeoWithProxyium: false,
+          enableContextMenus: true
+        };
 
-      if (cfg.proxyiumCountry && advProxyiumCountry) {
-        advProxyiumCountry.value = cfg.proxyiumCountry;
-      }
-      if (cfg.syncGeoWithProxyium !== undefined && advProxySyncGeoToggle) {
-        advProxySyncGeoToggle.checked = !!cfg.syncGeoWithProxyium;
-      }
-      if (cfg.enableContextMenus !== undefined && advProxyContextMenuToggle) {
-        advProxyContextMenuToggle.checked = !!cfg.enableContextMenus;
-      }
-
-      if (advProxyProtocol && cfg.protocol) advProxyProtocol.value = cfg.protocol;
-      if (advProxyHost && cfg.host) advProxyHost.value = cfg.host;
-      if (advProxyPort && cfg.port) advProxyPort.value = cfg.port;
-      if (advProxyBypass && cfg.bypassList) advProxyBypass.value = cfg.bypassList;
-      if (advProxyPacUrl && cfg.pacUrl) advProxyPacUrl.value = cfg.pacUrl;
-
-      setProxyModeUI(cfg.mode || 'manual');
-
-      if (advBrowserProxyMasterToggle) {
-        advBrowserProxyMasterToggle.checked = !!cfg.enabled;
-        if (advProxyMasterLabel) {
-          advProxyMasterLabel.textContent = cfg.enabled ? `Proxy Enabled (${(cfg.mode || 'manual').toUpperCase()})` : 'Proxy Disabled (Direct)';
-          advProxyMasterLabel.style.color = cfg.enabled ? 'var(--accent-green)' : 'var(--text-primary)';
+        if (cfg.proxyiumCountry && advProxyiumCountry) {
+          advProxyiumCountry.value = cfg.proxyiumCountry;
         }
-      }
+        if (cfg.syncGeoWithProxyium !== undefined && advProxySyncGeoToggle) {
+          advProxySyncGeoToggle.checked = !!cfg.syncGeoWithProxyium;
+        }
+        if (cfg.enableContextMenus !== undefined && advProxyContextMenuToggle) {
+          advProxyContextMenuToggle.checked = !!cfg.enableContextMenus;
+        }
 
-      updateKPIs(cfg);
-    });
+        if (advProxyProtocol && cfg.protocol) advProxyProtocol.value = cfg.protocol;
+        if (advProxyHost && cfg.host) advProxyHost.value = cfg.host;
+        if (advProxyPort && cfg.port) advProxyPort.value = cfg.port;
+        if (advProxyBypass && cfg.bypassList) advProxyBypass.value = cfg.bypassList;
+        if (advProxyPacUrl && cfg.pacUrl) advProxyPacUrl.value = cfg.pacUrl;
+
+        setProxyModeUI(cfg.mode || 'manual');
+
+        if (advBrowserProxyMasterToggle) {
+          advBrowserProxyMasterToggle.checked = !!cfg.enabled;
+          if (advProxyMasterLabel) {
+            advProxyMasterLabel.textContent = cfg.enabled ? `Proxy Enabled (${(cfg.mode || 'manual').toUpperCase()})` : 'Proxy Disabled (Direct)';
+            advProxyMasterLabel.style.color = cfg.enabled ? 'var(--accent-green)' : 'var(--text-primary)';
+          }
+        }
+
+        updateKPIs(cfg);
+      });
     }
   }
 
