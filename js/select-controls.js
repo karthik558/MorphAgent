@@ -8,7 +8,7 @@
   let opened = null;
   document.querySelectorAll('select.custom-select').forEach(select => {
     const associatedLabels = [...select.labels];
-    const accessibleName = names[select.id] || associatedLabels.map(label => label.textContent.trim()).join(' ') || 'Choose option';
+    const accessibleName = names[select.id] || select.getAttribute('aria-label') || associatedLabels.map(label => label.textContent.trim()).join(' ') || 'Choose option';
     let wrapper = select.parentElement;
     if (!wrapper.classList.contains('select-wrapper')) {
       wrapper = document.createElement('div');
@@ -56,22 +56,22 @@
       active = index;
       [...menu.children].forEach((item, i) => item.classList.toggle('highlighted', i === index));
       const item = menu.children[index];
-      if (item) {
+      if (item && !item.hidden) {
         trigger.setAttribute('aria-activedescendant', item.id);
         item.scrollIntoView({ block: 'nearest' });
       }
     }
     function choose(index) {
-      if (!select.options[index] || select.options[index].disabled) return;
+      if (!select.options[index] || select.options[index].disabled || select.options[index].hidden) return;
       const changed = select.selectedIndex !== index;
       select.selectedIndex = index;
       close();
+      trigger.focus({ preventScroll: true });
       if (changed) {
         select.dispatchEvent(new Event('input', { bubbles: true }));
         select.dispatchEvent(new Event('change', { bubbles: true }));
       }
       sync();
-      trigger.focus({ preventScroll: true });
     }
     function closedLabel(text) {
       const full = text || 'Choose an option';
@@ -91,6 +91,7 @@
       menu.replaceChildren(...options().map((option, index) => {
         const item = document.createElement('div');
         item.className = 'select-option';
+        item.hidden = option.hidden;
         item.id = `${menu.id}-${index}`;
         item.setAttribute('role', 'option');
         item.setAttribute('aria-selected', String(index === select.selectedIndex));
@@ -113,7 +114,7 @@
       const below = innerHeight - rect.bottom - 8;
       const above = rect.top - 8;
       const upward = below < 160 && above > below;
-      const width = Math.min(Math.max(rect.width, 120), limit);
+      const width = Math.min(Math.max(rect.width, 200), limit);
       menu.style.width = `${width}px`;
       menu.style.left = `${Math.max(8, Math.min(rect.left, (bounds.width || innerWidth) - width - 8))}px`;
       menu.style.maxHeight = `${Math.max(40, Math.min(260, upward ? above : below))}px`;
@@ -121,7 +122,7 @@
       menu.style.bottom = upward ? `${innerHeight - rect.top + 4}px` : 'auto';
       menu.hidden = false;
       trigger.setAttribute('aria-expanded', 'true');
-      highlight(select.selectedIndex >= 0 ? select.selectedIndex : 0);
+      highlight(select.selectedOptions[0]?.hidden ? -1 : select.selectedIndex);
     }
     trigger.addEventListener('click', () => menu.hidden ? open() : close());
     trigger.addEventListener('keydown', event => {
@@ -133,9 +134,10 @@
       if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
         event.preventDefault();
         if (menu.hidden) open();
-        let index = event.key === 'Home' ? 0 : event.key === 'End' ? opts.length - 1 : active + (event.key === 'ArrowDown' ? 1 : -1);
+        const fromEnd = event.key === 'ArrowUp' && active < 0;
+        let index = event.key === 'Home' ? 0 : event.key === 'End' || fromEnd ? opts.length - 1 : active + (event.key === 'ArrowDown' ? 1 : -1);
         const direction = event.key === 'ArrowUp' || event.key === 'End' ? -1 : 1;
-        while (index >= 0 && index < opts.length && opts[index].disabled) index += direction;
+        while (index >= 0 && index < opts.length && (opts[index].disabled || opts[index].hidden)) index += direction;
         if (index >= 0 && index < opts.length) highlight(index);
       } else if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();
@@ -145,7 +147,7 @@
         if (menu.hidden) open();
         search = Date.now() - searchTime > 700 ? event.key : search + event.key;
         searchTime = Date.now();
-        const index = opts.findIndex(o => !o.disabled && o.textContent.trim().toLowerCase().startsWith(search.toLowerCase()));
+        const index = opts.findIndex(o => !o.disabled && !o.hidden && o.textContent.trim().toLowerCase().startsWith(search.toLowerCase()));
         if (index >= 0) highlight(index);
       }
     });

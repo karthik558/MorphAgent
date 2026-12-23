@@ -41,7 +41,6 @@ function startPopup() {
   const webAuthnModeSelect = document.getElementById('webauthn-mode-select');
   const safetyNetSpoofToggle = document.getElementById('safetynet-spoof-toggle');
   const uaSpoofToggle = document.getElementById('ua-spoof-toggle');
-  const deviceUAToggle = document.getElementById('device-ua-toggle');
   const hwChipCpu = document.getElementById('hw-chip-cpu');
   const hwChipRam = document.getElementById('hw-chip-ram');
   const hwChipGpu = document.getElementById('hw-chip-gpu');
@@ -51,34 +50,13 @@ function startPopup() {
   const geoPreset = document.getElementById('geo-preset');
   const customGeoInputs = document.getElementById('custom-geo-inputs');
 
-  // Keep each panel mounted so switching tabs preserves edits.
-  const tabs = [...document.querySelectorAll('#popup-quick-nav [role="tab"]')];
-  const viewport = document.querySelector('.main-content');
-  function activateTab(selected) {
-    for (const tab of tabs) {
-      const active = tab === selected;
-      tab.tabIndex = active ? 0 : -1;
-      tab.setAttribute('aria-selected', String(active));
-      document.getElementById(tab.getAttribute('aria-controls')).hidden = !active;
-    }
-    if (selected.id === 'tab-identity') updateStealthCount();
-    viewport.scrollTop = 0;
-  }
-  tabs.forEach((tab, index) => {
-    tab.addEventListener('click', () => activateTab(tab));
-    tab.addEventListener('keydown', event => {
-      const destinations = {
-        ArrowLeft: (index + tabs.length - 1) % tabs.length,
-        ArrowRight: (index + 1) % tabs.length,
-        Home: 0,
-        End: tabs.length - 1
-      };
-      const next = tabs[destinations[event.key]];
-      if (!next) return;
-      event.preventDefault();
-      activateTab(next);
-      next.focus();
-    });
+  const jump = document.getElementById('jump');
+  jump.addEventListener('change', () => {
+    if (!jump.value) return;
+    const section = document.getElementById('sec-' + jump.value);
+    section.focus({ preventScroll: true });
+    section.scrollIntoView({ block: 'start' });
+    jump.value = '';
   });
 
   const geoLat = document.getElementById('geo-lat');
@@ -181,7 +159,6 @@ function startPopup() {
 
   function updateUASpoofUIState() {
     const enabled = uaSpoofToggle.checked;
-    deviceUAToggle.checked = enabled;
     useCurrent.disabled = !enabled;
     if (customUAInput) {
       customUAInput.disabled = !enabled;
@@ -227,12 +204,7 @@ function startPopup() {
     }
   }
 
-  // Both controls bubble to the same form save handler.
   uaSpoofToggle.addEventListener('change', updateUASpoofUIState);
-  deviceUAToggle.addEventListener('change', () => {
-    uaSpoofToggle.checked = deviceUAToggle.checked;
-    updateUASpoofUIState();
-  });
 
   // Scope Selection Handlers
   if (btnCurrentTab && btnAllTabs) {
@@ -391,10 +363,13 @@ function startPopup() {
   function syncSiteMatrixUI(siteBlockerMatrix = {}) {
     if (!siteMatrixStrip) return;
     const matrix = (shieldHostname && siteBlockerMatrix && siteBlockerMatrix[shieldHostname]) || {};
+    document.getElementById('matrix-help').textContent = shieldHostname
+      ? 'Select rules for ' + shieldHostname
+      : 'Open a website to change its blocking rules.';
     siteMatrixStrip.querySelectorAll('.matrix-chip').forEach(btn => {
       const key = btn.dataset.matrixKey;
       btn.disabled = !shieldHostname;
-      btn.classList.toggle('active', !!(key && matrix[key]));
+      btn.setAttribute('aria-pressed', String(!!matrix[key]));
     });
   }
 
@@ -630,7 +605,7 @@ function startPopup() {
         row.append(label, actions);
         log.appendChild(row);
       });
-    } else {
+    } else if (popupLogFilter !== '3p') {
       (payload.recent || []).slice(0, 4).forEach(entry => {
         const row = document.createElement('div');
         row.className = 'block-log-row';
@@ -654,6 +629,7 @@ function startPopup() {
         log.appendChild(row);
       });
     }
+    if (!log.childElementCount) log.textContent = 'No matching requests.';
   }
 
   if (siteMatrixStrip) {
@@ -661,18 +637,21 @@ function startPopup() {
       btn.addEventListener('click', async () => {
         if (!shieldHostname) return;
         const key = btn.dataset.matrixKey;
-        const nextVal = !btn.classList.contains('active');
-        btn.disabled = true;
+        const nextVal = btn.getAttribute('aria-pressed') !== 'true';
+        const controls = siteMatrixStrip.querySelectorAll('.matrix-chip');
+        controls.forEach(control => { control.disabled = true; });
         try {
           const res = await browser.runtime.sendMessage({
             type: 'set-site-blocker-matrix',
             data: { host: shieldHostname, patch: { [key]: nextVal } }
           });
-          syncSiteMatrixUI(res && res.siteBlockerMatrix ? res.siteBlockerMatrix : {});
-          const r = await browser.runtime.sendMessage({ type: 'get-dnr-rules' });
-          if (r && r.success && shieldRuleStatus) shieldRuleStatus.textContent = `${r.count} network rules active`;
+          if (!res?.success) throw new Error('Rule change failed');
+          syncSiteMatrixUI(res.siteBlockerMatrix);
+          shieldRuleStatus.textContent = 'Site rules updated';
+        } catch {
+          shieldRuleStatus.textContent = 'Could not apply site rules. Check your site settings.';
         } finally {
-          btn.disabled = !shieldHostname;
+          controls.forEach(control => { control.disabled = !shieldHostname; });
         }
       });
     });
@@ -1059,13 +1038,6 @@ function startPopup() {
   let currentPlatform = null;
   let selectedProfile = null;
   let isInitialized = false;
-
-  // Set version from manifest
-  const manifest = (browser.runtime && browser.runtime.getManifest) ? browser.runtime.getManifest() : { version: '5.0.3' };
-  const versionBadge = document.getElementById('version-badge');
-  if (versionBadge && manifest.version) {
-    versionBadge.textContent = 'v' + manifest.version;
-  }
 
   // Initialize browser types from profiles.js
   const availableBrowserTypes = window.browserTypes || {
@@ -2242,19 +2214,7 @@ function startPopup() {
     });
   }
   if (browser.storage && browser.storage.local) {
-    browser.storage.local.get(['setups', 'seenRelease'], res => {
-      fillSetups(res.setups);
-      const note = document.getElementById('release-note');
-      if (note && res.seenRelease !== '5.0.3') note.hidden = false;
-    });
-  }
-  const dismissRelease = document.getElementById('release-note-dismiss');
-  if (dismissRelease) {
-    dismissRelease.addEventListener('click', () => {
-      const note = document.getElementById('release-note');
-      if (note) note.hidden = true;
-      browser.storage.local.set({ seenRelease: '5.0.3' });
-    });
+    browser.storage.local.get('setups', res => fillSetups(res.setups));
   }
   if (setupSelect) {
     setupSelect.addEventListener('change', () => {

@@ -5,7 +5,7 @@
 > **Modern User Agent, Identity Parity & Anti-Fingerprinting Suite for Chrome, Edge, Brave & Firefox**
 > Manifest V3 dual-engine browser identity spoofing, Hyper-Blocker filtering, and hardware parity verification.
 
-![Version](https://img.shields.io/badge/version-5.0.3-ef5a5e.svg?style=flat-square)
+![Version](https://img.shields.io/badge/version-5.0.5-ef5a5e.svg?style=flat-square)
 ![Chrome](https://img.shields.io/badge/Chrome-Manifest_V3-1f2937.svg?style=flat-square)
 ![Firefox](https://img.shields.io/badge/Firefox-Manifest_V3-FF7139.svg?style=flat-square)
 ![Profiles](https://img.shields.io/badge/profiles-113_devices-1f2937.svg?style=flat-square)
@@ -121,12 +121,14 @@ MorphAgent is a Manifest V3 browser identity, anti-fingerprinting, and network f
 
 ---
 
-## What's New in Version 5.0.3
+## What's New in Version 5.0.5
 
 1. **Manage &amp; Multi-Site Website Rules**:
    - Clicking **Manage** on any site from the popup opens **Website-Specific Rules** with the active hostname pre-filled (`?site=<host>#section-rules`), active User-Agent pre-populated, JS/Media/Timing shields enabled by default, and clickable multi-site chips (`example.com`, `*.example.com`, open HTTP/HTTPS tabs, and `*`) to apply or update rules across multiple targets at once.
-2. **Unified Dark Matte UI &amp; Scroll-Spy Popup**:
-   - Cohesive `#1a1a1a` charcoal surfaces with crimson `#ef5a5e` action toggles, neutral badges, compact hidden scrollbars, and live scroll-spy highlighting across all five quick-nav sections (`Device`, `Stealth`, `Shield`, `Network`, `Scope`).
+2. **Popup and settings navigation**
+   - Scroll through the popup or use **Jump to** to reach a section. Apply a profile to this tab or all tabs directly below the profile selector.
+   - Open **Advanced Settings → Updates** to check now or choose every six hours, daily (default), weekly, or manual only. Checks read the latest GitHub release tag and the version in `package.json` on `main`. GitHub receives these requests without cookies or browsing history. Check results and frequency stay on this device.
+   - Bump the package version when pushing an update. A higher version on `main` appears as a source change. Publishing a higher stable release (for example `v5.1.0`) shows an update link in the popup. Installation is manual.
 3. **Spoof &amp; Stealth Lab &amp; Scope Parity**:
    - Dedicated 3-tab Lab (**Spoof Configurator**, **Live Surface Probes**, **Spoof Architecture**) with **Auto-Fix All**, scope-aware evaluation (**Global Default**, **Site Rule**, **Tab Persona**, **Bypassed Host**), and 9-surface parity verification across HTTP headers, `MAIN`-world DOM, and `Worker` / `SharedWorker` (`classic`, `blob:`, `data:`).
 4. **Hyper-Blocker &amp; Per-Item Firewall**:

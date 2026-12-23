@@ -21,8 +21,9 @@ const puppeteer = require('puppeteer');
     await page.reload();
     const wait = (fn, ...args) => page.waitForFunction(fn, { timeout: 5000 }, ...args);
     await wait(() => document.querySelector('#custom-ua').disabled);
-    const toggle = '#device-ua-toggle + .toggle-slider';
-    assert.equal(await page.$eval('#device-ua-toggle', el => el.checked), false);
+    assert.equal(await page.$('#device-ua-toggle'), null);
+    const toggle = '#ua-spoof-toggle + .toggle-slider';
+    assert.equal(await page.$eval('#ua-spoof-toggle', el => el.checked), false);
     await page.click(toggle);
     await wait(() => !document.querySelector('#profile-select-trigger').disabled);
     assert.equal(await page.$eval('#ua-spoof-toggle', el => el.checked), true);
@@ -45,10 +46,11 @@ const puppeteer = require('puppeteer');
     await page.click('#use-current-profile');
     await wait(async current => (await chrome.storage.local.get('selectedUA')).selectedUA === current, current);
     assert.equal(await page.$eval('#use-current-profile', el => el.hidden), true);
-    await page.click('#tab-identity');
-    await page.click('#ua-spoof-toggle + .toggle-slider');
-    await page.click('#tab-device');
-    assert.equal(await page.$eval('#device-ua-toggle', el => el.checked), false);
+    await page.select('#jump', 'identity');
+    await page.click(toggle);
+    await wait(async () => (await chrome.storage.local.get('uaSpoofEnabled')).uaSpoofEnabled === false);
+    await page.select('#jump', 'device');
+    assert.equal(await page.$eval('#ua-spoof-toggle', el => el.checked), false);
     assert.equal(await page.$eval('#custom-ua', el => el.disabled), true);
 
     await page.setViewport({ width: 1200, height: 800 });
@@ -68,7 +70,7 @@ const puppeteer = require('puppeteer');
       assert.ok(await page.$eval(profile, (el, name) => [...el.options].some(o => o.textContent === name), name));
     }
     assert.deepEqual(errors, []);
-    console.log('PASS: Device and Stealth switches, saved legacy profile, website rules and Lab');
+    console.log('PASS: Single Spoof User Agent switch, saved legacy profile, website rules and Lab');
   } finally {
     await browser.close();
   }

@@ -91,7 +91,7 @@ test('inject.js fixes Android platform typo and wraps blob/data workers cleanly'
   assert.ok(injectSrc.includes('WebGL2RenderingContext'));
 });
 
-test('popup hides scrollbars, footer uses love icon by Karthik Lal, toggles use red action color, and spoof_test has clean dedicated tabs', () => {
+test('popup uses a thin scrollbar, footer uses love icon by Karthik Lal, toggles use red action color, and spoof_test has clean dedicated tabs', () => {
   const popupCss = fs.readFileSync(new URL('../css/popup.css', import.meta.url), 'utf8');
   const refinementsCss = fs.readFileSync(new URL('../css/refinements.css', import.meta.url), 'utf8');
   const advCss = fs.readFileSync(new URL('../css/advanced-settings.css', import.meta.url), 'utf8');
@@ -99,7 +99,7 @@ test('popup hides scrollbars, footer uses love icon by Karthik Lal, toggles use 
   const advHtml = fs.readFileSync(new URL('../advanced-settings.html', import.meta.url), 'utf8');
   const labHtml = fs.readFileSync(new URL('../spoof_test.html', import.meta.url), 'utf8');
 
-  assert.ok(popupCss.includes('scrollbar-width: none;'));
+  assert.ok(/\.main-content\s*\{[^}]*scrollbar-width: thin;/.test(popupCss));
   assert.ok(popupCss.includes('::-webkit-scrollbar'));
   assert.ok(refinementsCss.includes('input:checked + .toggle-slider { background-color: var(--accent-red); }'));
   assert.equal(advCss.includes('background-color: var(--accent-green);'), false);

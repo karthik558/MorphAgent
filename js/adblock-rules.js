@@ -1,4 +1,4 @@
-// adblock-rules.js - MorphAgent 5.0.3
+// adblock-rules.js - MorphAgent 5.0.5
 // Universal High-Efficiency Ad, Tracker, Telemetry & DNS Rule Engine
 // Bundled network and cosmetic rules for MV3 DeclarativeNetRequest
 

@@ -83,14 +83,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const hwGpuPreview = document.getElementById('hwGpuPreview');
   const hwScreenPreview = document.getElementById('hwScreenPreview');
 
-  const EXT_VERSION = (() => {
-    try {
-      return (browser.runtime && typeof browser.runtime.getManifest === 'function' && browser.runtime.getManifest()?.version) || '5.0.3';
-    } catch {
-      return '5.0.3';
-    }
-  })();
-
   // Timezone & Locale Harmonization Elements
   const autoHarmonizeTzToggle = document.getElementById('autoHarmonizeTzToggle');
   const tzPreviewTimezone = document.getElementById('tzPreviewTimezone');
@@ -763,7 +755,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <input type="checkbox" aria-label="Toggle all ${cat.name} filters" class="cat-master-toggle" data-cat-id="${cat.id}" ${enabledSubs > 0 ? 'checked' : ''}>
                 <span class="toggle-slider"></span>
               </label>
-              <svg class="filter-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+              <button type="button" class="icon-btn filter-disclosure" aria-expanded="${!isCollapsed}" aria-label="Show or hide ${cat.name} filters"></button>
             </div>
           </div>
 
@@ -844,7 +836,8 @@ document.addEventListener('DOMContentLoaded', () => {
       header.addEventListener('click', (e) => {
         if (e.target.closest('.toggle-switch')) return;
         const card = header.closest('.filter-category-card');
-        if (card) card.classList.toggle('collapsed');
+        const collapsed = card.classList.toggle('collapsed');
+        header.querySelector('.filter-disclosure').setAttribute('aria-expanded', String(!collapsed));
       });
     });
 
@@ -1044,7 +1037,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const maxDomain = domains.reduce((a, b) => domainCounts[a] > domainCounts[b] ? a : b);
             domainEl.textContent = maxDomain;
             const count = domainCounts[maxDomain];
-            if (domainSub) domainSub.textContent = `${count} intercepted ${count === 1 ? 'event' : 'events'}`;
+            if (domainSub) domainSub.textContent = `${count} recorded ${count === 1 ? 'event' : 'events'}`;
           } else {
             domainEl.textContent = 'None';
           }
@@ -1071,7 +1064,7 @@ document.addEventListener('DOMContentLoaded', () => {
               data: {
                 labels: Object.keys(typeCounts),
                 datasets: [{
-                  label: 'Threats Intercepted',
+                  label: 'Events recorded',
                   data: Object.values(typeCounts),
                   backgroundColor: getComputedStyle(document.body).getPropertyValue('--accent-red').trim(),
                   maxBarThickness: 64,
@@ -1143,7 +1136,7 @@ document.addEventListener('DOMContentLoaded', () => {
               <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m4.93 4.93 4.24 4.24"/><path d="m14.83 9.17 4.24-4.24"/><path d="m14.83 14.83 4.24 4.24"/><path d="m9.17 14.83-4.24 4.24"/></svg>
               <div style="display: flex; flex-direction: column; gap: 4px;">
                 <p>No fingerprinting activity recorded ${activeVectorFilter !== 'all' || feedSearchQuery ? 'matching this filter' : 'yet'}</p>
-                <span>${activeVectorFilter !== 'all' || feedSearchQuery ? 'Try clearing the search or choosing "All" vector category' : 'Browse websites with MorphAgent enabled to see real-time intercepted vectors'}</span>
+                <span>${activeVectorFilter !== 'all' || feedSearchQuery ? 'Clear your search or select All.' : 'Activity appears here as you browse with MorphAgent enabled.'}</span>
               </div>
             </div>
           </td>
@@ -1167,7 +1160,7 @@ document.addEventListener('DOMContentLoaded', () => {
       else if (typeLower.includes('clientrect') || typeLower.includes('dom') || typeLower.includes('font')) badgeClass = 'clientrects';
       else if (typeLower.includes('drm') || typeLower.includes('hardware') || typeLower.includes('core')) badgeClass = 'drm';
 
-      const actionText = log.action || log.details || 'Poisoned vector response with entropy mask';
+      const actionText = log.action || log.details || 'Browser feature accessed';
 
       return `
         <tr>
@@ -1178,7 +1171,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <td>
             <span class="feed-badge ${badgeClass}">${escapeHtml(log.type || 'Unknown')}</span>
           </td>
-          <td style="font-size: 12px; color: var(--text-secondary); max-width: 320px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${escapeHtml(actionText)}">
+          <td style="font-size: 12px; color: var(--text-secondary); max-width: 320px; overflow-wrap: anywhere;" title="${escapeHtml(actionText)}">
             ${escapeHtml(actionText)}
           </td>
         </tr>
@@ -1502,7 +1495,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // Render Terminal Diagnostic Trace Log
         if (auditConsoleLog) {
           const nowStr = new Date().toISOString().replace('T', ' ').slice(0, 19);
-          let logHtml = `<span class="log-cmd">[${nowStr}] MorphAgent Diagnostic Engine v${escapeHtml(EXT_VERSION)}</span>\n`;
+          let logHtml = `<span class="log-cmd">[${nowStr}] MorphAgent diagnostics</span>\n`;
           tests.forEach(t => {
             logHtml += `<span class="${t.passed ? 'log-pass' : 'log-warn'}">[${t.passed ? 'PASS' : 'WARN'}] ${t.logCode.padEnd(16)}</span> :: ${escapeHtml(t.logDetail)}\n`;
           });
@@ -1894,7 +1887,7 @@ document.addEventListener('DOMContentLoaded', () => {
           browser.storage.local.set({ threatLogs: [] }, () => {
             allThreatLogs = [];
             renderAnalytics();
-            showStatus('Threat feed cleared successfully');
+            showStatus('Activity cleared');
           });
         }
       });

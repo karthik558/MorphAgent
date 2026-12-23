@@ -43,6 +43,10 @@ body {
   position: relative;
 }
 
+@media (min-width: 300px) and (max-width: 399px) {
+  html, body, .extension-container { width: 100%; }
+}
+
 /* Mobile full-tab mode (only for real mobile devices or full browser tabs) */
 html.mobile, html.mobile body {
   width: 100% !important;
@@ -115,31 +119,12 @@ html.mobile .extension-container {
   display: block;
 }
 
-.title-group {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-
 .title {
   font-size: 15px;
   font-weight: 700;
   letter-spacing: 0.3px;
   color: var(--text-primary);
   white-space: nowrap;
-}
-
-.version-badge {
-  font-size: 9px;
-  font-weight: 700;
-  color: var(--accent-red);
-  background: var(--accent-red-soft);
-  padding: 2px 6px;
-  border-radius: 4px;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  flex-shrink: 0;
 }
 
 .header-actions {
@@ -164,16 +149,15 @@ html.mobile .extension-container {
   flex-direction: column;
   gap: 14px;
   background: var(--bg-main);
-  scrollbar-width: none;
-  -ms-overflow-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--control-border) transparent;
   -webkit-overflow-scrolling: touch;
 }
 
 .main-content::-webkit-scrollbar {
-  display: none;
-  width: 0;
-  height: 0;
+  width: 5px;
 }
+.main-content::-webkit-scrollbar-thumb { background: var(--control-border); border-radius: 4px; }
 
 #ua-form {
   display: flex;

@@ -1,4 +1,5 @@
 // background.js - Universal Cross-Browser Background Engine (Chrome MV3 & Firefox MV2/MV3)
+import { startUpdates } from './updates.mjs';
 import './adblock-rules.js';
 import { activeExceptions, exceptionDomains } from './configuration.mjs';
 import { buildUARules, buildScriptRules, buildSiteAllowRules, buildProxyPacScript, buildBounceStripRules, withAcceptLanguage, siteDomain } from './network-rules.mjs';
@@ -7,12 +8,13 @@ import { badgeFor, cosmeticRule, buildBundle, WEBGL_PRESETS, SCREEN_PRESETS } fr
 const api = typeof browser !== 'undefined' ? browser : (typeof chrome !== 'undefined' ? chrome : {});
 const VERSION = (() => {
   try {
-    return (api.runtime && typeof api.runtime.getManifest === 'function' && api.runtime.getManifest()?.version) || '5.0.3';
+    return (api.runtime && typeof api.runtime.getManifest === 'function' && api.runtime.getManifest()?.version) || '5.0.5';
   } catch {
-    return '5.0.3';
+    return '5.0.5';
   }
 })();
 
+startUpdates(api);
 const UA_HEADER = 'User-Agent';
 let cachedUA = typeof navigator !== 'undefined' ? navigator.userAgent : 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36';
 let websiteRules = [];

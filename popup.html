@@ -18,12 +18,17 @@
         <div class="logo-box">
           <img src="icons/icon.png" alt="Logo">
         </div>
-        <div class="title-group">
-          <h1 class="title">MorphAgent</h1>
-          <span class="version-badge" id="version-badge">v5.0.3</span>
-        </div>
+        <h1 class="title">MorphAgent</h1>
       </div>
       <div class="header-actions">
+        <select id="jump" class="custom-select" aria-label="Jump to section">
+          <option value="" hidden>Jump to…</option>
+          <option value="device">Device profile</option>
+          <option value="identity">Privacy &amp; hardware</option>
+          <option value="shield">Content blocking</option>
+          <option value="network">Network &amp; proxy</option>
+          <option value="apply">Setups &amp; backup</option>
+        </select>
         <span id="save-indicator" class="save-indicator">
           <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
           <span id="save-indicator-text">Saved</span>
@@ -48,28 +53,7 @@
         </button>
       </div>
     </header>
-    <nav class="popup-quick-nav" id="popup-quick-nav" role="tablist" aria-label="MorphAgent controls">
-      <button type="button" class="quick-nav-pill" id="tab-device" role="tab" aria-controls="sec-device" aria-selected="true" tabindex="0">
-        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="15" height="12" rx="2"/><path d="M6 20h5M9 16v4"/><rect x="14" y="9" width="8" height="12" rx="1.6" fill="var(--tab-bg)"/><path d="M17.5 18.5h1"/></svg>
-        Device
-      </button>
-      <button type="button" class="quick-nav-pill" id="tab-identity" role="tab" aria-controls="sec-identity" aria-selected="false" tabindex="-1">
-        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18M10 5.2A11 11 0 0 1 12 5c6 0 10 7 10 7s-1 2-3 4M6 6.5C3.5 8.5 2 12 2 12s4 7 10 7a10 10 0 0 0 5-1.5M10 10a3 3 0 0 0 4 4"/></svg>
-        Stealth
-      </button>
-      <button type="button" class="quick-nav-pill" id="tab-shield" role="tab" aria-controls="sec-shield" aria-selected="false" tabindex="-1">
-        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 3v6c0 5-4 9-8 11-4-2-8-6-8-11V5zM8.5 11.5l2.5 2.5 5-5"/></svg>
-        Shield
-      </button>
-      <button type="button" class="quick-nav-pill" id="tab-network" role="tab" aria-controls="sec-network" aria-selected="false" tabindex="-1">
-        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>
-        Network
-      </button>
-      <button type="button" class="quick-nav-pill" id="tab-apply" role="tab" aria-controls="sec-apply" aria-selected="false" tabindex="-1">
-        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="14" height="14" rx="2"/><path d="M7 4h12a2 2 0 0 1 2 2v11M7 14l2 2 4-4"/></svg>
-        Scope
-      </button>
-    </nav>
+    <a hidden class="update-alert" id="update-alert" href="advanced-settings.html#section-updates" target="_blank"></a>
     <main class="main-content">
       <div class="threat-banner" id="threat-banner" style="display: none;">
         <svg class="threat-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
@@ -81,25 +65,13 @@
 
       <form id="ua-form">
         <!-- Device & Profile Card -->
-        <div class="form-section" id="sec-device" role="tabpanel" aria-labelledby="tab-device">
+        <div class="form-section" id="sec-device" tabindex="-1">
           <div class="section-label">
             <h2>Device profile</h2>
             <button type="button" class="shield-site-button section-inline-btn" id="pin-profile-btn" title="Pin current profile"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3l6 6-4 1-4 5v4l-8-8h4l5-4zM9 15l-6 6"/></svg>Pin</button>
             <button type="button" class="shield-site-button" id="rotate-identity-btn"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 5v6h-6M4 19v-6h6M20 11a8 8 0 0 0-14-4M4 13a8 8 0 0 0 14 4"/></svg>Rotate</button>
           </div>
           <div class="popup-card-group">
-            <label class="ua-control">
-              <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
-                <rect x="2" y="4" width="20" height="16" rx="3"/>
-                <circle cx="8.5" cy="10.5" r="2.1"/><path d="M5 16c1-3 6-3 7 0M15 10h4M15 14h3"/>
-              </svg>
-              <span id="device-ua-title">User agent</span>
-              <span class="ua-state" aria-hidden="true"><span>Off</span><span>On</span></span>
-              <span class="toggle-switch">
-                <input type="checkbox" id="device-ua-toggle" aria-labelledby="device-ua-title" checked>
-                <span class="toggle-slider"></span>
-              </span>
-            </label>
             <div class="profile-search-wrap">
               <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
               <input type="text" id="profile-search" class="custom-input profile-search-input" placeholder="Search profiles by device or browser" autocomplete="off" spellcheck="false" aria-label="Search profiles">
@@ -154,6 +126,16 @@
               </div>
             </div>
 
+          <div class="action-buttons" style="margin-top: 0;">
+            <button type="button" class="btn btn-solid" id="btn-current-tab">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/></svg>
+              Apply to this tab
+            </button>
+            <button type="button" class="btn btn-ghost" id="btn-all-tabs">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="14" height="14" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+              Apply to all tabs
+            </button>
+          </div>
             <label class="field-caption" for="custom-ua">User agent string</label>
             <div class="ua-block">
               <textarea id="custom-ua" class="ua-text" aria-label="User agent" placeholder="Select a profile above or paste a custom UA string..." rows="3"></textarea>
@@ -165,7 +147,7 @@
         </div>
 
         <!-- Feature Toggles -->
-        <div class="form-section" id="sec-identity" role="tabpanel" aria-labelledby="tab-identity" hidden>
+        <div class="form-section" id="sec-identity" tabindex="-1">
           <div class="section-label">
             <h2>Privacy &amp; hardware</h2>
             <a class="btn btn-small" href="advanced-settings.html#section-audit" target="_blank">Health audit ↗</a>
@@ -392,7 +374,7 @@
           </div>
         </div>
 
-        <div class="form-section" id="sec-shield" role="tabpanel" aria-labelledby="tab-shield" hidden>
+        <div class="form-section" id="sec-shield" tabindex="-1">
           <div class="section-label">
             <h2>Content blocking</h2>
             <span class="section-hint">Alt+Shift+P</span>
@@ -439,22 +421,24 @@
                   <button type="button" class="shield-site-button" id="domain-block-btn">Block</button>
                 </div>
                 <details class="shield-accordion">
-                  <summary>Per-Site Matrix &amp; Request Firewall</summary>
+                  <summary>Site blocking &amp; requests</summary>
                   <div class="shield-accordion-body">
-                    <div class="matrix-strip" id="site-matrix-strip" aria-label="Per-site resource matrix">
-                      <button type="button" class="matrix-chip" data-matrix-key="block3pScripts" title="Block 3rd-party scripts on this site">No 3P JS</button>
-                      <button type="button" class="matrix-chip" data-matrix-key="block3pFrames" title="Block 3rd-party iframes on this site">No 3P Frames</button>
-                      <button type="button" class="matrix-chip" data-matrix-key="blockAll3p" title="Strict 3rd-party lockdown on this site">Strict 3P</button>
-                      <button type="button" class="matrix-chip" data-matrix-key="blockRemoteFonts" title="Block remote web fonts on this site">No Fonts</button>
-                      <button type="button" class="matrix-chip" data-matrix-key="blockMedia" title="Block external audio/video media on this site">No Media</button>
-                      <button type="button" class="matrix-chip" data-matrix-key="cosmeticDisabled" title="Disable cosmetic CSS hiding on this site">Skip Cosmetics</button>
-                      <button type="button" class="matrix-chip" data-matrix-key="scriptletsDisabled" title="Disable anti-adblock scriptlets on this site">Skip Scriptlets</button>
+                    <p class="matrix-help" id="matrix-help">Choose what to block on this site.</p>
+                    <div class="matrix-strip" id="site-matrix-strip" role="group" aria-labelledby="matrix-help">
+                      <button type="button" class="matrix-chip" data-matrix-key="blockAll3p" title="Strict 3rd-party lockdown on this site">Block all third-party content</button>
+                      <button type="button" class="matrix-chip" data-matrix-key="block3pScripts" title="Block 3rd-party scripts on this site">Block external scripts</button>
+                      <button type="button" class="matrix-chip" data-matrix-key="block3pFrames" title="Block 3rd-party iframes on this site">Block external frames</button>
+                      <button type="button" class="matrix-chip" data-matrix-key="blockRemoteFonts" title="Block remote web fonts on this site">Block remote fonts</button>
+                      <button type="button" class="matrix-chip" data-matrix-key="blockMedia" title="Block external audio/video media on this site">Block audio &amp; video</button>
+                      <button type="button" class="matrix-chip" data-matrix-key="cosmeticDisabled" title="Disable cosmetic CSS hiding on this site">Disable element hiding</button>
+                      <button type="button" class="matrix-chip" data-matrix-key="scriptletsDisabled" title="Disable anti-adblock scriptlets on this site">Disable scriptlets</button>
                     </div>
+                    <p class="matrix-help">Rules &amp; recent requests</p>
                     <div class="log-toolbar" id="popup-log-controls">
                       <div class="log-tabs">
                         <button type="button" class="log-filter-pill active" data-log-filter="all">All</button>
                         <button type="button" class="log-filter-pill" data-log-filter="blocked">Blocked</button>
-                        <button type="button" class="log-filter-pill" data-log-filter="3p">3rd-Party</button>
+                        <button type="button" class="log-filter-pill" data-log-filter="3p">Third-party</button>
                       </div>
                       <label class="scope-global-toggle" title="Apply Block/Allow buttons globally instead of only this site">
                         <input type="checkbox" id="popup-rule-global"> Global
@@ -509,7 +493,7 @@
           </div>
         </div>
 
-        <div class="form-section" id="sec-network" role="tabpanel" aria-labelledby="tab-network" hidden>
+        <div class="form-section" id="sec-network" tabindex="-1">
           <div class="section-label">
             <h2>Network &amp; proxy</h2>
           </div>
@@ -591,10 +575,10 @@
         </div>
 
         <!-- Action Buttons & Scope -->
-        <div class="form-section" id="sec-apply" role="tabpanel" aria-labelledby="tab-apply" hidden>
+        <div class="form-section" id="sec-apply" tabindex="-1">
           <div class="section-label">
-            <h2>Apply settings</h2>
-            <span class="section-hint">Alt+Shift+M</span>
+            <h2>Saved setups</h2>
+
           </div>
           <div class="select-wrapper" style="margin-bottom: 8px;">
             <select id="setup-select" class="custom-select" aria-label="Switch setup">
@@ -602,16 +586,8 @@
             </select>
             <svg class="select-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
           </div>
-          <div class="action-buttons" style="margin-top: 0;">
-            <button type="button" class="btn btn-solid" id="btn-current-tab">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/></svg>
-              Current Tab
-            </button>
-            <button type="button" class="btn btn-ghost" id="btn-all-tabs">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="14" height="14" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
-              All Tabs
-            </button>
-            <button type="button" class="btn btn-ghost btn-full" id="btn-isolate-tab-persona" title="Apply current identity exclusively to this tab without affecting other tabs">Isolate This Tab (Persona)</button>
+          <div class="action-buttons">
+            <button type="button" class="btn btn-ghost btn-full" id="btn-isolate-tab-persona" title="Apply current identity exclusively to this tab without affecting other tabs">Use a separate profile for this tab</button>
           </div>
           <div class="section-label"><h2>Backup &amp; reset</h2></div>
           <div class="action-buttons">
@@ -624,10 +600,6 @@
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
               Reset All Settings
             </button>
-          </div>
-          <div class="release-note" id="release-note" style="margin-top: 8px;" hidden>
-            <span>MorphAgent v5.0.3 active</span>
-            <button type="button" id="release-note-dismiss">OK</button>
           </div>
           <div class="footer-content">
             Made with
@@ -657,5 +629,6 @@
   <script src="js/popup.js"></script>
   <script src="js/ui-accessibility.js"></script>
   <script src="js/select-controls.js"></script>
+  <script type="module" src="js/update-ui.mjs"></script>
 </body>
 </html>

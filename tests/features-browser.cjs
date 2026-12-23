@@ -115,14 +115,31 @@ const wait = async (page, predicate, ...args) => {try {return await page.waitFor
     await wait(settings,async()=>!await chrome.alarms.get('ghostModeRotate'));
     console.log('PASS: popup profiles, custom UA, WebRTC browser policy, Ghost Mode alarm controls');
 
-    // Each top-level tab owns one panel. Keyboard navigation wraps to Device.
-    await popup.focus('#tab-device');
+    assert.equal(await popup.$('#version-badge'), null);
+    await popup.focus('#jump-trigger');
+    await popup.keyboard.press('ArrowDown');
+    await popup.keyboard.press('Enter');
+    assert.equal(await popup.evaluate(() => document.activeElement.id), 'sec-device');
+    await click(popup, '.shield-accordion summary');
+    const matrixButton = '[data-matrix-key="blockRemoteFonts"]';
+    for (const value of ['true', 'false']) {
+      await click(popup, matrixButton);
+      await wait(popup, (selector, expected) =>
+        document.querySelector(selector).getAttribute('aria-pressed') === expected, matrixButton, value);
+    }
+    await click(popup, '.shield-accordion summary');
+    assert.equal(await popup.$eval('.shield-accordion', el => el.open), false);
+
+    // Jumping moves focus and keeps every section available for scrolling.
     for (const name of ['identity', 'shield', 'network', 'apply', 'device']) {
-      await popup.keyboard.press('ArrowRight');
-      assert.equal(await popup.$eval('[role="tab"][aria-selected="true"]', el => el.id), 'tab-' + name);
-      assert.deepEqual(await popup.$$eval('[role="tabpanel"]', panels =>
-        panels.filter(panel => panel.offsetHeight).map(panel => panel.id)), ['sec-' + name]);
-      assert.ok(await popup.$eval('.main-content', el => !el.scrollTop && el.scrollWidth <= el.clientWidth));
+      await popup.select('#jump', name);
+      assert.equal(await popup.evaluate(() => document.activeElement.id), 'sec-' + name);
+      assert.ok(await popup.$eval('#sec-' + name, el => {
+        const box = el.getBoundingClientRect();
+        const view = el.closest('main').getBoundingClientRect();
+        return box.top >= view.top - 1 && box.top < view.bottom;
+      }));
+      assert.ok(await popup.$$eval('.form-section', sections => sections.every(el => el.offsetHeight)));
     }
 
     // Capture both themes and verify popup layout.

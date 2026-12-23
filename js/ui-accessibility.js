@@ -13,9 +13,25 @@
       if (!card.disabled && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); card.click(); }
     });
   });
-  document.querySelectorAll('.sidebar-link').forEach(link => {
+  const sidebar = document.querySelector('.sidebar-nav');
+  const links = document.querySelectorAll('.sidebar-link');
+  const picker = document.createElement('select');
+  if (sidebar) {
+    picker.className = 'custom-select';
+    picker.id = 'section-picker';
+    picker.setAttribute('aria-label', sidebar.getAttribute('aria-label'));
+    sidebar.before(picker);
+    picker.addEventListener('change', () => {
+      links[picker.selectedIndex].click();
+    });
+  }
+  links.forEach((link, index) => {
+    picker.add(new Option(link.textContent.trim(), index));
     const update = () => {
-      if (link.classList.contains('active')) link.setAttribute('aria-current', 'page');
+      if (link.classList.contains('active')) {
+        link.setAttribute('aria-current', 'page');
+        picker.selectedIndex = index;
+      }
       else link.removeAttribute('aria-current');
     };
     update();
