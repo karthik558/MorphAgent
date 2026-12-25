@@ -2014,3 +2014,14 @@ html.light-mode .analytics-card {
   .filter-enabled-pill { margin-right: auto; }
   #advFilterSubscriptionsList .saved-actions { flex-wrap: wrap; }
 }
+
+.subscription-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 13px;
+}
+#subscription-status { white-space: pre-line; overflow-wrap: anywhere; }
+#presetSubscriptionsRow .preset-sub-add-btn:disabled { color: var(--text-secondary); opacity: .8; }

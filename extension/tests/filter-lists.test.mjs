@@ -126,3 +126,63 @@ test('bundled and OTA snapshots use distinct hostnames and stay within quotas',a
   for(const host of domains) assert.ok(!seen.has(host),host);
   assert.ok(domains.length>=10000 && domains.length<=48000);
 });
+
+test('browser regex validation retains supported rules and counts rejected expressions', async()=>{
+  const {checkRegexRules}=await import('../js/filter-lists.mjs');
+  const result=compileList('||ads.example^\n/first/$match-case\n/bad(?=pattern)/\n/third/',engine.compileFilterRules);
+  const dnr={async isRegexSupported({regex,isCaseSensitive}){
+    if(regex==='third') throw Error('unsupported');
+    return {isSupported:regex==='first' && isCaseSensitive};
+  }};
+  await checkRegexRules(result,dnr);
+  assert.equal(result.stats.network,2);
+  assert.equal(result.stats.skipped,2);
+  assert.ok(result.cache.dnrRules.some(r=>r.condition.regexFilter==='first'));
+  await assert.rejects(checkRegexRules(compileList('/unsupported/',engine.compileFilterRules),{}));
+  assert.throws(()=>compileList('||*invalid.example^',engine.compileFilterRules));
+});
+
+test('subscribe all preserves paused and existing lists, retries failures and applies once',async t=>{
+  const {filterManager,unpackLists}=await import('../js/filter-lists.mjs');
+  const preset=id=>({id,name:id,url:'https://'+id+'.example/list'});
+  const presets=['one','paused','new','broken'].map(preset);
+  const state={filterSubscriptions:[presets[0],{...presets[1],enabled:false}],
+    subscriptionCompiledCache:{one:{...engine.compileFilterRules('||old.example^'),url:presets[0].url}}};
+  const event={addListener(){}};
+  const api={runtime:{onInstalled:event,onStartup:event},alarms:{onAlarm:event},
+    storage:{onChanged:event,local:{get:async()=>structuredClone(state),set:async data=>Object.assign(state,data)}}};
+  let reject=true,applied=0;
+  const urls=[];
+  t.mock.method(globalThis,'fetch',async url=>{
+    urls.push(url.href);
+    if(reject && url.hostname==='broken.example') return new Response(null,{status:503});
+    const response=new Response('||'+url.hostname+'^');
+    Object.defineProperty(response,'url',{value:url.href});
+    return response;
+  });
+  const manager=filterManager(api,async()=>{applied++},engine.compileFilterRules);
+  const first=manager.subscribeAll(presets);
+  assert.equal(first,manager.subscribeAll(presets));
+  const report=await first;
+  assert.equal(report.added,1);
+  assert.equal(report.skipped,2);
+  assert.match(report.failed[0],/broken.*503/);
+  assert.equal(applied,1);
+  assert.equal(state.filterSubscriptions[1].enabled,false);
+  assert.ok(state.subscriptionCompiledCache.new.gzip);
+  const unpacked=await unpackLists(state.subscriptionCompiledCache,state.filterSubscriptions);
+  assert.equal(unpacked.one.dnrRules[0].condition.urlFilter,'||old.example^');
+  assert.equal(unpacked.new.dnrRules[0].condition.requestDomains[0],'new.example');
+  reject=false;
+  assert.equal((await manager.subscribeAll(presets)).added,1);
+  assert.equal((await manager.subscribeAll(presets)).added,0);
+  assert.deepEqual(urls,[presets[2].url,presets[3].url,presets[3].url]);
+  assert.equal(applied,2);
+  const result=await manager.change('add',{url:'https://small.oisd.nl/adblock'});
+  assert.equal(result.subscription.url,'https://small.oisd.nl/');
+  assert.equal(urls.at(-1),'https://small.oisd.nl/');
+  while(state.filterSubscriptions.length<25) state.filterSubscriptions.push(preset('extra-'+state.filterSubscriptions.length));
+  const full=await manager.subscribeAll([preset('overflow')]);
+  assert.match(full.failed[0],/Remove a list/);
+  assert.equal(urls.at(-1),'https://small.oisd.nl/');
+});

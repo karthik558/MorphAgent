@@ -50,6 +50,41 @@ const puppeteer = require('puppeteer');
     await settings.select('#list-hours','0');
     await settings.waitForFunction(async()=> !(await chrome.alarms.get('refreshFilterLists')));
     console.log('PASS: subscriptions, scheduling, retention on failed download, live cosmetics and cookie rejection');
+    await settings.bringToFront();
+    const background=await worker.worker();
+    await background.evaluate(()=>{
+      const original=self.fetch;
+      let fail=true;
+      self.fetch=async (input,options)=>{
+        const url=String(input);
+        const item=MorphAgentAdBlock.PRESET_SUBSCRIPTIONS.find(p=>p.url===url);
+        if(!item) return original(input,options);
+        if(item.id==='oisd-small' && fail){
+          fail=false;
+          return new Response(null,{status:503});
+        }
+        const response=new Response('||'+item.id+'.example^\n/invalid(?=lookahead)/');
+        Object.defineProperty(response,'url',{value:url});
+        return response;
+      };
+    });
+    await settings.$eval('#customFilterRulesTextarea',el=>el.value='||draft.example^');
+    await click('#subscribe-all');
+    await settings.waitForFunction(()=>!document.querySelector('#subscribe-all').hasAttribute('aria-busy'),{polling:100});
+    assert.match(await settings.$eval('#subscription-status',e=>e.textContent),/503/);
+    assert.match(await settings.$eval('#subscription-status',e=>e.textContent),/OISD/);
+    assert.equal(await settings.$eval('#customFilterRulesTextarea',e=>e.value),'||draft.example^');
+    await click('#subscribe-all');
+    await settings.waitForFunction(()=>document.querySelector('#subscribe-all').textContent==='All subscribed');
+    assert.ok(await settings.$eval('#subscribe-all',e=>e.disabled));
+    assert.ok(await settings.evaluate(async()=>{
+      const {filterSubscriptions:subs}=await chrome.storage.local.get('filterSubscriptions');
+      const rules=await chrome.declarativeNetRequest.getDynamicRules();
+      return subs.length===MorphAgentAdBlock.PRESET_SUBSCRIPTIONS.length+1 &&
+        subs.some(s=>s.url==='https://small.oisd.nl/') &&
+        rules.some(r=>r.condition.requestDomains?.includes('ubo-privacy.example'));
+    }));
+    console.log('PASS: subscribe all, partial failure, retry, unsupported regex filtering and draft retention');
     await fixture.bringToFront();
     await popup.setViewport({width:400,height:600});
     await popup.goto(origin+'/popup.html');

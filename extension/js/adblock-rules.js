@@ -1,4 +1,4 @@
-// adblock-rules.js - MorphAgent 5.0.5
+// adblock-rules.js - MorphAgent 5.2.0
 // Universal High-Efficiency Ad, Tracker, Telemetry & DNS Rule Engine
 // Bundled network and cosmetic rules for MV3 DeclarativeNetRequest
 
@@ -882,17 +882,17 @@
   ];
 
   const PRESET_SUBSCRIPTIONS = [
-    { id:'indian', name:'IndianList', url:'https://easylist-downloads.adblockplus.org/indianlist.txt', desc:'Regional filters for Indian websites' },
-    { id:'german', name:'EasyList Germany', url:'https://easylist-downloads.adblockplus.org/easylistgermany.txt', desc:'German-language websites' },
-    { id:'french', name:'Liste FR', url:'https://easylist-downloads.adblockplus.org/liste_fr.txt', desc:'French-language websites' },
-    { id:'chinese', name:'EasyList China', url:'https://easylist-downloads.adblockplus.org/easylistchina.txt', desc:'Chinese-language websites' },
-    { id:'social', name:'Fanboy Social', url:'https://secure.fanboy.co.nz/fanboy-social.txt', desc:'Social sharing widgets' },
+    { id: 'indian', name: 'IndianList', url: 'https://easylist-downloads.adblockplus.org/indianlist.txt', desc: 'Regional filters for Indian websites' },
+    { id: 'german', name: 'EasyList Germany', url: 'https://easylist-downloads.adblockplus.org/easylistgermany.txt', desc: 'German-language websites' },
+    { id: 'french', name: 'Liste FR', url: 'https://easylist-downloads.adblockplus.org/liste_fr.txt', desc: 'French-language websites' },
+    { id: 'chinese', name: 'EasyList China', url: 'https://easylist-downloads.adblockplus.org/easylistchina.txt', desc: 'Chinese-language websites' },
+    { id: 'social', name: 'Fanboy Social', url: 'https://secure.fanboy.co.nz/fanboy-social.txt', desc: 'Social sharing widgets' },
 
     { id: 'ubo-filters', name: 'uBlock Origin Filters', url: 'https://ublockorigin.github.io/uAssetsCDN/filters/filters.min.txt', desc: 'Core uBO network, popup, and anti-adblock rules' },
     { id: 'ubo-privacy', name: 'uBlock Origin Privacy', url: 'https://ublockorigin.github.io/uAssetsCDN/filters/privacy.min.txt', desc: 'uBO telemetry, beacon, and tracking parameter defenses' },
     { id: 'adguard-base', name: 'AdGuard Base Filter', url: 'https://filters.adtidy.org/extension/chromium/filters/2.txt', desc: 'Comprehensive AdGuard English + global ad & scriptlet rules' },
     { id: 'hagezi-pro', name: 'HaGeZi Multi PRO Blocklist', url: 'https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/pro.txt', desc: 'Aggressive multi-threat ads, tracking, native telemetry & scam blocklist' },
-    { id: 'oisd-small', name: 'OISD Domain Blocklist (Compact)', url: 'https://small.oisd.nl/adblock', desc: 'Low-breakage high-coverage domain blocklist' },
+    { id: 'oisd-small', name: 'OISD Domain Blocklist (Compact)', url: 'https://small.oisd.nl/', desc: 'Low-breakage high-coverage domain blocklist' },
     { id: 'peter-lowe', name: 'Peter Lowe Ad & Tracking Servers', url: 'https://pgl.yoyo.org/adservers/serverlist.php?hostformat=adblockplus&showintro=0&mimetype=plaintext', desc: 'Classic lightweight ad and tracking host server list' }
   ];
 
@@ -1014,7 +1014,7 @@
       const cosmeticMatch = line.match(/^(.*?)(#@#|##)(.+)$/);
       if (cosmeticMatch) {
         const domPart = cosmeticMatch[1].trim();
-        if (domPart && domPart.split(',').some(d => !/^~?[a-z0-9.-]+$/i.test(d.trim()) || !cleanHostToken(d.trim().replace(/^~/,'')))) continue;
+        if (domPart && domPart.split(',').some(d => !/^~?[a-z0-9.-]+$/i.test(d.trim()) || !cleanHostToken(d.trim().replace(/^~/, '')))) continue;
         const isException = cosmeticMatch[2] === '#@#';
         const selector = cosmeticMatch[3].trim();
         if (!selector || selector.length > 300 || /[{}<>\\\n]|url\s*\(|expression\s*\(/i.test(selector)) continue;
@@ -1059,7 +1059,7 @@
         optStr = body.slice(dollarIdx + 1);
       }
 
-      if (!pattern || pattern.length > 512) continue;
+      if (!pattern || pattern.length > 512 || pattern.startsWith('||*')) continue;
 
       const condition = {};
       const includeTypes = new Set();
@@ -1080,7 +1080,7 @@
             const init = [], exclInit = [];
             for (const dTok of opt.slice(7).split('|')) {
               const dt = dTok.trim().toLowerCase();
-              if (!/^~?[a-z0-9.-]+$/.test(dt) || !cleanHostToken(dt.replace(/^~/,''))) { unsupported = true; break; }
+              if (!/^~?[a-z0-9.-]+$/.test(dt) || !cleanHostToken(dt.replace(/^~/, ''))) { unsupported = true; break; }
               if (dt.startsWith('~')) { const h = cleanHostToken(dt.slice(1)); if (h) exclInit.push(h); }
               else { const h = cleanHostToken(dt); if (h) init.push(h); }
             }
@@ -1294,14 +1294,14 @@
     }
     const exceptions = new Set();
     for (const sub of options.activeCosmeticLists || options.filterSubscriptions || []) {
-        if (sub && sub.enabled !== false && Array.isArray(sub.cosmetic)) {
-          for (const rule of sub.cosmetic) {
-            if (domainMatchesList(hostname, rule.domains, rule.excludedDomains)) selectorSet.add(rule.selector);
-          }
-          for (const exc of sub.cosmeticExceptions || []) {
-            if (domainMatchesList(hostname, exc.domains, exc.excludedDomains)) exceptions.add(exc.selector);
-          }
+      if (sub && sub.enabled !== false && Array.isArray(sub.cosmetic)) {
+        for (const rule of sub.cosmetic) {
+          if (domainMatchesList(hostname, rule.domains, rule.excludedDomains)) selectorSet.add(rule.selector);
         }
+        for (const exc of sub.cosmeticExceptions || []) {
+          if (domainMatchesList(hostname, exc.domains, exc.excludedDomains)) exceptions.add(exc.selector);
+        }
+      }
     }
     for (const selector of exceptions) selectorSet.delete(selector);
     for (const txt of customTexts) {
@@ -1498,7 +1498,7 @@
             if (regexUsed >= 900) continue;
             regexUsed++;
           }
-          rules.push({ ...r, id: subId++, ...(options.subscriptionSources ? {source:options.subscriptionSources[index]} : {}) });
+          rules.push({ ...r, id: subId++, ...(options.subscriptionSources ? { source: options.subscriptionSources[index] } : {}) });
         }
       }
     }

@@ -2,7 +2,7 @@
 import { startUpdates } from './updates.mjs';
 import './adblock-rules.js';
 import { retainedEvents, watchCookieSessions } from './site-data.mjs';
-import { filterManager, selectRules } from './filter-lists.mjs';
+import { filterManager, selectRules, unpackLists } from './filter-lists.mjs';
 import { activeExceptions, exceptionDomains } from './configuration.mjs';
 import { buildUARules, buildScriptRules, buildSiteAllowRules, buildProxyPacScript, buildBounceStripRules, withAcceptLanguage, siteDomain } from './network-rules.mjs';
 import { badgeFor, cosmeticRule, buildBundle, WEBGL_PRESETS, SCREEN_PRESETS } from './identity.mjs';
@@ -10,9 +10,9 @@ import { badgeFor, cosmeticRule, buildBundle, WEBGL_PRESETS, SCREEN_PRESETS } fr
 const api = typeof browser !== 'undefined' ? browser : (typeof chrome !== 'undefined' ? chrome : {});
 const VERSION = (() => {
   try {
-    return (api.runtime && typeof api.runtime.getManifest === 'function' && api.runtime.getManifest()?.version) || '5.0.5';
+    return (api.runtime && typeof api.runtime.getManifest === 'function' && api.runtime.getManifest()?.version) || '5.2.0';
   } catch {
-    return '5.0.5';
+    return '5.2.0';
   }
 })();
 
@@ -562,7 +562,7 @@ async function synchronizeRules(targetUA) {
     siteBlockerMatrix = (storedSiteMatrix && typeof storedSiteMatrix === 'object') ? storedSiteMatrix : {};
     customFilterRulesText = typeof storedCustomText === 'string' ? storedCustomText : '';
     filterSubscriptions = Array.isArray(storedSubs) ? storedSubs : [];
-    subscriptionCompiledCache = (storedSubCache && typeof storedSubCache === 'object') ? storedSubCache : {};
+    subscriptionCompiledCache = await unpackLists(storedSubCache || {}, filterSubscriptions);
 
     const selected = selectRules(filterSubscriptions, subscriptionCompiledCache);
     const subscriptionDnrRules = selected.rules;
@@ -652,12 +652,14 @@ async function synchronizeRules(targetUA) {
       if (!list || (list.url && list.url !== sub.url)) return [];
       return [{ cosmetic: list.cosmetic || [], cosmeticExceptions: list.cosmeticExceptions || [] }];
     });
-    filterHealth = {active, duplicates:selected.duplicates, overLimit:selected.overLimit,
-      inactive:subscriptionDnrRules.length-active, elapsed:Math.round(performance.now()-started)};
+    filterHealth = {
+      active, duplicates: selected.duplicates, overLimit: selected.overLimit,
+      inactive: subscriptionDnrRules.length - active, elapsed: Math.round(performance.now() - started)
+    };
     const saved = await api.storage.local.get('activeCosmeticLists');
-    await api.storage.local.set({filterHealth});
+    await api.storage.local.set({ filterHealth });
     if (JSON.stringify(saved.activeCosmeticLists || []) !== JSON.stringify(cosmetics)) {
-      await api.storage.local.set({activeCosmeticLists:cosmetics});
+      await api.storage.local.set({ activeCosmeticLists: cosmetics });
     }
     console.log(`[MorphAgent ${VERSION}] DNR rules synchronized: ${addRules.length} dynamic + ${staticCount} static (UA: ${uaSpoofEnabled ? 'Active' : 'Off'}, AdBlock: ${adBlockEnabled ? 'Active' : 'Off'}).`);
     return addRules.length + staticCount;
@@ -670,21 +672,21 @@ async function synchronizeRules(targetUA) {
 // Serialize local event writes so concurrent frames cannot discard each other's records.
 let threatLogQueue = Promise.resolve();
 function recordActivity(event) {
-  threatLogQueue = threatLogQueue.catch(() => {}).then(async () => {
-    const {activityDays, threatLogs = []} = await api.storage.local.get(['activityDays','threatLogs']);
-    const logs = retainedEvents(event ? [event,...threatLogs] : threatLogs,activityDays);
-    if (event && activityDays !== -1 || logs.length !== threatLogs.length) await api.storage.local.set({threatLogs:logs});
+  threatLogQueue = threatLogQueue.catch(() => { }).then(async () => {
+    const { activityDays, threatLogs = [] } = await api.storage.local.get(['activityDays', 'threatLogs']);
+    const logs = retainedEvents(event ? [event, ...threatLogs] : threatLogs, activityDays);
+    if (event && activityDays !== -1 || logs.length !== threatLogs.length) await api.storage.local.set({ threatLogs: logs });
   });
 }
 async function scheduleRetention() {
-  const {activityDays} = await api.storage.local.get('activityDays');
-  if (activityDays > 0) await api.alarms.create('activityRetention',{periodInMinutes:60});
+  const { activityDays } = await api.storage.local.get('activityDays');
+  if (activityDays > 0) await api.alarms.create('activityRetention', { periodInMinutes: 60 });
   else await api.alarms.clear('activityRetention');
   recordActivity();
 }
 api.runtime.onStartup.addListener(scheduleRetention);
 api.alarms.onAlarm.addListener(event => { if (event.name === 'activityRetention') recordActivity(); });
-api.storage.onChanged.addListener((changes,area) => {
+api.storage.onChanged.addListener((changes, area) => {
   if (area === 'local' && changes.activityDays) void scheduleRetention();
 });
 // Threat Analytics Storage Receiver
@@ -713,7 +715,7 @@ async function loadSettings() {
       'selectedUA', 'jsBlockEnabled', 'jsProtectEnabled', 'uaSpoofEnabled', 'activeCategory',
       'adBlockEnabled', 'adBlockNetworkEnabled', 'dnsProvider', 'dnsCustomEndpoint', 'adBlockCosmeticEnabled', 'adBlockAntiAdblockEnabled', 'adBlockStats',
       'adBlockWhitelist', 'customBlockedDomains',
-      'itemFirewallRules', 'siteBlockerMatrix', 'customFilterRulesText', 'filterSubscriptions', 'subscriptionCompiledCache', 'scriptletProtectEnabled', 'jsonPruneAdEnabled',
+      'itemFirewallRules', 'siteBlockerMatrix', 'customFilterRulesText', 'filterSubscriptions', 'scriptletProtectEnabled', 'jsonPruneAdEnabled',
       'trackersBlockEnabled', 'removeTrackingParamsEnabled', 'hideSearchQueriesEnabled', 'sendDntGpcEnabled', 'webrtcPreventLeakEnabled', 'removeXClientDataEnabled', 'filtersState', 'filtersLastChecked',
       'proxyConfig', 'ghostModeEnabled', 'ghostInterval', 'identityBundle', 'recentBlocks',
       'hardwareHarmonizeEnabled', 'customHardwareCores', 'customDeviceMemory', 'customWebglPreset', 'customScreenPreset', 'customArch',
@@ -749,7 +751,7 @@ async function loadSettings() {
     siteBlockerMatrix = (localData.siteBlockerMatrix && typeof localData.siteBlockerMatrix === 'object') ? localData.siteBlockerMatrix : {};
     customFilterRulesText = typeof localData.customFilterRulesText === 'string' ? localData.customFilterRulesText : '';
     filterSubscriptions = Array.isArray(localData.filterSubscriptions) ? localData.filterSubscriptions : [];
-    subscriptionCompiledCache = (localData.subscriptionCompiledCache && typeof localData.subscriptionCompiledCache === 'object') ? localData.subscriptionCompiledCache : {};
+    // synchronizeRules loads and decompresses the enabled lists.
     if (localData.scriptletProtectEnabled !== undefined) scriptletProtectEnabled = !!localData.scriptletProtectEnabled;
     if (localData.jsonPruneAdEnabled !== undefined) jsonPruneAdEnabled = !!localData.jsonPruneAdEnabled;
     recentBlocks = Array.isArray(localData.recentBlocks) ? localData.recentBlocks.slice(0, 40) : [];
@@ -1297,12 +1299,13 @@ api.runtime.onMessage.addListener((message, sender, sendResponse) => {
       }))
       .catch(err => sendResponse({ success: false, error: err && err.message ? err.message : 'Failed' }));
     return true;
-  } else if (['add-filter-subscription','refresh-filter-subscription','toggle-filter-subscription','remove-filter-subscription','refresh-filter-lists'].includes(message.type)) {
+  } else if (['subscribe-all-filters', 'add-filter-subscription', 'refresh-filter-subscription', 'toggle-filter-subscription', 'remove-filter-subscription', 'refresh-filter-lists'].includes(message.type)) {
     if (sender.url?.split(/[?#]/)[0] !== api.runtime.getURL('advanced-settings.html')) return false;
-    const operation = message.type === 'refresh-filter-lists' ? lists.refreshAll()
+    const operation = message.type === 'subscribe-all-filters' ? lists.subscribeAll(globalThis.MorphAgentAdBlock.PRESET_SUBSCRIPTIONS)
+      : message.type === 'refresh-filter-lists' ? lists.refreshAll()
       : lists.change(message.type.split('-')[0], message.data || {});
-    operation.then(result => sendResponse({success:true, ...result}))
-      .catch(error => sendResponse({success:false, error:error.message}));
+    operation.then(result => sendResponse({ success: true, ...result }))
+      .catch(error => sendResponse({ success: false, error: error.message }));
     return true;
   } else if (message.type === 'get-page-injections') {
     let host = String(message.host || '');

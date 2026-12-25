@@ -717,6 +717,34 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   let filterDraft;
+  let subscribing = false;
+  let subscriptionMessage = '';
+  browser.runtime.onMessage.addListener(message=>{
+    if (subscribing && message.type==='subscription-progress') {
+      const status=document.getElementById('subscription-status');
+      if (status) status.textContent = 'Checked ' + message.position + ' of ' + message.total + ' · ' + message.name;
+    }
+  });
+  const presets = window.MorphAgentAdBlock?.PRESET_SUBSCRIPTIONS || [];
+  const installedPreset = preset => filterSubscriptionsCache.find(sub =>
+    sub.lastUpdated && sub.url === preset.url);
+  function renderSubscriptionStatus() {
+    const status = document.getElementById('subscription-status');
+    const button = document.getElementById('subscribe-all');
+    if (!button || !status) return;
+    const installed = presets.filter(installedPreset).length;
+    button.disabled = subscribing || installed === presets.length;
+    button.textContent = subscribing ? 'Subscribing…' : installed === presets.length ? 'All subscribed' : 'Subscribe to all';
+    if (subscribing) button.setAttribute('aria-busy','true');
+    else button.removeAttribute('aria-busy');
+    status.textContent = (installed + ' of ' + presets.length + ' subscribed. ') +
+      (subscribing ? 'Installing missing lists…' : subscriptionMessage || 'Existing lists and paused subscriptions stay unchanged.');
+    for (const el of filterCategoriesContainer.querySelectorAll('.preset-sub-add-btn')) {
+      const sub = installedPreset(presets.find(p => p.id === el.dataset.subId));
+      el.disabled = subscribing || !!sub;
+      el.textContent = (sub ? (sub.enabled === false ? 'Paused · ' : '✓ ') : '+ ') + el.dataset.subName;
+    }
+  }
   function openSubscriptions() {
     document.querySelector('[data-target="section-dns-adblock"]').click();
     filterSearchInput.value = filterSearchQuery = '';
@@ -731,6 +759,8 @@ document.addEventListener('DOMContentLoaded', () => {
   browser.storage.onChanged.addListener((changes, area) => {
     if (area === 'local' && changes.filterSubscriptions) {
       filterSubscriptionsCache = changes.filterSubscriptions.newValue || [];
+      if (subscribing) {renderSubscriptionStatus();return;}
+      subscriptionMessage = '';
       renderFilterCategories(filterSearchQuery);
     }
   });
@@ -738,6 +768,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!filterCategoriesContainer || !userFiltersState) return;
     const customOpen = filterCategoriesContainer.querySelector('[data-cat-id="custom"]:not(.collapsed).filter-category-card');
     const draft = document.getElementById('customFilterRulesTextarea')?.value;
+    const draftUrl = document.getElementById('customFilterUrlInput')?.value || '';
     if (draft !== undefined) filterDraft = draft === customFilterRulesCache ? undefined : draft;
     const cleanQuery = (query || '').toLowerCase().trim();
 
@@ -789,14 +820,18 @@ document.addEventListener('DOMContentLoaded', () => {
                 <span>Subscriptions use supported network filters and element selectors. Remote scripts and style injections are excluded. Add only sources you trust.</span>
               </div>
               <div style="margin-top: 10px; display: flex; flex-direction: column; gap: 10px;">
-                <div style="font-size: 11px; font-weight: 600; color: var(--text-tertiary); text-transform: uppercase;">Available subscriptions</div>
+                <div class="subscription-heading">
+                  <strong>Available subscriptions</strong>
+                  <button type="button" id="subscribe-all" class="btn btn-primary btn-small">Subscribe to all</button>
+                </div>
+                <div id="subscription-status" role="status" class="feature-desc"></div>
                 <div style="display: flex; flex-wrap: wrap; gap: 6px;" id="presetSubscriptionsRow">
-                  ${((window.MorphAgentAdBlock && window.MorphAgentAdBlock.PRESET_SUBSCRIPTIONS) || []).map(p => `
+                  ${presets.map(p => `
                     <button type="button" class="btn btn-small btn-outline preset-sub-add-btn" data-sub-id="${escapeHtml(p.id)}" data-sub-name="${escapeHtml(p.name)}" data-sub-url="${escapeHtml(p.url)}" title="${escapeHtml(p.desc || p.url)}">+ ${escapeHtml(p.name)}</button>
                   `).join('')}
                 </div>
                 <div style="display: flex; gap: 8px;">
-                  <input type="text" id="customFilterUrlInput" class="custom-input" placeholder="https://easylist.to/easylist/easylist.txt" style="font-size: 11px;">
+                  <input type="text" id="customFilterUrlInput" value="${escapeHtml(draftUrl)}" class="custom-input" placeholder="https://easylist.to/easylist/easylist.txt" style="font-size: 11px;">
                   <button type="button" class="btn btn-outline" id="addCustomFilterUrlBtn">Subscribe</button>
                 </div>
                 <div id="advFilterSubscriptionsList" class="saved-list" style="margin-top: 2px;">
@@ -931,6 +966,24 @@ document.addEventListener('DOMContentLoaded', () => {
     const browser = window.morphApi || window.browser || window.chrome;
     const addCustomFilterUrlBtn = document.getElementById('addCustomFilterUrlBtn');
     const customFilterUrlInput = document.getElementById('customFilterUrlInput');
+    renderSubscriptionStatus();
+    document.getElementById('subscribe-all')?.addEventListener('click',async()=>{
+      if (subscribing) return;
+      subscribing = true;
+      renderSubscriptionStatus();
+      try {
+        const result = await browser.runtime.sendMessage({type:'subscribe-all-filters'});
+        if (!result?.success) throw Error(result?.error || 'Could not finish subscribing.');
+        filterSubscriptionsCache = result.filterSubscriptions;
+        subscriptionMessage = [result.added+' added · '+result.skipped+' already subscribed · '+result.failed.length+' failed.',
+          ...result.failed].join('\n');
+      } catch(error) {
+        subscriptionMessage = error.message;
+      } finally {
+        subscribing = false;
+        renderFilterCategories(filterSearchQuery);
+      }
+    });
     const installSubscription = (payload, triggerBtn) => {
       if (!payload || !payload.url) return;
       if (triggerBtn) triggerBtn.disabled = true;
@@ -938,9 +991,13 @@ document.addEventListener('DOMContentLoaded', () => {
       browser.runtime.sendMessage({ type: 'add-filter-subscription', data: payload }, (res) => {
         if (triggerBtn) triggerBtn.disabled = false;
         if (browser.runtime.lastError || !res?.success) {
-          showStatus(res?.error || 'Could not load subscription URL', 'error');
+          subscriptionMessage = (payload.name || 'Custom list') + ' — ' + (res?.error || browser.runtime.lastError?.message || 'Could not load subscription URL');
+          renderSubscriptionStatus();
+          showStatus(subscriptionMessage, 'error');
           return;
         }
+        const input = document.getElementById('customFilterUrlInput');
+        if (!payload.id && input?.value.trim() === payload.url) input.value = '';
         filterSubscriptionsCache = Array.isArray(res.filterSubscriptions) ? res.filterSubscriptions : filterSubscriptionsCache;
         renderFilterCategories(filterSearchQuery);
         if (typeof updateActiveDnrCount === 'function') updateActiveDnrCount();

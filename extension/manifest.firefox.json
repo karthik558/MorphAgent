@@ -1,6 +1,6 @@
 {
   "name": "MorphAgent",
-  "version": "5.0.5",
+  "version": "5.2.0",
   "description": "Modern User Agent & Anti-Fingerprinting Suite",
   "icons": {
     "16": "icons/icon.png",

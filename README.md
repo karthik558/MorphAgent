@@ -5,18 +5,12 @@
 > **Modern User Agent, Identity Parity & Anti-Fingerprinting Suite for Chrome, Edge, Brave & Firefox**
 > Manifest V3 dual-engine browser identity spoofing, Hyper-Blocker filtering, and hardware parity verification.
 
-![Version](https://img.shields.io/badge/version-5.0.5-ef5a5e.svg?style=flat-square)
+![Version](https://img.shields.io/badge/version-5.2.0-ef5a5e.svg?style=flat-square)
 ![Chrome](https://img.shields.io/badge/Chrome-Manifest_V3-1f2937.svg?style=flat-square)
 ![Firefox](https://img.shields.io/badge/Firefox-Manifest_V3-FF7139.svg?style=flat-square)
 ![Profiles](https://img.shields.io/badge/profiles-113_devices-1f2937.svg?style=flat-square)
 ![Static Rules](https://img.shields.io/badge/DNR_rules-27%2C171+-1f2937.svg?style=flat-square)
 ![License](https://img.shields.io/badge/license-MIT-1f2937.svg?style=flat-square)
-[![Release Chrome Extension](https://github.com/karthik558/MorphAgent/actions/workflows/release-chrome.yml/badge.svg)](https://github.com/karthik558/MorphAgent/actions/workflows/release-chrome.yml)
-
-<a href="https://addons.mozilla.org/en-US/firefox/addon/morphagent/" target="_blank">
-  <img src="https://img.shields.io/badge/Install_from_Firefox_Add--ons-FF7139?style=for-the-badge&logo=firefox&logoColor=white&labelColor=1A1A1A" alt="Install from Firefox Add-ons" />
-</a>
-
 ---
 
 ## Project layout
@@ -146,7 +140,7 @@ MorphAgent is a Manifest V3 browser identity, anti-fingerprinting, and network f
 - **Reject optional cookies** is off by default. It recognizes a limited set of English rejection buttons on OneTrust, Cookiebot and Didomi banners. Activity history can be limited to 1, 7 or 30 days, capped at 500 events, or turned off.
 - Press **Ctrl+K** or **⌘K** in settings to search. **Backup** can create a password-protected settings file and preview a restore. Keep the password safe. Subscription downloads and browser cookies are excluded. Refresh imported lists to populate their rules. A separate diagnostics export includes rule counts and browser capabilities.
 
-## What's New in Version 5.0.5
+## What's New in Version 5.2.0
 
 1. **Manage &amp; Multi-Site Website Rules**:
    - Clicking **Manage** on any site from the popup opens **Website-Specific Rules** with the active hostname pre-filled (`?site=<host>#section-rules`), active User-Agent pre-populated, JS/Media/Timing shields enabled by default, and clickable multi-site chips (`example.com`, `*.example.com`, open HTTP/HTTPS tabs, and `*`) to apply or update rules across multiple targets at once.
@@ -253,26 +247,6 @@ npm run build:firefox     # Build manifests and create isolated morph-agent-fire
 npm run manifest:chrome   # Set manifest.json to Chrome target
 npm run manifest:firefox  # Set manifest.json to Firefox target
 ```
-
-### Automated Test Suites
-```bash
-# Unit, MV3 DNR, CSP compliance, rule compiler, schema, and UI parity checks
-npm test
-
-# Chromium E2E suites use temporary profiles and locally installed Chrome.
-npm install --no-save --package-lock=false --ignore-scripts puppeteer@25.5.0
-CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node extension/tests/adblock-browser.cjs
-CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node extension/tests/features-browser.cjs
-CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node extension/tests/custom-locations-browser.cjs
-CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node extension/tests/device-profiles-browser.cjs
-CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node extension/tests/control-center-browser.cjs
-CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node extension/tests/project-feed-browser.cjs
-# After the website build, use the same NEXT_PUBLIC_BASE_PATH if configured.
-CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node website/check.cjs
-```
-
-- **[extension/tests/](extension/tests)**: Verifies MV3 manifests (no blocking `webRequest` listeners, zero CSP-blocked inline scripts/handlers), DNR header &amp; filter compilation, validated import/export &amp; timed exception expiry, Chrome DNR `net::ERR_BLOCKED_BY_CLIENT` blocking, request logger/firewall/matrix controls, live `MAIN`-world + Worker parity, and custom location CRUD persistence.
-- **Note on test boundaries**: The Chromium Puppeteer suites validate against isolated Chromium profiles and local HTTP fixtures; external Proxyium exit nodes, live third-party websites, and Firefox runtime execution are outside local E2E certification.
 
 ---
 
