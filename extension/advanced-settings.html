@@ -1,0 +1,2112 @@
+<!DOCTYPE html>
+<html lang="en" class="dark-mode">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Advanced Settings - MorphAgent</title>
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/advanced-settings.css">
+  <link rel="stylesheet" href="css/refinements.css">
+  <link rel="stylesheet" href="css/select-controls.css">
+</head>
+<body class="dark-mode">
+  <div class="container">
+    <!-- Header -->
+    <header class="header brand-header">
+      <div class="header-left">
+        <div class="logo-box"><img src="icons/icon.png" alt=""></div>
+        <div class="title-section">
+          <strong>MorphAgent</strong>
+          <h1>Advanced Settings</h1>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="icon-btn" id="find-setting" title="Search settings (Ctrl or ⌘ K)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+        </button>
+        <a href="spoof_test.html" class="btn btn-outline header-nav-btn" id="openSpoofLabHeaderBtn" title="Open Spoof & Stealth Lab">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v5l-4.5 9A2 2 0 0 0 7.3 20h9.4a2 2 0 0 0 1.8-3L14 8V3"/></svg>
+          Spoof Lab
+        </a>
+        <button class="icon-btn" id="themeToggle" title="Toggle theme">
+          <svg class="theme-icon light-icon" style="display:none;" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+          <svg class="theme-icon dark-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"/>
+            <line x1="12" y1="2" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="22"/>
+            <line x1="4.93" y1="4.93" x2="6.34" y2="6.34"/><line x1="17.66" y1="17.66" x2="19.07" y2="19.07"/>
+            <line x1="2" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="22" y2="12"/>
+            <line x1="4.93" y1="19.07" x2="6.34" y2="17.66"/><line x1="17.66" y1="6.34" x2="19.07" y2="4.93"/>
+          </svg>
+        </button>
+        <button class="icon-btn" id="closeBtn" title="Close">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <dialog id="settings-search" aria-label="Search settings">
+      <div class="update-row">
+        <input class="custom-input" id="find-query" type="search" aria-label="Search settings" placeholder="Search settings and actions…" autocomplete="off">
+        <button class="btn btn-small" id="find-close">Close</button>
+      </div>
+      <div id="find-results"></div>
+    </dialog>
+    <div class="layout-wrapper">
+      <nav class="sidebar-nav" aria-label="Settings sections">
+          <span class="nav-group">Overview</span>
+          <button class="sidebar-link active" data-target="section-analytics">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V4m0 16h17M9 15v-4m5 4V5m5 10V8"/></svg>
+            Analytics
+          </button>
+          <button class="sidebar-link" data-target="section-inspector">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M2 9h20M6 14h5M6 17h8"/></svg>
+            Site inspector
+          </button>
+          <button class="sidebar-link" data-target="section-audit">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h5l3-9 4 18 3-9h5"/></svg>
+            Health check
+          </button>
+          <a class="sidebar-link" href="spoof_test.html" id="openSpoofLabNavBtn" style="text-decoration: none;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v5l-4.5 9A2 2 0 0 0 7.3 20h9.4a2 2 0 0 0 1.8-3L14 8V3"/></svg>
+            Lab
+          </a>
+          <span class="nav-group">Protection</span>
+          <button class="sidebar-link" data-target="section-dns-adblock">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 3v6c0 5-4 9-8 11-4-2-8-6-8-11V5zM8.5 11.5l2.5 2.5 5-5"/></svg>
+            Content blocking
+          </button>
+          <button class="sidebar-link" data-target="section-stealth">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18M10 5.2A11 11 0 0 1 12 5c6 0 10 7 10 7s-1 2-3 4M6 6.5C3.5 8.5 2 12 2 12s4 7 10 7a10 10 0 0 0 5-1.5M10 10a3 3 0 0 0 4 4"/></svg>
+            Fingerprinting
+          </button>
+          <button class="sidebar-link" data-target="section-proxy">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>
+            Network
+          </button>
+          <span class="nav-group">Preferences</span>
+          <button class="sidebar-link" data-target="section-rules">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h1m4 0h11M4 12h1m4 0h11M4 18h1m4 0h11"/></svg>
+            Website rules
+          </button>
+          <button class="sidebar-link" data-target="section-blocklist">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+            Access control
+          </button>
+          <button class="sidebar-link" data-target="section-locations">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            Locations
+          </button>
+          <button class="sidebar-link" data-target="section-tools">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h5m4 0h9M3 17h10m4 0h4M8 4h4v6H8zM13 14h4v6h-4z"/></svg>
+            Privacy tools
+          </button>
+          <button class="sidebar-link" data-target="section-tab-settings">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h14v13H7zM3 8v12h13M7 7h14"/></svg>
+            Tab profiles
+          </button>
+          <span class="nav-group">Extension</span>
+          <button class="sidebar-link" data-target="section-features">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+            Feature guide
+          </button>
+          <button class="sidebar-link" data-target="section-import-export">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Backup
+          </button>
+          <button class="sidebar-link" data-target="section-updates">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10a8 8 0 1 0-1 6M20 4v6h-6M12 8v8m-3-3 3 3 3-3"/></svg>
+            Updates <span id="update-dot" aria-label="Update available" hidden></span>
+          </button>
+      </nav>
+
+      <!-- Main Content -->
+      <main class="main-content">
+      
+      <!-- Threat Analytics Section -->
+      <section id="section-analytics" class="settings-section active-section">
+        <div class="section-header-box">
+          <div class="section-icon-badge">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><circle cx="12" cy="11" r="3"/><polyline points="12 11 12 14"/></svg>
+          </div>
+          <div class="section-header-text">
+            <h2>Privacy activity</h2>
+            <p>Review browser features that sites have accessed and see which domains requested them.</p>
+          </div>
+        </div>
+        <div class="section-body">
+          <div class="update-row">
+            <label for="log-days">Keep activity events</label>
+            <select id="log-days" class="custom-select"><option value="0">Latest 500 events</option><option value="1">24 hours</option><option value="7">7 days</option><option value="30">30 days</option><option value="-1">Off · clear events</option></select>
+          </div>
+          <div class="analytics-grid">
+            <div class="analytics-card danger">
+              <svg class="analytics-bg-icon" viewBox="0 0 24 24" fill="none" stroke="var(--accent-red)" stroke-width="1"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <h3>Events recorded</h3>
+              <div id="analytics-total" class="value">0</div>
+              <div class="subtext" id="analytics-total-sub">Live monitoring active</div>
+            </div>
+            <div class="analytics-card success">
+              <svg class="analytics-bg-icon" viewBox="0 0 24 24" fill="none" stroke="var(--accent-green)" stroke-width="1"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+              <h3>Most active domain</h3>
+              <div id="analytics-domain" class="value">None</div>
+              <div class="subtext" id="analytics-domain-sub">No fingerprinting detected</div>
+            </div>
+          </div>
+
+          <!-- Chart Card -->
+          <div class="harmonize-box" id="threat-chart-card" hidden>
+            <div class="harmonize-row">
+              <h3>Activity by feature</h3>
+              <span>Select a bar to filter the feed</span>
+            </div>
+            <div style="height: 155px; position: relative;">
+              <canvas id="threatChart"></canvas>
+            </div>
+          </div>
+          <div class="diag-result-banner" id="analyticsDrilldownNote" hidden></div>
+
+          <!-- Recent activity -->
+          <div class="harmonize-box">
+          <div class="feed-header-bar" style="margin-top: 0;">
+            <div class="feed-title-wrap">
+              <span class="live-pulse"></span>
+              <h3>Recent activity</h3>
+              <span class="header-badge" id="feedCounterBadge" style="margin-left: 6px;">0 Events</span>
+            </div>
+            <div class="feed-actions">
+              <button class="btn btn-small btn-outline" id="clearFeedBtn">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                Clear Feed
+              </button>
+              <button class="btn btn-small btn-outline" id="exportFeedBtn">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Export JSON
+              </button>
+            </div>
+          </div>
+
+          <!-- Feed Filter Bar -->
+          <div class="feed-filter-bar">
+            <input type="text" id="feedSearch" class="custom-input feed-search-input" placeholder="Search by domain or feature">
+            <div class="vector-pills">
+              <button class="vector-pill active" data-vector="all">All</button>
+              <button class="vector-pill" data-vector="Canvas">Canvas</button>
+              <button class="vector-pill" data-vector="WebGL">WebGL</button>
+              <button class="vector-pill" data-vector="Audio">Audio</button>
+              <button class="vector-pill" data-vector="Battery">Battery</button>
+              <button class="vector-pill" data-vector="Timing">Timing</button>
+              <button class="vector-pill" data-vector="ClientRects">ClientRects</button>
+              <button class="vector-pill" data-vector="DRM">DRM</button>
+            </div>
+          </div>
+
+          <!-- Feed Table -->
+          <div class="table-container">
+            <table class="custom-table">
+              <thead>
+                <tr>
+                  <th style="width: 15%">TIME</th>
+                  <th style="width: 25%">DOMAIN</th>
+                  <th style="width: 20%">FEATURE</th>
+                  <th style="width: 40%">DETAILS</th>
+                </tr>
+              </thead>
+              <tbody id="threatFeedList">
+                <tr>
+                  <td colspan="4">
+                    <div class="empty-state">
+                      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m4.93 4.93 4.24 4.24"/><path d="m14.83 9.17 4.24-4.24"/><path d="m14.83 14.83 4.24 4.24"/><path d="m9.17 14.83-4.24 4.24"/></svg>
+                      <div style="display: flex; flex-direction: column; gap: 4px;">
+                        <p>No fingerprinting activity recorded yet</p>
+                        <span>Activity appears here as you browse with MorphAgent enabled.</span>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Profile health check Section -->
+      <section class="settings-section" id="section-inspector">
+        <div class="section-header-box"><div class="section-header-text">
+          <h2>Site inspector</h2><p>Inspect an open tab. Reports stay on this device.</p>
+        </div></div>
+        <div class="section-body">
+          <div class="update-card">
+            <div class="form-row">
+              <div class="input-group"><label for="inspect-tabs">Website</label><select id="inspect-tabs" class="custom-select"></select></div>
+              <button class="btn" id="inspect-refresh">Refresh tabs</button>
+            </div>
+            <div class="privacy-tool-actions">
+              <button class="btn btn-solid" id="inspect-run">Inspect site</button>
+              <button class="btn" id="inspect-copy">Copy clean link</button>
+              <button class="btn" id="inspect-fix">Troubleshoot site</button>
+            </div>
+            <p role="status" id="inspect-state">Choose a tab to see its recent requests and permission settings.</p>
+          </div>
+          <div class="update-card" id="inspect-report" hidden>
+            <h3>Observed activity</h3>
+            <div class="analytics-grid" id="inspect-counts"></div>
+            <p id="inspect-permissions"></p>
+            <h3>Connected domains</h3><div id="inspect-hosts" class="inspect-list"></div>
+            <details><summary>Request timeline</summary><div class="inspect-list" id="inspect-timeline"></div></details>
+          </div>
+          <div class="update-card">
+            <h3>Request simulator</h3>
+            <p>Check a resource against the browser’s installed rules using the selected site as the initiator. No request is sent.</p>
+            <div class="form-row">
+              <input type="url" class="custom-input" placeholder="https://example.org/banner.js" id="inspect-url" aria-label="Resource URL">
+              <select class="custom-select" id="inspect-type" aria-label="Resource type"><option value="script">Script</option><option value="image">Image</option><option value="sub_frame">Frame</option><option value="xmlhttprequest">Fetch</option><option value="media">Media</option></select>
+              <button class="btn" id="inspect-test">Test request</button>
+            </div>
+            <p id="inspect-match" role="status"></p>
+          </div>
+          <div class="update-card">
+            <h3>Website cookies</h3>
+            <p>Requires optional cookie access. Values stay hidden. Deleting cookies may sign you out.</p>
+            <div class="privacy-tool-actions">
+              <button class="btn" id="inspect-cookies">List site cookies</button>
+              <button class="btn" id="inspect-session">Clear host cookies when tabs close</button>
+            </div>
+            <p id="cookie-status" role="status"></p>
+            <input type="search" class="custom-input" id="cookie-search" aria-label="Filter cookie names" placeholder="Filter cookie names" hidden>
+            <div class="inspect-list" id="cookie-list"></div>
+          </div>
+        </div>
+      </section>
+      <section id="section-audit" class="settings-section">
+        <div class="section-header-box">
+          <div class="section-icon-badge">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+          </div>
+          <div class="section-header-text">
+            <h2>Profile health check</h2>
+            <p>Diagnostic verification suite inspecting live API surfaces against commercial browser fingerprint heuristics</p>
+          </div>
+        </div>
+
+        <div class="section-body">
+          <!-- Executive Status Metrics Grid -->
+          <div class="analytics-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));">
+            <div class="analytics-card success">
+              <svg class="analytics-bg-icon" viewBox="0 0 24 24" fill="none" stroke="var(--accent-green)" stroke-width="1"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <h3>Consistency score</h3>
+              <div id="auditScoreVal" class="value" style="color: var(--accent-green);">98%</div>
+              <div class="subtext" id="auditRatingText">Optimal · Zero Critical Leaks</div>
+            </div>
+            <div class="analytics-card">
+              <svg class="analytics-bg-icon" viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" stroke-width="1"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+              <h3>Checks passed</h3>
+              <div id="auditTestedCount" class="value">8 / 8</div>
+              <div class="subtext">Hardware, GPU, Audio, Timezone, CDP</div>
+            </div>
+            <div class="analytics-card">
+              <svg class="analytics-bg-icon" viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" stroke-width="1"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              <h3>Risk level</h3>
+              <div id="auditLeakRiskVal" class="value" style="color: var(--accent-green);">Low Risk</div>
+              <div class="subtext" id="auditLeakRiskSub">0 Virtualization / SwiftShader Leaks</div>
+            </div>
+            <div class="analytics-card">
+              <svg class="analytics-bg-icon" viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" stroke-width="1"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="m9 12 2 2 4-4"/></svg>
+              <h3>Profile synchronization</h3>
+              <div id="auditProfileSyncVal" class="value" style="font-size: 16px; font-weight: 700; margin-top: 4px;">Harmonized</div>
+              <div class="subtext" id="auditProfileSyncSub">Cores · RAM · TZ Aligned</div>
+            </div>
+          </div>
+
+          <!-- Suite Controls & Actions -->
+          <div class="audit-toolbar-box">
+            <div class="audit-toolbar-info">
+              <h3>Check results</h3>
+              <p>Evaluates high-entropy browser attributes against heuristics used by Cloudflare, DataDome, Akamai, and PerimeterX</p>
+            </div>
+            <div class="audit-toolbar-actions">
+              <button class="btn btn-solid" id="runAuditBtn">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                Run Diagnostic Audit
+              </button>
+              <button class="btn btn-outline" id="optimizeAuditBtn">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                Auto-Harmonize All
+              </button>
+              <button class="btn btn-outline" id="copyAuditReportBtn" title="Copy JSON diagnostic audit to clipboard">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                Copy Diagnostic Report
+              </button>
+              <a href="spoof_test.html" target="_blank" class="btn btn-outline" id="openProfileLabBtn" title="Compare configured profile against live website tabs">Live Tab Inspector</a>
+            </div>
+          </div>
+
+          <div class="harmonize-box" style="display: flex; flex-direction: column; gap: 10px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+              <div>
+                <h3 class="card-heading">Bot &amp; Anti-Detection Tab Self-Check</h3>
+                <p style="font-size: 11px; color: var(--text-tertiary); margin-top: 2px;">Run live MAIN-world probes on any open website tab for webdriver, CDC leaks, WebGPU, Storage bucket, and pointer media coherence</p>
+              </div>
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <select id="auditSelfCheckTab" class="custom-select" style="width: 220px; height: 32px; padding: 4px 28px 4px 10px; font-size: 11px;" aria-label="Target website tab"></select>
+                <button type="button" class="btn btn-outline" id="auditRunSelfCheckBtn">Check Website Tab</button>
+              </div>
+            </div>
+            <div class="diag-result-banner" id="auditSelfCheckOutput" hidden></div>
+          </div>
+
+          <!-- Detailed Diagnostic Results Table -->
+          <div class="harmonize-box">
+          <div class="table-container" style="margin-top: 0;">
+            <table class="custom-table audit-table">
+              <thead>
+                <tr>
+                  <th style="width: 22%;">ATTACK VECTOR</th>
+                  <th style="width: 20%;">INSPECTED API</th>
+                  <th style="width: 22%;">OBSERVED VALUE</th>
+                  <th style="width: 14%;">ENTROPY RISK</th>
+                  <th style="width: 22%;">STATUS & MITIGATION</th>
+                </tr>
+              </thead>
+              <tbody id="auditTableBody">
+                <!-- Populated dynamically via JS -->
+              </tbody>
+            </table>
+          </div>
+          </div>
+
+          <!-- Live Console Output / Diagnostic Trace -->
+          <div class="audit-console-box">
+            <div class="audit-console-header">
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <span class="live-pulse" style="width: 6px; height: 6px;"></span>
+                <span style="font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-secondary);">Audit Diagnostic Telemetry Trace</span>
+              </div>
+              <span id="auditTimestamp" style="font-family: var(--font-mono, monospace); font-size: 10px; color: var(--text-tertiary);">Last Verified: Just Now</span>
+            </div>
+            <pre class="audit-console-log" id="auditConsoleLog">// Initializing Profile health check engine...</pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- Secure DNS & AdBlock Section -->
+      <section id="section-dns-adblock" class="settings-section">
+        <div class="section-header-box">
+          <div class="section-icon-badge">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="9" y1="9" x2="15" y2="15"/><line x1="15" y1="9" x2="9" y2="15"/></svg>
+          </div>
+          <div class="section-header-text">
+            <h2>Content blocking & DNS</h2>
+            <p>Network filtering, cosmetic ad blocking, and DNS provider references</p>
+          </div>
+        </div>
+
+        <div class="section-body">
+          <!-- Analytics KPI Cards -->
+          <div class="analytics-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));">
+            <div class="analytics-card success">
+              <svg class="analytics-bg-icon" viewBox="0 0 24 24" fill="none" stroke="var(--accent-green)" stroke-width="1"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <h3>Ads & popups blocked</h3>
+              <div id="statAdsBlocked" class="value" style="color: var(--accent-green);">0</div>
+              <div class="subtext">Zero-latency network drops</div>
+            </div>
+            <div class="analytics-card">
+              <svg class="analytics-bg-icon" viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" stroke-width="1"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+              <h3>Trackers intercepted</h3>
+              <div id="statTrackersBlocked" class="value">0</div>
+              <div class="subtext">Telemetry, pixels & beacons</div>
+            </div>
+            <div class="analytics-card">
+              <svg class="analytics-bg-icon" viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" stroke-width="1"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="m9 12 2 2 4-4"/></svg>
+              <h3>Estimated data saved</h3>
+              <div id="statDataSaved" class="value" style="font-size: 18px; margin-top: 4px;">0 MB</div>
+              <div class="subtext">Saved bandwidth & fast load</div>
+            </div>
+            <div class="analytics-card">
+              <svg class="analytics-bg-icon" viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" stroke-width="1"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+              <h3>Saved DNS preference</h3>
+              <div id="statDnsActive" class="value" style="font-size: 15px; margin-top: 4px; color: var(--accent-red);">AdGuard DNS</div>
+              <div class="subtext" id="statDnsTag">DoH Encrypted · 94.140.14.14</div>
+            </div>
+          </div>
+
+          <!-- DNS Switcher Box -->
+          <div class="harmonize-box" style="margin-top: 10px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent-red)" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                <h3 class="card-heading">DNS-over-HTTPS provider reference</h3>
+              </div>
+              <span class="harmonize-tag" id="dnsStatusTag">Browser setup required</span>
+            </div>
+            <p style="font-size: 12px; color: var(--text-secondary); line-height: 1.5; margin-bottom: 14px;">
+              Choosing a provider saves a reference only. Configure Secure DNS in your browser settings to use this endpoint. Extensions cannot switch the browser’s DNS resolver.
+            </p>
+            <div class="form-row">
+              <div class="input-group">
+                <label for="advDnsSelect">DNS RESOLVER PROVIDER</label>
+                <div class="select-wrapper">
+                  <select id="advDnsSelect" class="custom-select">
+                    <option value="adguard">AdGuard DNS (Ad & Threat Shield - Default)</option>
+                    <option value="cloudflare">Cloudflare 1.1.1.1 (Privacy First & Speed)</option>
+                    <option value="quad9">Quad9 (Malware & Botnet Shield)</option>
+                    <option value="nextdns">NextDNS (Cloud Firewall)</option>
+                    <option value="cleanbrowsing">CleanBrowsing (Family Safe)</option>
+                    <option value="direct">System Default (Direct / Local OS)</option>
+                    <option value="custom">Custom DoH Endpoint...</option>
+                  </select>
+                  <svg class="select-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                </div>
+              </div>
+              <div class="input-group" id="advDnsCustomWrap" style="display: none;">
+                <label for="advDnsCustom">CUSTOM DOH ENDPOINT URL</label>
+                <input type="text" id="advDnsCustom" class="custom-input" placeholder="https://your-server.com/dns-query">
+              </div>
+            </div>
+            <div class="harmonize-row" style="margin-top: 12px;">
+              <div style="font-size: 11px; color: var(--text-tertiary);">DoH Endpoint: <span class="harmonize-tag" id="advDohUrlPreview">https://dns.adguard-dns.com/dns-query</span></div>
+              <div style="font-size: 11px; color: var(--text-tertiary);">Fallback IP: <span class="harmonize-tag" id="advDnsIpPreview">94.140.14.14, 94.140.15.15</span></div>
+            </div>
+          </div>
+
+          <!-- AdBlock Multi-Layer Matrix -->
+          <div class="harmonize-box" style="margin-top: 14px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent-green)" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+                <h3 class="card-heading">Blocking settings</h3>
+              </div>
+              <label class="toggle-switch-wrapper green" style="cursor: pointer;">
+                <span class="toggle-switch green">
+                  <input type="checkbox" id="advAdBlockMasterToggle" checked>
+                  <span class="toggle-slider"></span>
+                </span>
+                <span style="font-weight: 600; color: var(--text-primary);">Master AdBlock Active</span>
+              </label>
+            </div>
+
+            <div class="checkbox-row" style="gap: 18px; margin-top: 10px;">
+              <label class="toggle-switch-wrapper" style="cursor: pointer;">
+                <span class="toggle-switch green">
+                  <input type="checkbox" id="advAdBlockDnrToggle" checked>
+                  <span class="toggle-slider"></span>
+                </span>
+                Network DNR Filtering
+              </label>
+              <label class="toggle-switch-wrapper" style="cursor: pointer;">
+                <span class="toggle-switch green">
+                  <input type="checkbox" id="advAdBlockCosmeticToggle" checked>
+                  <span class="toggle-slider"></span>
+                </span>
+                Cosmetic Element Hiding
+              </label>
+              <label class="toggle-switch-wrapper" style="cursor: pointer;">
+                <span class="toggle-switch green">
+                  <input type="checkbox" id="advAdBlockAntiAdblockToggle" checked>
+                  <span class="toggle-slider"></span>
+                </span>
+                YouTube Ad Skipping (best effort)
+              </label>
+              <label class="toggle-switch-wrapper" style="cursor: pointer;">
+                <span class="toggle-switch green">
+                  <input type="checkbox" id="advScriptletProtectToggle" checked>
+                  <span class="toggle-slider"></span>
+                </span>
+                Anti-Adblock Scriptlets &amp; Popunder Shield
+              </label>
+              <label class="toggle-switch-wrapper" style="cursor: pointer;">
+                <span class="toggle-switch green">
+                  <input type="checkbox" id="advJsonPruneToggle" checked>
+                  <span class="toggle-slider"></span>
+                </span>
+                Streaming JSON Ad-Payload Pruner
+              </label>
+            </div>
+
+            <div style="display: flex; gap: 10px; margin-top: 16px; border-top: 1px solid var(--border-light); padding-top: 12px;">
+              <button class="btn btn-small btn-outline" id="advClearAdBlockStatsBtn">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                Reset Statistics
+              </button>
+            </div>
+          </div>
+
+          <!-- Tracking Protection Card -->
+          <div class="harmonize-box" style="margin-top: 14px;" id="trackingProtectionBox">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; flex-wrap: wrap; gap: 8px;">
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent-red)" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><circle cx="12" cy="11" r="3"/></svg>
+                <h3 class="card-heading">Tracking protection</h3>
+              </div>
+              <span class="harmonize-tag" id="trackingProtectionTag">Active · Zero Leaks</span>
+            </div>
+            <p style="font-size: 12px; color: var(--text-secondary); line-height: 1.5; margin-bottom: 12px;">
+              Protects your online activity and personal data from web trackers
+            </p>
+
+            <!-- General Subsection -->
+            <div class="settings-toggle-group-title">General</div>
+            
+            <label class="settings-toggle-row" for="advBlockTrackersToggle">
+              <div class="settings-toggle-text">
+                <div class="settings-toggle-title">Block trackers</div>
+                <div class="settings-toggle-desc">Blocks trackers and web analytics using bundled tracking rules</div>
+              </div>
+              <span class="toggle-switch">
+                <input type="checkbox" id="advBlockTrackersToggle" checked>
+                <span class="toggle-slider"></span>
+              </span>
+            </label>
+
+            <label class="settings-toggle-row" for="advRemoveTrackingParamsToggle">
+              <div class="settings-toggle-text">
+                <div class="settings-toggle-title">Remove tracking parameters from URLs</div>
+                <div class="settings-toggle-desc">Removes tracking parameters from page URLs using bundled URL rules</div>
+              </div>
+              <span class="toggle-switch">
+                <input type="checkbox" id="advRemoveTrackingParamsToggle" checked>
+                <span class="toggle-slider"></span>
+              </span>
+            </label>
+
+            <label class="settings-toggle-row" for="advHideSearchQueriesToggle">
+              <div class="settings-toggle-text">
+                <div class="settings-toggle-title">Hide search queries</div>
+                <div class="settings-toggle-desc">Hides your searches from websites visited through search engine results</div>
+              </div>
+              <span class="toggle-switch">
+                <input type="checkbox" id="advHideSearchQueriesToggle" checked>
+                <span class="toggle-slider"></span>
+              </span>
+            </label>
+
+            <label class="settings-toggle-row" for="advDntGpcToggle">
+              <div class="settings-toggle-text">
+                <div class="settings-toggle-title">Ask websites not to track me</div>
+                <div class="settings-toggle-desc">Send the <a href="https://link.adtidy.org/forward.html?app=browser_extension&action=global_privacy_control&from=options_screen" target="_blank" rel="noopener noreferrer" style="color: var(--accent-red); text-decoration: underline;">Global Privacy Control</a> and <a href="https://link.adtidy.org/forward.html?app=browser_extension&action=do_not_track&from=options_screen" target="_blank" rel="noopener noreferrer" style="color: var(--accent-red); text-decoration: underline;">Do Not Track</a> signals to the websites you visit</div>
+              </div>
+              <span class="toggle-switch">
+                <input type="checkbox" id="advDntGpcToggle" checked>
+                <span class="toggle-slider"></span>
+              </span>
+            </label>
+
+            <!-- Miscellaneous Subsection -->
+            <div class="settings-toggle-group-title">Miscellaneous</div>
+
+            <label class="settings-toggle-row" for="advWebrtcLeakToggle">
+              <div class="settings-toggle-text">
+                <div class="settings-toggle-title">Prevent IP address leaks through WebRTC</div>
+                <div class="settings-toggle-desc">Makes WebRTC use a stricter IP address policy to help keep your real IP address hidden when you use a proxy or VPN</div>
+              </div>
+              <span class="toggle-switch">
+                <input type="checkbox" id="advWebrtcLeakToggle" checked>
+                <span class="toggle-slider"></span>
+              </span>
+            </label>
+
+            <label class="settings-toggle-row" for="advRemoveXClientDataToggle">
+              <div class="settings-toggle-text">
+                <div class="settings-toggle-title">Remove X-Client-Data header</div>
+                <div class="settings-toggle-desc">Block Google Chrome from sending its version and modifications information to Google domains</div>
+              </div>
+              <span class="toggle-switch">
+                <input type="checkbox" id="advRemoveXClientDataToggle" checked>
+                <span class="toggle-slider"></span>
+              </span>
+            </label>
+          </div>
+
+          <!-- Filters Hub Card -->
+          <div class="harmonize-box" style="margin-top: 14px;" id="filtersHubBox">
+            <div class="filters-top-action-bar">
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent-red)" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+                <h3 class="card-heading">Filters</h3>
+              </div>
+              <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+                <button class="btn btn-outline" id="maximumBlockingBtn" title="Enable all bundled filters; shared services may stop working">Maximum blocking</button>
+                <button class="btn btn-small btn-outline" title="Reapply the bundled rules" id="checkFilterUpdatesBtn">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" id="filterUpdateSpinner"><path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                  Reapply filters
+                </button>
+                <span style="font-size: 11px; color: var(--text-tertiary);" id="filtersLastCheckedTag">Bundled rules · updated with extension releases</span>
+              </div>
+            </div>
+
+            <p class="feature-desc">Maximum blocking enables every bundled filter. It can interrupt playback, logins and checkout. Site exceptions stay active.</p>
+            <div class="update-row list-health">
+              <div><h3>Filter health</h3><p id="list-health" class="feature-desc" role="status"></p>
+                <progress id="rule-budget" max="100" value="0" aria-label="Dynamic rule capacity used"></progress>
+                <p id="adblockQuotaSummary" class="feature-desc">Checking rule capacity…</p>
+              </div>
+              <button type="button" class="btn" id="manage-lists">Manage lists</button>
+            </div>
+            <label class="settings-toggle-row">
+              <span class="settings-toggle-text"><span class="settings-toggle-title">Reject optional cookies</span><br>
+              <span class="settings-toggle-desc">Use recognized rejection buttons on OneTrust, Cookiebot and Didomi banners. Leave other banners alone.</span></span>
+              <span class="toggle-switch"><input type="checkbox" id="reject-cookies"><span class="toggle-slider"></span></span>
+            </label>
+
+            <div class="form-row" style="gap: 8px; align-items: center;">
+              <div class="input-group" style="flex: 1;">
+                <input type="text" id="domainDiagInput" class="custom-input" placeholder="Domain, e.g. doubleclick.net" aria-label="Diagnose domain blocking">
+              </div>
+              <button type="button" class="btn btn-outline" id="domainDiagBtn">Check domain</button>
+            </div>
+            <div class="diag-result-banner" id="domainDiagResult" hidden></div>
+            <!-- Search Filters -->
+            <div class="filter-search-container">
+              <svg class="filter-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input type="text" id="filterSearchInput" class="custom-input filter-search-input" placeholder="Search All filters">
+            </div>
+
+            <!-- Filter Categories Grid (Populated dynamically) -->
+            <div class="filter-categories-grid" id="filterCategoriesContainer">
+              <!-- Rendered via JS -->
+            </div>
+          </div>
+
+          <!-- Live Endpoint Interception & Verification Suite -->
+          <div class="harmonize-box" style="margin-top: 14px;" id="adblockVerificationBox">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent-red)" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                <h3 class="card-heading">Blocking tests</h3>
+              </div>
+              <span class="harmonize-tag" id="dnrRuleCountTag">Loading Active Rules...</span>
+            </div>
+            <p style="font-size: 12px; color: var(--text-secondary); line-height: 1.5; margin-bottom: 14px;">
+              Probe your configured Yahoo, TikTok, Yandex, Pinterest, Sentry, Bugsnag, and Google Analytics endpoints to verify in real-time that DeclarativeNetRequest dynamic rules terminate network handshakes with zero latency (<code style="font-family: monospace; color: var(--accent-red);">ERR_BLOCKED_BY_CLIENT</code>).
+            </p>
+            <div style="display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap;">
+              <button class="btn btn-solid" id="runAdblockProbeBtn">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                Run Live Interception Test
+              </button>
+              <button class="btn btn-outline" id="reloadDnrRulesBtn" title="Re-sync DNR rules with browser network stack">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                Re-sync DNR Network Rules
+              </button>
+            </div>
+            <div class="table-container" style="max-height: 320px; overflow-y: auto;">
+              <table class="custom-table" style="font-size: 12px;">
+                <thead>
+                  <tr>
+                    <th style="width: 35%;">TARGET API / SCRIPT</th>
+                    <th style="width: 25%;">CATEGORY</th>
+                    <th style="width: 20%;">ENGINE ACTION</th>
+                    <th style="width: 20%;">LIVE STATUS</th>
+                  </tr>
+                </thead>
+                <tbody id="adblockProbeTableBody">
+                  <!-- Populated dynamically via JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Custom Domain Blocklist & Element Rules Card -->
+          <div class="harmonize-box" style="margin-top: 14px;" id="customBlocklistBox">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent-red)" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+                <h3 class="card-heading">Custom Blocked Domains &amp; Element Rules</h3>
+              </div>
+              <span class="harmonize-tag" id="customBlockedCountTag">0 Custom Domains</span>
+            </div>
+            <p style="font-size: 12px; color: var(--text-secondary); line-height: 1.5; margin-bottom: 12px;">
+              Add specific ad, telemetry, or tracker domains to terminate via DeclarativeNetRequest with zero latency across all websites, and review custom CSS element rules created with the Ad Picker.
+            </p>
+            <div class="form-row" style="align-items: flex-end; gap: 8px; margin-bottom: 12px;">
+              <div class="input-group" style="flex: 1;">
+                <label for="advCustomBlockDomainInput">BLOCK NETWORK DOMAIN</label>
+                <input type="text" id="advCustomBlockDomainInput" class="custom-input" placeholder="e.g., ads.example.com or tracker.io">
+              </div>
+              <button type="button" class="btn btn-solid" id="advAddBlockedDomainBtn">Block Domain</button>
+            </div>
+            <div id="advCustomBlockedDomainsList" class="saved-list" style="margin-bottom: 12px;"></div>
+            <div style="font-size: 11px; font-weight: 600; color: var(--text-tertiary); text-transform: uppercase; margin-bottom: 6px;">Custom Page Element Rules</div>
+            <div id="advCustomCosmeticRulesList" class="saved-list"></div>
+          </div>
+
+          <!-- Hyper-Blocker Per-Item Firewall & Live Request Logger -->
+          <div class="harmonize-box" style="margin-top: 14px;" id="hyperBlockerFirewallBox">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent-red)" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                <h3 class="card-heading">Live Request Logger &amp; Per-Item Firewall</h3>
+              </div>
+              <span class="harmonize-tag" id="firewallRulesCountTag">0 Firewall Overrides</span>
+            </div>
+            <p style="font-size: 12px; color: var(--text-secondary); line-height: 1.5; margin-bottom: 12px;">
+              Inspect every network request per tab and control each individual domain, exact URL, resource type, or per-site matrix lock — overriding bundled lists with deterministic priority.
+            </p>
+
+            <div class="form-row" style="gap: 8px; margin-bottom: 10px; flex-wrap: wrap; align-items: flex-end;">
+              <div class="input-group" style="flex: 1.4; min-width: 180px;">
+                <label for="advLoggerTabSelect">INSPECT BROWSER TAB</label>
+                <select id="advLoggerTabSelect" class="custom-select"></select>
+              </div>
+              <div class="input-group" style="flex: 1.2; min-width: 150px;">
+                <label for="advLoggerSearchInput">FILTER BY DOMAIN / URL</label>
+                <input type="text" id="advLoggerSearchInput" class="custom-input" placeholder="e.g., googletagmanager or .js">
+              </div>
+              <div class="input-group" style="flex: 0.8; min-width: 120px;">
+                <label for="advLoggerScopeSelect">RULE SCOPE</label>
+                <select id="advLoggerScopeSelect" class="custom-select">
+                  <option value="site">Current Tab Site</option>
+                  <option value="*">Global (* All Sites)</option>
+                </select>
+              </div>
+              <button type="button" class="btn btn-outline" id="advRefreshLoggerBtn">Refresh Log</button>
+            </div>
+
+            <div id="advLoggerFilterPills" style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px;">
+              <button type="button" class="btn btn-solid logger-pill active" data-logger-filter="all">All</button>
+              <button type="button" class="btn btn-outline logger-pill" data-logger-filter="blocked">Blocked</button>
+              <button type="button" class="btn btn-outline logger-pill" data-logger-filter="allowed">Allowed</button>
+              <button type="button" class="btn btn-outline logger-pill" data-logger-filter="3p">3rd-Party</button>
+              <button type="button" class="btn btn-outline logger-pill" data-logger-filter="script">Scripts</button>
+              <button type="button" class="btn btn-outline logger-pill" data-logger-filter="sub_frame">Frames</button>
+              <button type="button" class="btn btn-outline logger-pill" data-logger-filter="xmlhttprequest">XHR / Fetch</button>
+              <button type="button" class="btn btn-outline logger-pill" data-logger-filter="font">Fonts</button>
+              <button type="button" class="btn btn-outline logger-pill" data-logger-filter="media">Media</button>
+            </div>
+
+            <div class="table-container" style="max-height: 280px; overflow-y: auto; margin-bottom: 16px;">
+              <table class="custom-table" style="font-size: 11.5px;">
+                <thead>
+                  <tr>
+                    <th style="width: 14%;">STATUS</th>
+                    <th style="width: 11%;">TYPE</th>
+                    <th style="width: 43%;">DOMAIN &amp; REQUEST URL</th>
+                    <th style="width: 32%;">PER-ITEM CONTROL</th>
+                  </tr>
+                </thead>
+                <tbody id="advRequestLoggerTableBody">
+                  <tr><td colspan="4" style="text-align: center; color: var(--text-tertiary);">Select a tab or click Refresh Log to inspect live requests.</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Manual Per-Item Firewall Rule Builder -->
+            <div style="font-size: 11px; font-weight: 600; color: var(--text-tertiary); text-transform: uppercase; margin-bottom: 8px;">Add Granular Firewall Rule</div>
+            <div class="form-row" style="gap: 8px; margin-bottom: 12px; flex-wrap: wrap; align-items: flex-end;">
+              <div class="input-group" style="flex: 0.7; min-width: 100px;">
+                <label for="advFwActionSelect">ACTION</label>
+                <select id="advFwActionSelect" class="custom-select">
+                  <option value="block">Block</option>
+                  <option value="allow">Allow (Override)</option>
+                </select>
+              </div>
+              <div class="input-group" style="flex: 0.7; min-width: 100px;">
+                <label for="advFwTargetTypeSelect">MATCH</label>
+                <select id="advFwTargetTypeSelect" class="custom-select">
+                  <option value="domain">Domain</option>
+                  <option value="url">Exact URL</option>
+                </select>
+              </div>
+              <div class="input-group" style="flex: 1.5; min-width: 180px;">
+                <label for="advFwTargetInput">DOMAIN OR URL</label>
+                <input type="text" id="advFwTargetInput" class="custom-input" placeholder="e.g., cdn.example.com or https://...">
+              </div>
+              <div class="input-group" style="flex: 0.9; min-width: 110px;">
+                <label for="advFwResourceTypeSelect">RESOURCE TYPE</label>
+                <select id="advFwResourceTypeSelect" class="custom-select">
+                  <option value="*">All Types (*)</option>
+                  <option value="script">script</option>
+                  <option value="sub_frame">sub_frame</option>
+                  <option value="xmlhttprequest">xmlhttprequest</option>
+                  <option value="image">image</option>
+                  <option value="font">font</option>
+                  <option value="media">media</option>
+                  <option value="stylesheet">stylesheet</option>
+                  <option value="ping">ping</option>
+                </select>
+              </div>
+              <div class="input-group" style="flex: 0.9; min-width: 120px;">
+                <label for="advFwScopeInput">SITE SCOPE</label>
+                <input type="text" id="advFwScopeInput" class="custom-input" value="*" placeholder="* or example.com">
+              </div>
+              <button type="button" class="btn btn-solid" id="advFwAddRuleBtn">Add Rule</button>
+            </div>
+
+            <div style="font-size: 11px; font-weight: 600; color: var(--text-tertiary); text-transform: uppercase; margin-bottom: 6px;">Active Per-Item Firewall Rules</div>
+            <div id="advItemFirewallList" class="saved-list" style="margin-bottom: 12px;"></div>
+
+            <div style="font-size: 11px; font-weight: 600; color: var(--text-tertiary); text-transform: uppercase; margin-bottom: 6px;">Per-Site Resource Matrix Locks</div>
+            <div id="advSiteMatricesList" class="saved-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Stealth & Integrity Matrix Section -->
+      <section id="section-stealth" class="settings-section">
+        <div class="section-header-box">
+          <div class="section-icon-badge">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l7 4v6c0 5-3.5 9.74-7 10-3.5-.26-7-5-7-10V6l7-4z"/><path d="M9.5 12.5l1.75 1.75L15 10.5"/></svg>
+          </div>
+          <div class="section-header-text">
+            <h2>Fingerprint protection</h2>
+            <p>Configure hardware authentication spoofing, SafetyNet / Play Integrity defenses, peripheral masking, and granular API fingerprint armor</p>
+          </div>
+        </div>
+
+        <div class="section-body">
+          <div class="harmonize-box">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent-red)" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                <h3 class="card-heading">Hardware Authentication &amp; SafetyNet / Environment Integrity</h3>
+              </div>
+              <button type="button" class="btn btn-small btn-outline" id="stealthOptimizeAllBtn">Enable All Stealth Guards</button>
+            </div>
+
+            <label class="settings-toggle-row" for="advSafetyNetToggle">
+              <div class="settings-toggle-text">
+                <div class="settings-toggle-title">SafetyNet &amp; Environment Integrity Guard</div>
+                <div class="settings-toggle-desc">Normalizes <code>navigator.webdriver = false</code>, scrubs ChromeDriver/Playwright <code>cdc_*</code> variables, masks <code>navigator.getEnvironmentIntegrity()</code>, hides <code>window.chrome</code> on non-Chromium profiles, and cloaks spoofed getters via <code>Function.prototype.toString</code></div>
+              </div>
+              <span class="toggle-switch">
+                <input type="checkbox" id="advSafetyNetToggle" checked>
+                <span class="toggle-slider"></span>
+              </span>
+            </label>
+
+            <div class="settings-toggle-row" style="flex-wrap: wrap; gap: 12px;">
+              <div class="settings-toggle-text">
+                <div class="settings-toggle-title">Hardware Authentication / WebAuthn Shield</div>
+                <div class="settings-toggle-desc">Controls <code>PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()</code>, <code>isConditionalMediationAvailable()</code>, and normalized capability probing</div>
+              </div>
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <select id="advWebAuthnModeSelect" class="custom-select" style="width: 170px;" aria-label="WebAuthn spoof mode">
+                  <option value="harmonized">Harmonized with OS</option>
+                  <option value="conceal">Conceal All Auth</option>
+                </select>
+                <label class="toggle-switch" aria-label="Enable WebAuthn Shield">
+                  <input type="checkbox" id="advWebAuthnToggle" checked>
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+            </div>
+
+            <label class="settings-toggle-row" for="advPeripheralsToggle">
+              <div class="settings-toggle-text">
+                <div class="settings-toggle-title">Hardware Peripherals Isolation (USB, HID, Bluetooth, Serial, XR, Gamepads)</div>
+                <div class="settings-toggle-desc">Blocks direct enumeration of connected security keys, WebUSB/WebHID devices, Serial ports, Bluetooth adapters, VR headsets, and <code>navigator.getGamepads()</code></div>
+              </div>
+              <span class="toggle-switch">
+                <input type="checkbox" id="advPeripheralsToggle" checked>
+                <span class="toggle-slider"></span>
+              </span>
+            </label>
+          </div>
+
+          <div class="harmonize-box" style="margin-top: 14px;">
+            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent-red)" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <h3 class="card-heading">Browser features</h3>
+            </div>
+
+            <div class="stealth-matrix-grid">
+              <label class="settings-toggle-row" for="advCanvasProtectToggle">
+                <div class="settings-toggle-text">
+                  <div class="settings-toggle-title">Canvas 2D &amp; OffscreenCanvas Noise</div>
+                  <div class="settings-toggle-desc">Deterministic origin-seeded pixel perturbation</div>
+                </div>
+                <span class="toggle-switch"><input type="checkbox" id="advCanvasProtectToggle" checked><span class="toggle-slider"></span></span>
+              </label>
+
+              <label class="settings-toggle-row" for="advWebglProtectToggle">
+                <div class="settings-toggle-text">
+                  <div class="settings-toggle-title">WebGL &amp; WebGPU GPU Sanitizer</div>
+                  <div class="settings-toggle-desc">Spoofs vendor, renderer &amp; readPixels</div>
+                </div>
+                <span class="toggle-switch"><input type="checkbox" id="advWebglProtectToggle" checked><span class="toggle-slider"></span></span>
+              </label>
+
+              <label class="settings-toggle-row" for="advAudioProtectToggle">
+                <div class="settings-toggle-text">
+                  <div class="settings-toggle-title">AudioContext &amp; Analyser Jitter</div>
+                  <div class="settings-toggle-desc">Adds micro-delta variance to audio buffers</div>
+                </div>
+                <span class="toggle-switch"><input type="checkbox" id="advAudioProtectToggle" checked><span class="toggle-slider"></span></span>
+              </label>
+
+              <label class="settings-toggle-row" for="advClientRectsToggle">
+                <div class="settings-toggle-text">
+                  <div class="settings-toggle-title">ClientRects Sub-Pixel Jitter</div>
+                  <div class="settings-toggle-desc">Randomizes DOM element bounding metrics</div>
+                </div>
+                <span class="toggle-switch"><input type="checkbox" id="advClientRectsToggle" checked><span class="toggle-slider"></span></span>
+              </label>
+
+              <label class="settings-toggle-row" for="advFontProtectToggle">
+                <div class="settings-toggle-text">
+                  <div class="settings-toggle-title">Font Enumeration &amp; measureText</div>
+                  <div class="settings-toggle-desc">Neutralizes font-probe spans cleanly</div>
+                </div>
+                <span class="toggle-switch"><input type="checkbox" id="advFontProtectToggle" checked><span class="toggle-slider"></span></span>
+              </label>
+
+              <label class="settings-toggle-row" for="advTimingShieldToggle">
+                <div class="settings-toggle-text">
+                  <div class="settings-toggle-title">Precision Timing Shield</div>
+                  <div class="settings-toggle-desc">Adds Spectre-mitigating jitter to <code>performance.now()</code></div>
+                </div>
+                <span class="toggle-switch"><input type="checkbox" id="advTimingShieldToggle" checked><span class="toggle-slider"></span></span>
+              </label>
+
+              <div class="settings-toggle-row matrix-wide-row">
+                <label class="settings-toggle-text" for="advMediaQueryToggle" style="cursor: pointer;">
+                  <div class="settings-toggle-title">CSS Media Query Harmonizer</div>
+                  <div class="settings-toggle-desc">Preserves browser dark/light mode by default; optionally override website <code>prefers-color-scheme</code></div>
+                </label>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                  <select id="advColorSchemeSelect" class="custom-select" aria-label="Preferred website color scheme" style="min-width: 170px; height: 32px; padding: 4px 28px 4px 10px; font-size: 11px;">
+                    <option value="auto">Follow Browser (Auto)</option>
+                    <option value="dark">Prefer Dark Mode</option>
+                    <option value="light">Prefer Light Mode</option>
+                  </select>
+                  <span class="toggle-switch"><input type="checkbox" id="advMediaQueryToggle" checked><span class="toggle-slider"></span></span>
+                </div>
+              </div>
+
+              <label class="settings-toggle-row" for="advBatteryProtectToggle">
+                <div class="settings-toggle-text">
+                  <div class="settings-toggle-title">Battery Status Mask</div>
+                  <div class="settings-toggle-desc">Reports stable static discharging level</div>
+                </div>
+                <span class="toggle-switch"><input type="checkbox" id="advBatteryProtectToggle" checked><span class="toggle-slider"></span></span>
+              </label>
+
+              <label class="settings-toggle-row" for="advMediaDrmToggle">
+                <div class="settings-toggle-text">
+                  <div class="settings-toggle-title">DRM KeySystem Filter</div>
+                  <div class="settings-toggle-desc">Blocks OS-specific PlayReady / FairPlay probes</div>
+                </div>
+                <span class="toggle-switch"><input type="checkbox" id="advMediaDrmToggle" checked><span class="toggle-slider"></span></span>
+              </label>
+
+              <label class="settings-toggle-row" for="advClipboardToggle">
+                <div class="settings-toggle-text">
+                  <div class="settings-toggle-title">Clipboard Read Guard</div>
+                  <div class="settings-toggle-desc">Rejects silent <code>clipboard.readText()</code> attempts</div>
+                </div>
+                <span class="toggle-switch"><input type="checkbox" id="advClipboardToggle" checked><span class="toggle-slider"></span></span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Proxy & VPN Network Section -->
+      <section id="section-proxy" class="settings-section">
+        <div class="section-header-box">
+          <div class="section-icon-badge">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="2" y1="12" x2="22" y2="12"/>
+              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+            </svg>
+          </div>
+          <div class="section-header-text">
+            <h2>Network &amp; proxy</h2>
+            <p>Tunnel traffic anonymously through Proxyium isolated exit nodes or configure native browser-wide SOCKS5/HTTP proxies with WebRTC leak proofing</p>
+          </div>
+        </div>
+
+        <div class="section-body">
+          <!-- Analytics KPI Cards -->
+          <div class="analytics-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));">
+            <div class="analytics-card success">
+              <svg class="analytics-bg-icon" viewBox="0 0 24 24" fill="none" stroke="var(--accent-green)" stroke-width="1"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+              <h3>Proxyium nodes</h3>
+              <div id="statProxyiumNodes" class="value" style="color: var(--accent-green);">3 Online</div>
+              <div class="subtext">Poland, US & Singapore</div>
+            </div>
+            <div class="analytics-card">
+              <svg class="analytics-bg-icon" viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" stroke-width="1"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/></svg>
+              <h3>Browser proxy</h3>
+              <div id="statBrowserProxyMode" class="value" style="font-size: 16px; margin-top: 4px;">Direct</div>
+              <div class="subtext" id="statBrowserProxySub">No proxy active</div>
+            </div>
+            <div class="analytics-card">
+              <svg class="analytics-bg-icon" viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" stroke-width="1"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+              <h3>Webrtc ip shield</h3>
+              <div id="statProxyWebrtc" class="value" style="font-size: 16px; margin-top: 4px; color: var(--accent-green);">Protected</div>
+              <div class="subtext">Zero public/private IP leaks</div>
+            </div>
+            <div class="analytics-card">
+              <svg class="analytics-bg-icon" viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" stroke-width="1"><circle cx="12" cy="10" r="3"/><path d="M12 21.7C17.3 17 20 13 20 10a8 8 0 1 0-16 0c0 3 2.7 6.9 8 11.7z"/></svg>
+              <h3>GEO-LOCATION</h3>
+              <div id="statProxyGeoSync" class="value" style="font-size: 16px; margin-top: 4px; color: var(--accent-green);">Independent</div>
+              <div class="subtext">Custom Matrix Control</div>
+            </div>
+          </div>
+
+          <!-- Proxyium Web Proxy Tunnel Hub Box -->
+          <div class="harmonize-box" style="margin-top: 14px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent-red)" stroke-width="2">
+                  <circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+                </svg>
+                <h3 class="card-heading">Proxyium Anonymous Web Proxy Tunnel</h3>
+              </div>
+              <span class="harmonize-tag" id="proxyiumActiveTag">Zero-Footprint Web Proxy</span>
+            </div>
+            <p style="font-size: 12px; color: var(--text-secondary); line-height: 1.5; margin-bottom: 14px;">
+              Launch any webpage or search query through Proxyium's encrypted web proxy servers. Completely isolates your session outside your local IP address and browser hardware profile.
+            </p>
+
+            <div class="form-row">
+              <div class="input-group" style="flex: 2;">
+                <label for="advProxyiumUrl">TARGET WEBSITE URL OR SEARCH QUERY</label>
+                <input type="text" id="advProxyiumUrl" class="custom-input" placeholder="e.g. reddit.com, wikipedia.org, or youtube.com">
+              </div>
+              <div class="input-group" style="flex: 1;">
+                <label for="advProxyiumCountry">LOCATION</label>
+                <div class="select-wrapper">
+                  <select id="advProxyiumCountry" class="custom-select">
+                    <option value="pl" selected>Poland / France (Fast)</option>
+                    <option value="us">United States (Geo-Unblock)</option>
+                    <option value="sg">Singapore (Asia-Pacific)</option>
+                  </select>
+                  <svg class="select-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                </div>
+              </div>
+            </div>
+
+            <div style="display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap;">
+              <button type="button" class="btn btn-solid" id="advLaunchProxyiumBtn">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                Launch Stealth Session
+              </button>
+              <button type="button" class="btn btn-outline" id="advTunnelActiveTabBtn" title="Tunnel currently active browser tab">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                Tunnel Active Tab
+              </button>
+            </div>
+
+            <div style="margin-top: 16px; border-top: 1px solid var(--border-light); padding-top: 10px;">
+
+              <label class="settings-toggle-row" for="advProxyContextMenuToggle">
+                <div class="settings-toggle-text">
+                  <div class="settings-toggle-title">Enable Proxyium Context Menu Shortcuts</div>
+                  <div class="settings-toggle-desc">Adds right-click options to tunnel the active tab or any clicked link directly via Proxyium nodes</div>
+                </div>
+                <span class="toggle-switch green">
+                  <input type="checkbox" id="advProxyContextMenuToggle" checked>
+                  <span class="toggle-slider"></span>
+                </span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Native Browser Proxy Switcher Box -->
+          <div class="harmonize-box" style="margin-top: 14px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent-green)" stroke-width="2">
+                  <rect x="2" y="2" width="20" height="8" rx="2" ry="2"/>
+                  <rect x="2" y="14" width="20" height="8" rx="2" ry="2"/>
+                  <line x1="6" y1="6" x2="6.01" y2="6"/>
+                  <line x1="6" y1="18" x2="6.01" y2="18"/>
+                </svg>
+                <h3 class="card-heading">Browser-Level Proxy & SOCKS5 Switcher</h3>
+              </div>
+              <label class="toggle-switch-wrapper green" style="cursor: pointer;">
+                <span class="toggle-switch green">
+                  <input type="checkbox" id="advBrowserProxyMasterToggle">
+                  <span class="toggle-slider"></span>
+                </span>
+                <span style="font-weight: 600; color: var(--text-primary);" id="advProxyMasterLabel">Proxy Disabled (Direct)</span>
+              </label>
+            </div>
+            <p style="font-size: 12px; color: var(--text-secondary); line-height: 1.5; margin-bottom: 14px;">
+              Controls browser network proxy settings using <code>chrome.proxy</code>. Works seamlessly with local Tor daemons, SOCKS5 proxies, and HTTP proxy tunnels.
+            </p>
+
+            <!-- Mode Selector Form Row -->
+            <div class="form-row">
+              <div class="input-group" style="flex: 1;">
+                <label for="advProxyModeSelect">PROXY MODE</label>
+                <div class="select-wrapper">
+                  <select id="advProxyModeSelect" class="custom-select">
+                    <option value="manual" selected>Manual Proxy (SOCKS5 / HTTP)</option>
+                    <option value="pac_script">Automatic PAC Script URL</option>
+                    <option value="system">System Default Proxy</option>
+                    <option value="direct">Direct (Bypass All Proxies)</option>
+                  </select>
+                  <svg class="select-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                </div>
+              </div>
+            </div>
+
+            <!-- Quick Presets -->
+            <div style="margin-top: 10px; margin-bottom: 14px;">
+              <div style="font-size: 11px; font-weight: 600; color: var(--text-tertiary); text-transform: uppercase; margin-bottom: 8px;">QUICK CONFIGURATION PRESETS</div>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <button type="button" class="btn btn-small btn-outline" id="presetTorBtn">
+                  Tor Network (SOCKS5 127.0.0.1:9050)
+                </button>
+                <button type="button" class="btn btn-small btn-outline" id="presetLocalSocksBtn">
+                  Local SOCKS5 (127.0.0.1:1080)
+                </button>
+                <button type="button" class="btn btn-small btn-outline" id="presetLocalHttpBtn">
+                  Local HTTP (127.0.0.1:8080)
+                </button>
+                <button type="button" class="btn btn-small btn-outline" id="presetDirectBtn">
+                  Direct Connection
+                </button>
+              </div>
+            </div>
+
+            <!-- Manual Settings Form -->
+            <div id="proxyManualConfigSection">
+              <div class="form-row">
+                <div class="input-group" style="flex: 1;">
+                  <label for="advProxyProtocol">PROTOCOL</label>
+                  <div class="select-wrapper">
+                    <select id="advProxyProtocol" class="custom-select">
+                      <option value="socks5" selected>SOCKS5 (Recommended / Tor)</option>
+                      <option value="socks4">SOCKS4</option>
+                      <option value="http">HTTP</option>
+                      <option value="https">HTTPS</option>
+                    </select>
+                    <svg class="select-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                  </div>
+                </div>
+                <div class="input-group" style="flex: 2;">
+                  <label for="advProxyHost">SERVER HOST / IP</label>
+                  <input type="text" id="advProxyHost" class="custom-input" placeholder="127.0.0.1 or proxy.example.com" value="127.0.0.1">
+                </div>
+                <div class="input-group" style="flex: 1;">
+                  <label for="advProxyPort">PORT</label>
+                  <input type="number" id="advProxyPort" class="custom-input" placeholder="9050" value="9050" min="1" max="65535">
+                </div>
+              </div>
+
+              <div class="form-row" style="margin-top: 10px;">
+                <div class="input-group" style="flex: 1;">
+                  <label for="advProxySplitMode">TRAFFIC ROUTING SCOPE (PAC SPLIT)</label>
+                  <div class="select-wrapper">
+                    <select id="advProxySplitMode" class="custom-select">
+                      <option value="all">Route all browser traffic through proxy</option>
+                      <option value="include">Route ONLY specified domains (Split PAC)</option>
+                    </select>
+                    <svg class="select-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                  </div>
+                </div>
+                <div class="input-group" style="flex: 1;">
+                  <label for="advProxyUsername">PROXY USERNAME (OPTIONAL)</label>
+                  <input type="text" id="advProxyUsername" class="custom-input" placeholder="Username">
+                </div>
+                <div class="input-group" style="flex: 1;">
+                  <label for="advProxyPassword">PROXY PASSWORD (OPTIONAL)</label>
+                  <input type="password" id="advProxyPassword" class="custom-input" placeholder="Password">
+                </div>
+              </div>
+
+              <div class="form-row" id="advProxyIncludeRow" style="margin-top: 10px; display: none;">
+                <div class="input-group" style="flex: 1;">
+                  <label for="advProxyIncludeDomains">ROUTE ONLY THESE DOMAINS THROUGH PROXY</label>
+                  <input type="text" id="advProxyIncludeDomains" class="custom-input" placeholder="e.g., whoer.net, ipinfo.io, example.com">
+                </div>
+                <button type="button" class="btn btn-outline" id="advProxyGroupFillBtn">Fill from Site Groups</button>
+              </div>
+
+              <div class="form-row" style="margin-top: 10px;">
+                <div class="input-group" style="flex: 1;">
+                  <label for="advProxyBypass">BYPASS PROXY FOR THESE DOMAINS (COMMA SEPARATED)</label>
+                  <input type="text" id="advProxyBypass" class="custom-input" placeholder="localhost, 127.0.0.1, <local>" value="localhost, 127.0.0.1, <local>">
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <button type="button" class="btn btn-outline" id="advPingProxyBtn">Test Latency</button>
+                  <span class="harmonize-tag" id="advPingBadge">Ready</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- PAC Script Section -->
+            <div id="proxyPacConfigSection" style="display: none; margin-top: 10px;">
+              <div class="form-row">
+                <div class="input-group" style="flex: 1;">
+                  <label for="advProxyPacUrl">PAC SCRIPT URL</label>
+                  <input type="text" id="advProxyPacUrl" class="custom-input" placeholder="https://example.com/proxy.pac">
+                </div>
+              </div>
+            </div>
+
+            <!-- Save & Diagnostic Buttons -->
+            <div style="display: flex; gap: 10px; margin-top: 16px; border-top: 1px solid var(--border-light); padding-top: 14px; flex-wrap: wrap; align-items: center; justify-content: space-between;">
+              <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+                <button type="button" class="btn btn-solid" id="advSaveProxyBtn">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                  Save & Apply Proxy Settings
+                </button>
+                <button type="button" class="btn btn-outline" id="advDisableProxyBtn">
+                  Disconnect Proxy (Direct)
+                </button>
+              </div>
+
+              <div style="display: flex; gap: 8px;">
+                <a href="https://whoer.net" target="_blank" class="btn btn-outline">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+                  Check IP on Whoer.net
+                </a>
+                <a href="https://ipinfo.io" target="_blank" class="btn btn-outline">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/></svg>
+                  IPinfo.io
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Website Rules Section -->
+      <section id="section-rules" class="settings-section">
+        <div class="section-header-box">
+          <div class="section-icon-badge">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          </div>
+          <div class="section-header-text">
+            <h2>Website rules</h2>
+            <p>Set custom user agents for specific websites</p>
+          </div>
+        </div>
+        <div class="section-body">
+          <div class="site-chip" id="site-chip" hidden>
+            <span id="site-chip-label"></span>
+            <button type="button" class="btn btn-outline" id="site-chip-clear">Use global</button>
+          </div>
+          <div class="rules-form">
+            <div class="input-group">
+              <label for="websiteUrl">WEBSITE URL OR PATTERN</label>
+              <input type="text" id="websiteUrl" class="custom-input" placeholder="example.com, *.example.com, or * for every site">
+              <div id="ruleQuickSitesBar" class="rule-quick-sites-bar">
+                <div class="rule-quick-sites-head">
+                  <span id="ruleContextLabel" class="rule-context-label">Select one or multiple target websites (open tabs &amp; wildcards):</span>
+                  <button type="button" class="btn btn-small btn-outline" id="ruleSelectOpenTabsBtn">Select All Open Tabs</button>
+                </div>
+                <div id="ruleSiteChips" class="rule-site-chips"></div>
+              </div>
+              <p class="feature-desc" style="margin: 6px 0 0;">A pattern of * applies to every website. A rule for one site overrides * on that site only.</p>
+            </div>
+            <div class="input-group">
+              <label>CUSTOM USER AGENT</label>
+              <div class="rules-grid">
+                <div class="select-wrapper">
+                  <select id="categorySelect" class="custom-select">
+                    <option value="">Category...</option>
+                  </select>
+                  <svg class="select-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                </div>
+                <div class="select-wrapper">
+                  <select id="platformSelect" class="custom-select" disabled>
+                    <option value="">Platform...</option>
+                  </select>
+                  <svg class="select-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                </div>
+                <div class="select-wrapper">
+                  <select id="browserSelect" class="custom-select" disabled>
+                    <option value="">Browser...</option>
+                  </select>
+                  <svg class="select-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                </div>
+                <div class="select-wrapper">
+                  <select id="profileSelect" class="custom-select" disabled>
+                    <option value="">Device...</option>
+                    <option value="custom">Custom String...</option>
+                  </select>
+                  <svg class="select-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                </div>
+              </div>
+            </div>
+            <div class="custom-ua-input" id="customUaInput" hidden>
+              <div class="input-group">
+                <label for="customUaText">CUSTOM USER AGENT STRING</label>
+                <textarea id="customUaText" class="custom-input" placeholder="Enter custom user agent string..." rows="3"></textarea>
+              </div>
+            </div>
+            <div class="rules-grid">
+              <div class="input-group">
+                <label for="touchPoints">TOUCH POINTS</label>
+                <input type="number" id="touchPoints" class="custom-input" min="0" max="20" value="0" placeholder="0">
+              </div>
+              <div class="input-group">
+                <label for="ruleCores">CPU CORES</label>
+                <select id="ruleCores" class="custom-select">
+                  <option value="auto">Auto</option>
+                  <option value="2">2</option><option value="4">4</option><option value="6">6</option><option value="8">8</option>
+                  <option value="10">10</option><option value="12">12</option><option value="16">16</option><option value="24">24</option>
+                  <option value="32">32</option><option value="64">64</option><option value="128">128</option>
+                </select>
+              </div>
+              <div class="input-group">
+                <label for="ruleMemory">RAM (GB)</label>
+                <select id="ruleMemory" class="custom-select">
+                  <option value="auto">Auto</option>
+                  <option value="2">2</option><option value="4">4</option><option value="8">8</option><option value="16">16</option>
+                  <option value="32">32</option><option value="64">64</option><option value="128">128</option>
+                </select>
+              </div>
+            </div>
+            <div class="input-group" style="width: 100%; margin-top: 4px;">
+            <label>SECURITY & SPOOFING</label>
+            <div class="checkbox-row" style="gap: 16px; margin-top: 4px;">
+              <label class="toggle-switch-wrapper" style="cursor: pointer;">
+                <span class="toggle-switch">
+                  <input type="checkbox" id="jsBlockRule">
+                  <span class="toggle-slider"></span>
+                </span>
+                Block JS
+              </label>
+              <label class="toggle-switch-wrapper" style="cursor: pointer;">
+                <span class="toggle-switch">
+                  <input type="checkbox" id="jsProtectRule" checked>
+                  <span class="toggle-slider"></span>
+                </span>
+                Protect JS
+              </label>
+              <label class="toggle-switch-wrapper" style="cursor: pointer;">
+                <span class="toggle-switch">
+                  <input type="checkbox" id="geoSpoofRule">
+                  <span class="toggle-slider"></span>
+                </span>
+                Geo Spoof
+              </label>
+              <label class="toggle-switch-wrapper" style="cursor: pointer;">
+                <span class="toggle-switch">
+                  <input type="checkbox" id="mediaQueryRule" checked>
+                  <span class="toggle-slider"></span>
+                </span>
+                Media Query Spoof
+              </label>
+              <label class="toggle-switch-wrapper" style="cursor: pointer;">
+                <span class="toggle-switch">
+                  <input type="checkbox" id="timingShieldRule" checked>
+                  <span class="toggle-slider"></span>
+                </span>
+                Timing Shield
+              </label>
+            </div>
+          </div>
+          
+          <div class="input-group" id="geoCoordsGroup" style="display: none; margin-top: 12px; width: 100%;">
+            <div class="form-row">
+              <div class="input-group">
+                <label for="geoCoordsPreset">LOCATION PRESET</label>
+                <div class="select-wrapper">
+                  <select id="geoCoordsPreset" class="custom-select">
+                    <option value="40.7128,-74.0060">New York</option>
+                    <option value="51.5074,-0.1278">London</option>
+                    <option value="35.6762,139.6503">Tokyo</option>
+                    <option value="48.8566,2.3522">Paris</option>
+                    <option value="37.7749,-122.4194">San Francisco</option>
+                    <option value="-33.8688,151.2093">Sydney</option>
+                    <option value="custom">Custom...</option>
+                  </select>
+                  <svg class="select-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                </div>
+              </div>
+              <div class="input-group" id="geoCustomCoords" style="display: none;">
+                <label>LATITUDE & LONGITUDE</label>
+                <div class="responsive-row">
+                  <input type="number" id="geoLatRule" class="custom-input" placeholder="Lat" step="any">
+                  <input type="number" id="geoLngRule" class="custom-input" placeholder="Lng" step="any">
+                </div>
+              </div>
+            </div>
+            </div>
+          </div>
+
+          <div class="rules-form">
+            <div class="rules-grid">
+              <div class="input-group">
+                <label for="groupName">SITE GROUP</label>
+                <input type="text" id="groupName" class="custom-input" placeholder="Group name, such as Shopping">
+              </div>
+              <div class="input-group">
+                <label for="groupSites">DOMAINS IN THIS GROUP</label>
+                <input type="text" id="groupSites" class="custom-input" placeholder="shop.example, store.example">
+              </div>
+            </div>
+            <div class="rules-actions">
+              <button type="button" class="btn btn-outline" id="addGroupBtn">Save group</button>
+              <button class="btn btn-solid" id="addRuleBtn">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                Add Rule
+              </button>
+            </div>
+            <div id="site-group-list" class="saved-list"></div>
+          </div>
+
+          <div class="table-container">
+            <table class="custom-table rules-table">
+              <thead>
+                <tr>
+                  <th>WEBSITE</th>
+                  <th>USER AGENT</th>
+                  <th>TOUCH</th>
+                  <th>BLOCK JS</th>
+                  <th>PROTECT JS</th>
+                  <th>GEO</th>
+                  <th>ACTIONS</th>
+                </tr>
+              </thead>
+              <tbody id="rulesItems">
+                <tr>
+                  <td colspan="7">
+                    <div class="empty-state">
+                      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+                      <div style="display: flex; flex-direction: column; gap: 4px;">
+                        <p>No custom website rules yet</p>
+                        <span>Add rules to apply specific user agents to certain websites</span>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Hardware & Memory Harmonization Card -->
+          <div class="harmonize-box">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent-red)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg>
+                <h3 class="card-heading">Hardware & Memory Harmonization</h3>
+              </div>
+              <label class="toggle-switch-wrapper" style="cursor: pointer;">
+                <span class="toggle-switch">
+                  <input type="checkbox" id="hwHarmonizeToggle" checked>
+                  <span class="toggle-slider"></span>
+                </span>
+                <span>Auto-Harmonize with Profile</span>
+              </label>
+            </div>
+            <p style="font-size: 12px; color: var(--text-secondary); line-height: 1.5; margin-bottom: 12px;">
+              Reported CPU cores and RAM follow the active profile. RAM stays on a steady step, 2 through 128 GB, so it does not change between page loads. These controls are the detailed version of the popup profile.
+            </p>
+            <p class="feature-desc">Name the CPU and RAM below, then press Use on a saved setup to switch to it.</p>
+            <div class="rules-grid">
+              <div class="input-group">
+                <label for="setupName">SAVE THIS SETUP</label>
+                <input type="text" id="setupName" class="custom-input" placeholder="Setup name, such as Work">
+              </div>
+              <div class="rules-actions">
+                <button type="button" class="btn btn-outline" id="saveSetupBtn">Save setup</button>
+              </div>
+            </div>
+            <div id="setup-list" class="saved-list"></div>
+            <div class="form-row" style="margin-bottom: 0;">
+              <div class="input-group">
+                <label for="hwCoresSelect">CPU CORES (HARDWARE CONCURRENCY)</label>
+                <select id="hwCoresSelect" class="custom-select">
+                  <option value="auto">Auto (Harmonized with Device)</option>
+                  <option value="2">2 Cores (Legacy / Budget)</option>
+                  <option value="4">4 Cores (Quad-core Mobile/Laptop)</option>
+                  <option value="6">6 Cores (Apple A17/A18 / Hexa-core)</option>
+                  <option value="8">8 Cores (Desktop / Flagship Octa-core)</option>
+                  <option value="10">10 Cores (Apple M-Series / Mixed)</option>
+                  <option value="12">12 Cores (High-performance Laptop)</option>
+                  <option value="16">16 Cores (Desktop Workstation)</option>
+                  <option value="24">24 Cores (Pro Workstation)</option>
+                  <option value="32">32 Cores (Server / Extreme Rig)</option>
+                  <option value="64">64 Cores (High-core workstation)</option>
+                  <option value="128">128 Cores (Many-core server)</option>
+                </select>
+              </div>
+              <div class="input-group">
+                <label for="hwMemorySelect">DEVICE MEMORY (RAM)</label>
+                <select id="hwMemorySelect" class="custom-select">
+                  <option value="auto">Auto (Harmonized with Device)</option>
+                  <option value="2">2 GB (Ultra-low mobile)</option>
+                  <option value="4">4 GB (Budget Mobile)</option>
+                  <option value="8">8 GB (Modern Flagship Phone / Base Laptop)</option>
+                  <option value="12">12 GB (High-end Android Flagship)</option>
+                  <option value="16">16 GB (Standard Desktop / Pro Laptop)</option>
+                  <option value="32">32 GB (Workstation / Gaming Rig)</option>
+                  <option value="64">64 GB (Studio / Server)</option>
+                  <option value="128">128 GB (Large workstation)</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-row" style="margin-top: 10px; margin-bottom: 0;">
+              <div class="input-group">
+                <label for="hwWebglPresetSelect">GPU RENDERER (WEBGL / WEBGPU)</label>
+                <select id="hwWebglPresetSelect" class="custom-select">
+                  <option value="">Auto (Harmonized with Profile)</option>
+                  <option value="nvidia-rtx5090">NVIDIA GeForce RTX 5090 (D3D11)</option>
+                  <option value="amd-rx8900">AMD Radeon RX 8900 XTX (D3D11)</option>
+                  <option value="intel-arc">Intel Arc Graphics (D3D11)</option>
+                  <option value="apple-m5">Apple M5 GPU (Metal)</option>
+                  <option value="qualcomm-adreno">Qualcomm Adreno 830 (Mobile)</option>
+                  <option value="mesa-intel">Intel Iris Xe (Mesa / Linux)</option>
+                </select>
+              </div>
+              <div class="input-group">
+                <label for="hwScreenPresetSelect">DISPLAY METRICS (SCREEN)</label>
+                <select id="hwScreenPresetSelect" class="custom-select">
+                  <option value="">Auto (Harmonized with Profile)</option>
+                  <option value="1920x1080">1920x1080 (Full HD Desktop)</option>
+                  <option value="2560x1440">2560x1440 (QHD Workstation)</option>
+                  <option value="3840x2160">3840x2160 (4K UHD Retina)</option>
+                  <option value="1440x900">1440x900 (MacBook Pro DPR 2)</option>
+                  <option value="1280x720">1280x720 (HD Compact)</option>
+                  <option value="393x852">393x852 (Mobile Phone DPR 3)</option>
+                  <option value="1024x1366">1024x1366 (iPad Pro 12.9 Tablet)</option>
+                </select>
+              </div>
+              <div class="input-group">
+                <label for="hwArchSelect">CPU ARCHITECTURE (CLIENT HINTS)</label>
+                <select id="hwArchSelect" class="custom-select">
+                  <option value="auto">Auto (Harmonized with OS)</option>
+                  <option value="x86">x86_64 (Intel / AMD 64-bit)</option>
+                  <option value="arm">ARM64 (Apple Silicon / Mobile)</option>
+                </select>
+              </div>
+            </div>
+            <div class="harmonize-row" style="margin-top: 10px;">
+              <div style="font-size: 11px; color: var(--text-tertiary);">Reported Architecture: <span class="harmonize-tag" id="hwArchPreview">ARM64 (Apple Silicon / Mobile)</span></div>
+              <div style="font-size: 11px; color: var(--text-tertiary);">Hardware Concurrency: <span class="harmonize-tag" id="hwCoresPreview">8 Cores</span></div>
+              <div style="font-size: 11px; color: var(--text-tertiary);">Device Memory: <span class="harmonize-tag" id="hwMemoryPreview">8 GB</span></div>
+              <div style="font-size: 11px; color: var(--text-tertiary);">GPU: <span class="harmonize-tag" id="hwGpuPreview">Auto</span></div>
+              <div style="font-size: 11px; color: var(--text-tertiary);">Screen: <span class="harmonize-tag" id="hwScreenPreview">Auto</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Block List Section -->
+      <section id="section-blocklist" class="settings-section">
+        <div class="section-header-box">
+          <div class="section-icon-badge">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          </div>
+          <div class="section-header-text">
+            <h2>Access Control</h2>
+            <p>Websites where user agent spoofing should be toggled</p>
+          </div>
+        </div>
+        <div class="section-body">
+          <div class="mode-tabs">
+            <div class="mode-tab active" data-mode="blacklist">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+              <span>Blacklist</span>
+              <span class="tab-count" id="blacklistCount">0</span>
+            </div>
+            <div class="mode-tab" data-mode="whitelist">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+              <span>Whitelist</span>
+              <span class="tab-count" id="whitelistCount">0</span>
+            </div>
+          </div>
+          <div class="mode-description" id="modeDescription">Blacklist Mode: Spoofing is enabled everywhere EXCEPT on these websites.</div>
+          <div class="form-row" style="align-items: flex-end; gap: 8px;">
+            <div class="input-group" style="flex: 1;">
+              <label for="blockUrl" id="blockUrlLabel">WEBSITE URL OR PATTERN (BLACKLIST)</label>
+              <input type="text" id="blockUrl" class="custom-input" placeholder="e.g., bank.com or *.financial.org">
+            </div>
+            <button class="btn btn-solid" id="addBlockBtn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              <span id="addBlockBtnText">Add to Blacklist</span>
+            </button>
+            <button class="btn btn-outline" id="cancelEditBlockBtn" style="display: none;">Cancel</button>
+          </div>
+          <div class="table-container">
+            <table class="custom-table" style="margin-top: 10px;">
+              <thead>
+                <tr>
+                  <th style="width: 55%" id="blockTableTitle">BLACKLISTED WEBSITES</th>
+                  <th style="width: 45%; text-align: right; padding-right: 8px;">ACTIONS</th>
+                </tr>
+              </thead>
+              <tbody id="blockItems">
+                <tr>
+                  <td colspan="2">
+                    <div class="empty-state">
+                      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+                      <div style="display: flex; flex-direction: column; gap: 4px;">
+                        <p id="blockEmptyTitle">No websites in blacklist yet</p>
+                        <span id="blockEmptyDesc">Add websites where user agent spoofing should be disabled</span>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+        <section id="section-locations" class="settings-section">
+          <div class="section-header-box">
+            <div class="section-icon-badge">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            </div>
+            <div class="section-header-text">
+              <h2>Custom Locations</h2>
+              <p>Define custom GPS coordinates for the Location Spoofing feature</p>
+            </div>
+          </div>
+          <div class="section-body">
+            <!-- Timezone & Locale Auto-Harmonizer Card -->
+            <div class="harmonize-box">
+              <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent-green)" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                  <h3 class="card-heading">Timezone & Locale Auto-Harmonizer</h3>
+                </div>
+                <label class="toggle-switch-wrapper green" style="cursor: pointer;">
+                  <span class="toggle-switch green">
+                    <input type="checkbox" id="autoHarmonizeTzToggle" checked>
+                    <span class="toggle-slider"></span>
+                  </span>
+                  <span>Auto-Sync Timezone & Locale with GPS</span>
+                </label>
+              </div>
+              <p style="font-size: 12px; color: var(--text-secondary); line-height: 1.5; margin-bottom: 12px;">
+                Eliminates geolocation proxy detection by dynamically synchronizing <code>Intl.DateTimeFormat</code>, <code>getTimezoneOffset()</code>, <code>navigator.languages</code>, and HTTP <code>Accept-Language</code> headers with active GPS coordinates.
+              </p>
+              <div class="harmonize-row">
+                <div style="font-size: 11px; color: var(--text-tertiary);">Active Timezone: <span class="harmonize-tag" id="tzPreviewTimezone">America/New_York (UTC-4)</span></div>
+                <div style="font-size: 11px; color: var(--text-tertiary);">Harmonized Languages: <span class="harmonize-tag" id="tzPreviewLanguages">en-US, en</span></div>
+                <div style="font-size: 11px; color: var(--text-tertiary);">Header State: <span class="harmonize-tag" id="tzPreviewHeader">Accept-Language: en-US,en;q=0.9</span></div>
+              </div>
+            </div>
+
+            <div class="harmonize-box" style="display: flex; flex-direction: column; gap: 14px;">
+            <div class="form-row">
+              <div class="input-group">
+                <label for="newLocName">LOCATION NAME</label>
+                <input type="text" id="newLocName" class="custom-input" placeholder="e.g., My Office">
+              </div>
+              <div class="input-group">
+                <label for="newLocLat">LATITUDE</label>
+                <input type="number" id="newLocLat" class="custom-input" placeholder="e.g., 40.7128" step="any">
+              </div>
+              <div class="input-group">
+                <label for="newLocLng">LONGITUDE</label>
+                <input type="number" id="newLocLng" class="custom-input" placeholder="e.g., -74.0060" step="any">
+              </div>
+            </div>
+            <div style="display: flex; justify-content: flex-end;">
+              <button class="btn btn-solid" id="addLocationBtn">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                Save Location
+              </button>
+            </div>
+            <div class="table-container">
+              <table class="custom-table" style="margin-top: 10px;">
+                <thead>
+                  <tr>
+                    <th style="width: 40%">NAME</th>
+                    <th style="width: 25%">LATITUDE</th>
+                    <th style="width: 25%">LONGITUDE</th>
+                    <th style="width: 10%">ACTIONS</th>
+                  </tr>
+                </thead>
+                <tbody id="customLocationsList">
+                  <tr>
+                    <td colspan="4">
+                      <div class="empty-state">
+                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                        <div style="display: flex; flex-direction: column; gap: 4px;">
+                          <p>No custom locations yet</p>
+                          <span>Add your own GPS coordinates here to use in the popup</span>
+                        </div>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            </div>
+          </div>
+        </section>
+      <!-- Tab profiles Section -->
+      <section id="section-tab-settings" class="settings-section">
+        <div class="section-header-box">
+          <div class="section-icon-badge">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+          </div>
+          <div class="section-header-text">
+            <h2>Tab profiles</h2>
+            <p>View and manage settings applied to individual tabs</p>
+          </div>
+        </div>
+        <div class="section-body">
+          <div class="form-row">
+            <button class="btn btn-outline" id="refreshTabsBtn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+              Refresh Tab List
+            </button>
+            <button class="btn btn-danger-outline" id="clearTabSettingsBtn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              Clear All Tab Settings
+            </button>
+          </div>
+          <div class="table-container">
+            <table class="custom-table" style="margin-top: 10px;">
+              <thead>
+                <tr>
+                  <th style="width: 30%">TAB URL</th>
+                  <th style="width: 40%">USER AGENT</th>
+                  <th style="width: 15%">TOUCH POINTS</th>
+                  <th style="width: 15%">ACTIONS</th>
+                </tr>
+              </thead>
+              <tbody id="tabSettingsItems">
+                <tr>
+                  <td colspan="4">
+                    <div class="empty-state">
+                      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/></svg>
+                      <div style="display: flex; flex-direction: column; gap: 4px;">
+                        <p>No tab-specific settings found</p>
+                        <span>Apply settings to individual tabs from the main popup to see them here</span>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div style="margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border-light);">
+            <h3 style="font-size: 12.5px; font-weight: 600; color: var(--text-primary); text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 10px;">Isolated Per-Tab Personas</h3>
+            <div class="form-row" style="gap: 8px; margin-bottom: 10px;">
+              <div class="input-group" style="flex: 1;">
+                <label for="tabPersonaTabSelect">TARGET WEBSITE TAB</label>
+                <select id="tabPersonaTabSelect" class="custom-select"></select>
+              </div>
+              <div class="input-group" style="flex: 1;">
+                <label for="tabPersonaProfileSelect">PERSONA IDENTITY PROFILE</label>
+                <select id="tabPersonaProfileSelect" class="custom-select"></select>
+              </div>
+              <button type="button" class="btn btn-solid" id="applyTabPersonaBtn">Isolate Tab</button>
+            </div>
+            <div class="table-container" style="margin-top: 0;">
+              <table class="custom-table">
+                <thead>
+                  <tr>
+                    <th style="width: 32%">TAB</th>
+                    <th style="width: 32%">PERSONA</th>
+                    <th style="width: 24%">HARDWARE / SCREEN</th>
+                    <th style="width: 12%">ACTION</th>
+                  </tr>
+                </thead>
+                <tbody id="tabPersonasBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Feature guide Section -->
+      <section id="section-features" class="settings-section">
+        <div class="section-header-box">
+          <div class="section-icon-badge">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          </div>
+          <div class="section-header-text">
+            <h2>Feature guide</h2>
+            <p>Reference guide for spoofing and protection features</p>
+          </div>
+        </div>
+        <div class="section-body">
+          <div class="info-card" style="margin-bottom: 6px; background: var(--accent-red-soft); border: 1px solid var(--border-danger); padding: 16px; border-radius: var(--radius-md);">
+            <h3 style="color: var(--text-primary); font-size: 14px; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent-red)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+              How to Use MorphAgent Protections
+            </h3>
+            <p style="color: var(--text-secondary); font-size: 13px; line-height: 1.5; margin-bottom: 12px;">
+              MorphAgent is modular. You can toggle specific protections from the main extension popup depending on your privacy needs:
+            </p>
+            <ul style="color: var(--text-secondary); font-size: 13px; line-height: 1.6; padding-left: 20px; list-style-type: disc;">
+              <li><strong>For basic website compatibility:</strong> Simply select a device profile and enable <strong>User Agent Spoofing</strong>.</li>
+              <li><strong>For maximum anti-tracking:</strong> Enable the <strong>Detection Shield</strong> to spoof your hardware fingerprints (Canvas, WebGL, Fonts, Audio).</li>
+              <li><strong>For advanced evasion & testing:</strong> Turn on <strong>Ghost Mode</strong> to auto-rotate your identity, and enable the <strong>WebRTC Shield</strong> to hide your real IP.</li>
+            </ul>
+          </div>
+          <div class="features-list">
+            <div class="feature-item">
+              <svg class="feature-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l3-9 5 18 3-9h5"/></svg>
+              <div class="feature-text"><strong>Spoof User Agent & Client Hints:</strong> Automatically modifies HTTP Headers (Sec-CH-UA) and navigator.userAgentData to match the selected device.</div>
+            </div>
+            <div class="feature-item">
+              <svg class="feature-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8a2 2 0 0 0 2-2v-5a2 2 0 0 0-2-2h-1.5V5a2.5 2.5 0 0 0-5 0v11H8a2 2 0 0 0-2 2v1a2 2 0 0 0 2 2z"/></svg>
+              <div class="feature-text"><strong>Touch Spoofing:</strong> Modifies navigator.maxTouchPoints to accurately emulate touchscreen capability (0 = desktop, 5 = phone, 10 = tablet).</div>
+            </div>
+            <div class="feature-item">
+              <svg class="feature-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <div class="feature-text"><strong>Detection Shield (Canvas & WebGL):</strong> Spoofs UNMASKED_VENDOR_WEBGL and UNMASKED_RENDERER_WEBGL, and injects cryptographic sub-pixel noise into toDataURL() and getImageData().</div>
+            </div>
+            <div class="feature-item">
+              <svg class="feature-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              <div class="feature-text"><strong>Ghost Mode (Auto-Rotation):</strong> Automatically rotates your entire browser identity (User Agent, Touch Points, Canvas Seed) at configurable intervals to break persistent tracking sessions.</div>
+            </div>
+            <div class="feature-item">
+              <svg class="feature-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><path d="M3 9h18M9 21V9"/></svg>
+              <div class="feature-text"><strong>ClientRects & DOM Bounding Box:</strong> Intercepts getBoundingClientRect to inject microscopic noise, destroying OS-level font rendering and layout tracking vectors.</div>
+            </div>
+            <div class="feature-item">
+              <svg class="feature-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+              <div class="feature-text"><strong>WebRTC IP Leak Shield & Network:</strong> Silently strips local IPs from WebRTC offers and spoofs navigator.connection to perfectly match your selected device profile (e.g. 4G cellular).</div>
+            </div>
+            <div class="feature-item">
+              <svg class="feature-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="16" height="10" rx="2" ry="2"/><line x1="22" y1="11" x2="22" y2="13"/></svg>
+              <div class="feature-text"><strong>Battery API & Sensor Spoofing:</strong> Spoofs navigator.getBattery() to return a fake, slowly discharging 85% battery level across all tabs.</div>
+            </div>
+            <div class="feature-item">
+              <svg class="feature-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
+              <div class="feature-text"><strong>Font Enumeration Defender:</strong> Defeats font hashing by adding variance to offsetWidth/offsetHeight, and masks behavioral biometrics (mouse jitter/typing).</div>
+            </div>
+            <div class="feature-item">
+              <svg class="feature-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5v14M7 9v6M22 9v6M2 9v6"/></svg>
+              <div class="feature-text"><strong>AudioContext Fingerprint Shield:</strong> Introduces imperceptible frequency noise into AnalyserNode.getFloatFrequencyData and offline audio buffers.</div>
+            </div>
+            <div class="feature-item">
+              <svg class="feature-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              <div class="feature-text"><strong>GPS Geolocation & Timezone:</strong> Overrides the Geolocation API (getCurrentPosition) with preset coordinates, and applies synchronous Intl.DateTimeFormat timezone spoofing.</div>
+            </div>
+            <div class="feature-item">
+              <svg class="feature-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+              <div class="feature-text"><strong>Screen & Media Devices Masking:</strong> Spoofs screen.width/height, pixel depth, orientation, and deterministic webcam/microphone enumeration masking.</div>
+            </div>
+            <div class="feature-item">
+              <svg class="feature-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+              <div class="feature-text"><strong>Block JavaScript (Optional):</strong> Drastically blocks all inline and external JS execution via injected Content-Security-Policy rules. Reload required after toggling.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Backup &amp; restore Section -->
+      <section id="section-tools" class="settings-section">
+        <div class="section-header-box">
+          <div class="section-icon-badge"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/><path d="m9 12 2 2 4-4"/></svg></div>
+          <div class="section-header-text">
+            <h2>Privacy Tools</h2>
+            <p>Preview rules, manage exceptions, and check your protection</p>
+          </div>
+        </div>
+        <div class="section-body privacy-tools-layout">
+          <div class="harmonize-box privacy-tool-card" aria-labelledby="tools-site-heading">
+            <h3 id="tools-site-heading">Website rules &amp; exceptions</h3>
+            <p class="feature-desc">Check the rules for a website or pause a protection temporarily. Reload the website after making changes.</p>
+            <div class="input-group">
+              <label for="tools-url">Website URL or domain</label>
+              <input class="custom-input" id="tools-url" placeholder="https://example.com" type="text" spellcheck="false">
+            </div>
+            <div class="privacy-tool-actions">
+              <button class="btn btn-outline" id="tools-test">Test URL rules</button>
+              <button class="btn btn-outline" id="tools-health">Protection health</button>
+            </div>
+            <div class="form-row">
+              <div class="input-group">
+                <label for="tools-scope">Pause protection</label>
+                <select class="custom-select" id="tools-scope"><option value="all">All site protections</option><option value="scripts">JavaScript blocking</option><option value="filters">Ad and tracking filters</option><option value="fingerprint">Fingerprint and location spoofing</option></select>
+              </div>
+              <div class="input-group">
+                <label for="tools-duration">Duration</label>
+                <select class="custom-select" id="tools-duration"><option value="10">10 minutes</option><option value="60">1 hour</option><option value="0">Until browser restart</option></select>
+              </div>
+            </div>
+            <div class="privacy-tool-actions">
+              <button class="btn btn-outline" id="tools-pause">Pause site</button>
+              <button class="btn btn-outline" id="tools-resume">Resume site</button>
+            </div>
+            <pre class="privacy-tool-output" id="tools-exceptions" aria-label="Active temporary exceptions"></pre>
+          </div>
+          <div class="harmonize-box privacy-tool-card" aria-labelledby="tools-presets-heading">
+            <h3 id="tools-presets-heading">Configuration presets</h3>
+            <p class="feature-desc">Save your current setup, preview changes, or restore the configuration from before your last application.</p>
+            <div class="input-group">
+              <label for="tools-name">New preset name</label>
+              <input class="custom-input" id="tools-name" maxlength="80" placeholder="e.g., Everyday browsing">
+            </div>
+            <div class="privacy-tool-actions"><button class="btn btn-outline" id="tools-save">Save current configuration</button></div>
+            <div class="input-group">
+              <label for="tools-presets">Saved presets</label>
+              <select class="custom-select" id="tools-presets"></select>
+            </div>
+            <div class="privacy-tool-actions">
+              <button class="btn btn-outline" id="tools-preview">Preview preset</button>
+              <button class="btn btn-outline" id="tools-export">Export preset</button>
+              <button class="btn btn-danger-outline" id="tools-delete">Delete preset</button>
+            </div>
+            <p class="feature-desc">Import JSON through Backup &amp; restore to preview changes here. Applying a preview saves a rollback backup, including proxy settings.</p>
+            <div class="privacy-tool-actions">
+              <button class="btn btn-primary" id="tools-apply" disabled>Apply preview</button>
+              <button class="btn btn-outline" id="tools-undo">Undo last apply</button>
+            </div>
+          </div>
+          <div class="harmonize-box privacy-tool-card" aria-labelledby="tools-troubleshoot-heading">
+            <h3 id="tools-troubleshoot-heading">Guided troubleshooting</h3>
+            <p class="feature-desc">Use the website entered above to test one protection group at a time. Remove existing exceptions with Resume site first.</p>
+            <p class="feature-desc">Each trial expires after 10 minutes. Choose Fixed to keep the identified exception for one hour.</p>
+            <div class="privacy-tool-actions">
+              <button class="btn btn-outline" id="tools-troubleshoot">Start troubleshooting</button>
+              <button class="btn btn-outline" id="tools-fixed">Fixed</button>
+              <button class="btn btn-outline" id="tools-next">Still broken</button>
+            </div>
+          </div>
+          <div class="harmonize-box privacy-tool-card" aria-labelledby="tools-fingerprint-heading">
+            <h3 id="tools-fingerprint-heading">Live fingerprint consistency</h3>
+            <p class="feature-desc">Inspect a website's observable JavaScript values without requesting your real GPS location. IP location and browser engine differences may still reveal inconsistencies.</p>
+            <div class="input-group">
+              <label for="tools-tabs">Website tab</label>
+              <select class="custom-select" id="tools-tabs"></select>
+            </div>
+            <div class="privacy-tool-actions">
+              <button class="btn btn-outline" id="tools-tabs-refresh">Refresh tabs</button>
+              <button class="btn btn-outline" id="tools-inspect">Inspect selected tab</button>
+            </div>
+          </div>
+          <div class="harmonize-box privacy-tool-card privacy-tool-results" aria-labelledby="tools-results-heading">
+            <h3 id="tools-results-heading">Results</h3>
+            <pre class="privacy-tool-output" id="tools-result" role="status" aria-live="polite" aria-atomic="true" tabindex="0">Choose an action above.</pre>
+          </div>
+        </div>
+      </section>
+      <section id="section-updates" class="settings-section">
+        <div class="section-header-box">
+          <div class="section-header-text">
+            <h2>Updates</h2>
+            <p>Check GitHub for new versions of MorphAgent.</p>
+          </div>
+        </div>
+        <div class="section-body">
+          <div class="update-card">
+            <div class="update-row">
+              <div>
+                <h3 id="update-state" role="status">Checking saved status…</h3>
+                <p id="update-versions"></p>
+              </div>
+              <button type="button" class="btn btn-primary" id="check-updates">Check now</button>
+            </div>
+            <p id="update-time"></p>
+            <a id="update-link" target="_blank" rel="noreferrer" href="https://github.com/karthik558/MorphAgent/releases">View GitHub releases ↗</a>
+          </div>
+          <div class="update-card">
+            <div class="update-row">
+              <label for="update-hours">Check frequency</label>
+              <select id="update-hours" class="custom-select"></select>
+            </div>
+            <p>Checks contact GitHub for the latest release and the version on the main branch. No browsing history is sent. Updates are never installed automatically.</p>
+          </div>
+          <div class="update-card">
+            <div class="update-row">
+              <h3>MorphAgent filters</h3>
+              <button type="button" class="btn btn-primary" id="project-fetch">Get filters</button>
+            </div>
+            <p>Download the latest ad and tracker domains directly from GitHub. Uses the refresh frequency below.</p>
+            <p id="project-state" role="status"></p>
+            <a href="https://github.com/karthik558/MorphAgent/blob/main/filters/morphagent.txt" target="_blank" rel="noreferrer">View domain list ↗</a>
+          </div>
+          <div class="update-card">
+            <div class="update-row"><h3>Filter subscriptions</h3><button class="btn" id="lists-check">Refresh lists</button></div>
+            <p>Only enabled subscriptions are downloaded. Bundled filters and device profiles ship with extension releases.</p>
+            <div class="update-row">
+              <label for="list-hours">Refresh frequency</label>
+              <select id="list-hours" class="custom-select"><option value="0">Manual only</option><option value="6">Every 6 hours</option><option value="24">Daily</option><option value="168">Weekly</option></select>
+            </div>
+            <p id="lists-result" role="status"></p>
+            <div class="privacy-tool-actions"><button class="btn btn-small" id="lists-open">Manage subscriptions</button></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="section-import-export" class="settings-section">
+        <div class="section-header-box">
+          <div class="section-icon-badge">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          </div>
+          <div class="section-header-text">
+            <h2>Backup &amp; restore</h2>
+            <p>Backup and restore your settings</p>
+          </div>
+        </div>
+        <div class="section-body">
+          <div class="update-card">
+            <h3>Password-protected backup</h3>
+            <p>Encrypt a local copy of your settings. Keep the password safe. Restore opens a preview before applying changes.</p>
+            <input type="password" class="custom-input" id="backup-password" autocomplete="off" aria-label="Backup password" placeholder="Password · at least 12 characters">
+            <div class="privacy-tool-actions">
+              <button class="btn btn-primary" id="backup-lock">Save encrypted backup</button>
+              <button class="btn" id="backup-unlock">Open encrypted backup</button>
+              <input type="file" id="backup-file" accept=".morph" hidden>
+            </div>
+            <p role="status" id="backup-status"></p>
+          </div>
+          <div class="update-card">
+            <h3>Diagnostics</h3><p>Save rule counts, update health and browser capabilities without URLs, cookies or browsing history.</p>
+            <div class="privacy-tool-actions"><button class="btn" id="backup-report">Save diagnostic report</button></div>
+          </div>
+          <h3>Unencrypted settings</h3>
+          <div class="form-row">
+            <button class="btn btn-outline" id="exportBtn" style="flex: 1;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              Export Settings
+            </button>
+            <button class="btn btn-outline" id="importBtn" style="flex: 1;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Import Settings
+            </button>
+            <button class="btn btn-outline" id="debugBtn" style="flex: 1;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+              Open Extension Debugging
+            </button>
+          </div>
+          
+          <div style="margin-top: 10px; padding-top: 20px; border-top: 1px solid var(--border-light);">
+            <button class="btn btn-danger-outline" id="factoryResetBtn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+              Reset All Settings
+            </button>
+            <p class="danger-subtext">This will permanently delete all custom rules and block list entries</p>
+          </div>
+        </div>
+      </section>
+
+      </main>
+      <div class="developer-credit">
+            Made with
+            <svg class="heart-icon" width="11" height="11" viewBox="0 0 24 24" fill="var(--accent-red)" stroke="var(--accent-red)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: middle; margin: 0 2px;" aria-label="love"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            by <a href="https://karthiklal.in" target="_blank">Karthik Lal</a>
+          </div>
+    </div>
+
+    <!-- Status Message -->
+    <div class="status-message" id="statusMessage">
+      <span id="statusText"></span>
+    </div>
+    <div class="undo-toast" id="undoToast" hidden role="status" aria-live="polite">
+      <span id="undoToastText">Item removed</span>
+      <button type="button" class="btn btn-small btn-outline" id="undoToastBtn">Undo</button>
+    </div>
+
+
+  </div>
+
+  <input type="file" id="importFile" style="display: none;" accept=".json">
+  <script src="js/browser-api.js"></script>
+  <script src="js/lib/chart.umd.js"></script>
+  <script src="js/adblock-rules.js"></script>
+  <script type="module" src="js/identity.mjs"></script>
+  <script type="module" src="js/profiles.js"></script>
+  <script src="js/advanced-settings.js"></script>
+  <script src="js/ui-accessibility.js"></script>
+  <script src="js/select-controls.js"></script>
+  <script type="module" src="js/privacy-tools.mjs"></script>
+  <script type="module" src="js/settings-enhancements.mjs"></script>
+  <script type="module" src="js/update-ui.mjs"></script>
+  <script type="module" src="js/control-center.mjs"></script>
+</body>
+</html>

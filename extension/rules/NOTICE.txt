@@ -1,0 +1,10 @@
+ads.json, trackers.json and the generated part of filters/morphagent.txt
+are adapted from EasyList and EasyPrivacy by The EasyList authors
+(https://easylist.to/). Domain selection, deduplication and conversion to
+Manifest V3 rules and hostname lists by MorphAgent. This data is licensed
+under Creative Commons Attribution-ShareAlike 3.0 Unported.
+https://creativecommons.org/licenses/by-sa/3.0/
+https://easylist.to/pages/licence.html
+
+miners.json uses NoCoin by Hosh, https://github.com/hoshsadiq/adblock-nocoin-list
+under the MIT license. See NoCoin-LICENSE.txt.

@@ -1,0 +1,12 @@
+{
+  "sources": [
+    "EasyList",
+    "EasyPrivacy",
+    "NoCoin"
+  ],
+  "generatedAt": "2026-12-25",
+  "miners": 171,
+  "trackers": 9000,
+  "ads": 18000,
+  "total": 27171
+}

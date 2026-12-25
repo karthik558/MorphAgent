@@ -1,4 +1,4 @@
-<img src="icons/icon.png" alt="MorphAgent Icon" width="96" height="96" />
+<img src="extension/icons/icon.png" alt="MorphAgent Icon" width="96" height="96" />
 
 # MorphAgent
 
@@ -9,7 +9,7 @@
 ![Chrome](https://img.shields.io/badge/Chrome-Manifest_V3-1f2937.svg?style=flat-square)
 ![Firefox](https://img.shields.io/badge/Firefox-Manifest_V3-FF7139.svg?style=flat-square)
 ![Profiles](https://img.shields.io/badge/profiles-113_devices-1f2937.svg?style=flat-square)
-![Static Rules](https://img.shields.io/badge/DNR_rules-27%2C182+-1f2937.svg?style=flat-square)
+![Static Rules](https://img.shields.io/badge/DNR_rules-27%2C171+-1f2937.svg?style=flat-square)
 ![License](https://img.shields.io/badge/license-MIT-1f2937.svg?style=flat-square)
 [![Release Chrome Extension](https://github.com/karthik558/MorphAgent/actions/workflows/release-chrome.yml/badge.svg)](https://github.com/karthik558/MorphAgent/actions/workflows/release-chrome.yml)
 
@@ -18,6 +18,22 @@
 </a>
 
 ---
+
+## Project layout
+
+- [extension/](extension) contains the browser extension, manifests, scripts, tests and generated ZIPs. The root `package.json` supplies the extension version for builds, GitHub checks and the website.
+- [website/](website) contains the Next.js and TypeScript promotional site.
+- [filters/](filters) contains the [editable domain list](filters/morphagent.txt). Push changes to `main` to update subscribed installations independently of releases. See [filter instructions](filters/README.md).
+
+**Moving an unpacked installation** — Back up settings before removing the existing installation. Chrome can assign a different extension ID to a new directory. Load the new `extension/` folder and restore settings if needed.
+
+### Website
+
+Use Node 22. From the repository root run `npm ci --prefix website`, then `npm run dev`. Open http://localhost:3000. Chromium links open the [latest GitHub release](https://github.com/karthik558/MorphAgent/releases/latest). Firefox visitors install from Mozilla Add-ons. The website builds independently of extension packaging.
+
+Run `npm run build` to export the complete site to `website/out/`. Serve that directory with a static HTTP host. Canonical URLs, sharing URLs and the sitemap default to https://karthik558.github.io/MorphAgent/. Set `SITE_URL` to the public origin for a custom domain. For GitHub Pages under a project path, build with `SITE_URL=https://karthik558.github.io NEXT_PUBLIC_BASE_PATH=/MorphAgent npm run build`. Publish the export with Pages Actions or a static host that serves `_next/` assets. The site makes no analytics requests.
+
+Run `npm --prefix website run preview` after the build to check the static export at http://127.0.0.1:3817/ including [credits](http://127.0.0.1:3817/credits/) and [missing pages](http://127.0.0.1:3817/missing/). Configure your host to serve `404.html` with HTTP status 404 for unknown paths. GitHub Pages supports this automatically.
 
 ## Screenshots
 
@@ -117,7 +133,7 @@
 
 ## Overview
 
-MorphAgent is a Manifest V3 browser identity, anti-fingerprinting, and network filtering extension engineered for **Chromium** (Chrome, Edge, Brave, Opera, Vivaldi) and **Firefox**. It combines zero-latency HTTP header modification (`declarativeNetRequest`), **113 curated device profiles** (`53` Mobile, `15` Tablet, `33` Desktop, `12` Gaming), synchronized `MAIN`-world and Web Worker spoofing, a configurable **27,182-rule** DNR + custom firewall blocker, and live tab diagnostics in **Spoof & Stealth Lab**.
+MorphAgent is a Manifest V3 browser identity, anti-fingerprinting, and network filtering extension engineered for **Chromium** (Chrome, Edge, Brave, Opera, Vivaldi) and **Firefox**. It combines zero-latency HTTP header modification (`declarativeNetRequest`), **113 curated device profiles** (`53` Mobile, `15` Tablet, `33` Desktop, `12` Gaming), synchronized `MAIN`-world and Web Worker spoofing, a configurable **27,171-rule** DNR + custom firewall blocker, and live tab diagnostics in **Spoof & Stealth Lab**.
 
 ---
 
@@ -151,7 +167,7 @@ MorphAgent is a Manifest V3 browser identity, anti-fingerprinting, and network f
 
 ### 1. 4-Layer Identity Spoofing Engine
 1. **HTTP Headers (MV3 `declarativeNetRequest`)**: Rewrites `User-Agent`, `Sec-CH-UA*`, and `Accept-Language` before requests leave the browser, omitting fabricated Chromium client hints on Safari/Firefox identities and suppressing high-entropy headers while spoofing.
-2. **Page `MAIN`-World Guards (`js/inject.js`)**: Cloaks `navigator`, `navigator.userAgentData.getHighEntropyValues()`, `screen`, `outerWidth`/`outerHeight`, `matchMedia('(pointer: ...)')`, `WebGL` 1/2 (`UNMASKED_VENDOR_WEBGL`, `UNMASKED_RENDERER_WEBGL`), `WebGPU`, `StorageManager.estimate()`, `Canvas 2D`/`OffscreenCanvas`, `AudioContext`, `ClientRects`, font metrics, `getBattery()` (`76%–85%` deterministic discharging), `DRM` (`requestMediaKeySystemAccess`), clipboard read guard, `performance.now()` timing shield, and `Intl.DateTimeFormat` / `Date` timezone alignment.
+2. **Page `MAIN`-World Guards (`extension/js/inject.js`)**: Cloaks `navigator`, `navigator.userAgentData.getHighEntropyValues()`, `screen`, `outerWidth`/`outerHeight`, `matchMedia('(pointer: ...)')`, `WebGL` 1/2 (`UNMASKED_VENDOR_WEBGL`, `UNMASKED_RENDERER_WEBGL`), `WebGPU`, `StorageManager.estimate()`, `Canvas 2D`/`OffscreenCanvas`, `AudioContext`, `ClientRects`, font metrics, `getBattery()` (`76%–85%` deterministic discharging), `DRM` (`requestMediaKeySystemAccess`), clipboard read guard, `performance.now()` timing shield, and `Intl.DateTimeFormat` / `Date` timezone alignment.
 3. **Classic, `blob:` &amp; `data:` Web Workers**: Wraps `Worker` and `SharedWorker` scripts with a synchronized prelude so worker `userAgent`, `platform`, `hardwareConcurrency`, `deviceMemory`, `userAgentData`, `WebGL`, and timezone match the page.
 4. **Hardware Auth, Peripherals &amp; Integrity**: Masks `navigator.webdriver`, strips ChromeDriver `cdc_*` variables, isolates `USB`/`HID`/`Serial`/`Bluetooth`/`XR`/`Gamepad` probing, and controls WebAuthn platform-authenticator availability.
 
@@ -162,9 +178,9 @@ MorphAgent is a Manifest V3 browser identity, anti-fingerprinting, and network f
 - **Access Control (Blacklist / Whitelist)**: Bypass spoofing on sensitive domains (such as banking portals) or restrict spoofing exclusively to whitelisted origins.
 
 ### 3. Hyper-Blocker, Custom Filters &amp; Secure DNS
-- **27,182 Static MV3 DNR Rules**: Backed by bundled EasyList (`18,000` ads), EasyPrivacy (`9,000` trackers), and NoCoin (`182` miners), plus granular category toggles (`Ads`, `Trackers`, `Cryptominers`, `CNAME Trackers`, `Malware/Phishing`, `Anti-Paywall`, `Beacon Shield`, `Social Widgets`, `Cookie/Newsletter Notices`).
+- **27,171 Static MV3 DNR Rules**: Backed by bundled EasyList (`18,000` ads), EasyPrivacy (`9,000` trackers), and NoCoin (`171` miners), plus granular category toggles (`Ads`, `Trackers`, `Cryptominers`, `CNAME Trackers`, `Malware/Phishing`, `Anti-Paywall`, `Beacon Shield`, `Social Widgets`, `Cookie/Newsletter Notices`).
 - **Per-Item Firewall &amp; Site Matrix**: Block or allow individual third-party domains directly from the popup request log or lock down resource classes per hostname (`*`, script, sub_frame, font, media, cosmetic, scriptlets).
-- **Filter Compiler &amp; Subscriptions (`js/network-rules.mjs`)**: Compiles uBO/AdGuard rules, `/etc/hosts` lists, `$removeparam`, bounce-tracking query strippers, exception rules, CSS/style cosmetics, and CSP-safe scriptlets into bounded DNR &amp; cosmetic rules.
+- **Filter Compiler &amp; Subscriptions (`extension/js/network-rules.mjs`)**: Compiles uBO/AdGuard rules, `/etc/hosts` lists, `$removeparam`, bounce-tracking query strippers, exception rules, CSS/style cosmetics, and CSP-safe scriptlets into bounded DNR &amp; cosmetic rules.
 - **DoH Provider Reference**: Stores saved DNS-over-HTTPS provider references (`AdGuard DNS`, `Cloudflare 1.1.1.1`, `Quad9`, `NextDNS`, `CleanBrowsing`, `Direct OS`, `Custom`). Configure Secure DNS in your browser settings if you want the OS/browser resolver itself changed.
 
 ### 4. Proxyium Web Tunnel, Native Proxy &amp; Geo-Timezone Sync
@@ -176,7 +192,7 @@ MorphAgent is a Manifest V3 browser identity, anti-fingerprinting, and network f
 
 ## Keyboard Shortcuts &amp; Context Menus
 
-### Keyboard Shortcuts (`manifest.json`)
+### Keyboard Shortcuts (`extension/manifest.json`)
 | Shortcut | Action |
 | :--- | :--- |
 | `Alt+Shift+M` | Apply the active MorphAgent profile as a rule for the current site |
@@ -204,7 +220,7 @@ MorphAgent is a Manifest V3 browser identity, anti-fingerprinting, and network f
    npm run build:chrome
    ```
 3. Open your browser extensions page (`chrome://extensions/`, `edge://extensions/`, or `brave://extensions/`).
-4. Enable **Developer mode** and click **Load unpacked**, then select the `MorphAgent` directory.
+4. Enable **Developer mode** and click **Load unpacked**, then select the `MorphAgent/extension` directory.
 
 ### Mozilla Firefox
 
@@ -217,13 +233,17 @@ Install from [addons.mozilla.org/en-US/firefox/addon/morphagent/](https://addons
    npm run build:firefox
    ```
 2. Open `about:debugging#/runtime/this-firefox` in Firefox.
-3. Click **Load Temporary Add-on...** and select `morph-agent-firefox.zip` (or run `npm run manifest:firefox` first to load `manifest.json` directly, then `npm run manifest:chrome` to restore Chrome's manifest).
+3. Click **Load Temporary Add-on...** and select `extension/morph-agent-firefox.zip` (or run `npm run manifest:firefox` first to load `manifest.json` directly, then `npm run manifest:chrome` to restore Chrome's manifest).
 
 ---
 
 ## Build, Validation &amp; Testing
 
 MorphAgent uses Manifest V3 on both Chrome (Chrome 111+ module service worker) and Firefox (Firefox 128+ module event page). Grant host permissions (`<all_urls>`) so DNR header/blocking rules and page protections operate cleanly.
+
+### Build both packages
+
+From the repository root run `npm run build:zips` with Node 22 and the system `zip` command. This rebuilds both manifests and writes `extension/morph-agent-chrome.zip` and `extension/morph-agent-firefox.zip`. The Firefox archive is a local test or submission package. Mozilla handles signing and distribution separately. The Chrome release workflow still publishes only the Chromium archive.
 
 ### Build Commands
 ```bash
@@ -239,15 +259,19 @@ npm run manifest:firefox  # Set manifest.json to Firefox target
 # Unit, MV3 DNR, CSP compliance, rule compiler, schema, and UI parity checks
 npm test
 
-# Chromium E2E suites via Puppeteer (isolated temporary profiles against local fixtures)
-CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node tests/adblock-browser.cjs
-CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node tests/features-browser.cjs
-CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node tests/custom-locations-browser.cjs
-CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node tests/device-profiles-browser.cjs
-CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node tests/control-center-browser.cjs
+# Chromium E2E suites use temporary profiles and locally installed Chrome.
+npm install --no-save --package-lock=false --ignore-scripts puppeteer@25.5.0
+CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node extension/tests/adblock-browser.cjs
+CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node extension/tests/features-browser.cjs
+CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node extension/tests/custom-locations-browser.cjs
+CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node extension/tests/device-profiles-browser.cjs
+CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node extension/tests/control-center-browser.cjs
+CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node extension/tests/project-feed-browser.cjs
+# After the website build, use the same NEXT_PUBLIC_BASE_PATH if configured.
+CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node website/check.cjs
 ```
 
-- **[tests/](tests)**: Verifies MV3 manifests (no blocking `webRequest` listeners, zero CSP-blocked inline scripts/handlers), DNR header &amp; filter compilation, validated import/export &amp; timed exception expiry, Chrome DNR `net::ERR_BLOCKED_BY_CLIENT` blocking, request logger/firewall/matrix controls, live `MAIN`-world + Worker parity, and custom location CRUD persistence.
+- **[extension/tests/](extension/tests)**: Verifies MV3 manifests (no blocking `webRequest` listeners, zero CSP-blocked inline scripts/handlers), DNR header &amp; filter compilation, validated import/export &amp; timed exception expiry, Chrome DNR `net::ERR_BLOCKED_BY_CLIENT` blocking, request logger/firewall/matrix controls, live `MAIN`-world + Worker parity, and custom location CRUD persistence.
 - **Note on test boundaries**: The Chromium Puppeteer suites validate against isolated Chromium profiles and local HTTP fixtures; external Proxyium exit nodes, live third-party websites, and Firefox runtime execution are outside local E2E certification.
 
 ---

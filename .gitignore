@@ -3,3 +3,10 @@ release-zip.sh*.zip
 morph-agent-*
 node_modules
 _metadata/
+website/.next/
+website/out/
+website/public/downloads/
+website/public/brand.png
+website/*.tsbuildinfo
+website/next-env.d.ts
+website/public/licenses.txt

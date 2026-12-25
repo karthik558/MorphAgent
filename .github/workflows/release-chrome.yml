@@ -29,7 +29,7 @@ jobs:
         run: |
           VERSION=$(node -p "require('./package.json').version")
           echo "VERSION=$VERSION" >> $GITHUB_ENV
-          mv morph-agent-chrome.zip morph-agent-chrome-v${VERSION}.zip
+          mv extension/morph-agent-chrome.zip morph-agent-chrome-v${VERSION}.zip
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
