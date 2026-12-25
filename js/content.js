@@ -18,6 +18,7 @@
   }
 
   function stopPageWork() {
+    consentObserver?.disconnect();
     if (cosmeticObserver) cosmeticObserver.disconnect();
     cosmeticObserver = null;
     clearTimeout(cosmeticTimer);
@@ -36,6 +37,29 @@
   let siteBlocked = false;
   let activeSiteRule = null;
   let cosmeticObserver = null;
+  let consentObserver;
+  const rejected = new WeakSet();
+  function rejectOptionalCookies() {
+    // Match specific consent manager controls only. Never click a generic page button.
+    const selectors = ['#onetrust-banner-sdk button#onetrust-reject-all-handler',
+      '#CybotCookiebotDialog button#CybotCookiebotDialogBodyButtonDecline',
+      '#didomi-host button#didomi-notice-disagree-button'];
+    function reject() {
+      for (const button of document.querySelectorAll(selectors.join(','))) {
+        if (button.disabled || rejected.has(button) || button.form || !button.isConnected) continue;
+        if (!/^(reject all( cookies)?|decline( all)?|refuse all|deny all|necessary only|use necessary cookies only|disagree and close)$/i.test(button.textContent.trim())) continue;
+        rejected.add(button);
+        button.click();
+        consentObserver?.disconnect();
+        return;
+      }
+    }
+    consentObserver = new MutationObserver(reject);
+    consentObserver.observe(document,{childList:true,subtree:true});
+    const observer = consentObserver;
+    setTimeout(() => observer.disconnect(),30000);
+    reject();
+  }
   let cosmeticTimer = null;
   let videoTimer = null;
   let countedAds = new WeakSet();
@@ -67,8 +91,7 @@
     'filtersState',
     'siteBlockerMatrix',
     'customFilterRulesText',
-    'filterSubscriptions',
-    'subscriptionCompiledCache',
+    'activeCosmeticLists', 'rejectOptionalCookies',
     'scriptletProtectEnabled',
     'jsonPruneAdEnabled',
     'trackersBlockEnabled',
@@ -304,7 +327,9 @@
 
       const exceptions = (settings.temporaryExceptions || []).filter(e => (e.expiresAt === null || e.expiresAt > Date.now()) && matchesSite(currentHostname, e.domain));
       const paused = scope => exceptions.some(e => e.scope === 'all' || e.scope === scope);
-      if (paused('fingerprint')) {
+      const nativeIdentity = Object.entries(settings.siteBlockerMatrix || {}).some(([site,rule]) =>
+        rule?.nativeIdentity && matchesSite(currentHostname,site));
+      if (paused('fingerprint') || nativeIdentity) {
         siteBlocked = true;
         for (const key of ['uaSpoofEnabled', 'touchSpoofEnabled', 'jsProtectEnabled', 'geoSpoofEnabled', 'hardwareHarmonizeEnabled', 'mediaQuerySpoofEnabled', 'timingShieldEnabled', 'webAuthnSpoofEnabled', 'safetyNetSpoofEnabled', 'peripheralsShieldEnabled']) {
           settings[key] = false;
@@ -312,13 +337,12 @@
       }
       if (paused('scripts')) settings.jsBlockEnabled = false;
       if (paused('filters')) {
-        settings.adBlockWhitelist = [...(settings.adBlockWhitelist || []), currentHostname];
         for (const key of ['removeTrackingParamsEnabled', 'hideSearchQueriesEnabled', 'sendDntGpcEnabled']) settings[key] = false;
       }
       applyProtection(settings);
 
       // Inject initial settings including compiled scriptlets/matrix
-      window.dispatchEvent(new CustomEvent('morph-agent-update', { detail: JSON.stringify(protectionSettings) }));
+      window.dispatchEvent(new CustomEvent('morph-agent-update', { detail: pageSettings() }));
     });
   }).catch(() => { stopPageWork(); });
   } catch { /* Reloading the extension leaves this page without storage until it refreshes. */ }
@@ -361,13 +385,24 @@
     } catch (e) { }
   }
 
+  function pageSettings() {
+    const { activeCosmeticLists, customFilterRulesText, customCosmeticRules, temporaryExceptions, ...page } = protectionSettings;
+    if ((temporaryExceptions || []).some(e => (e.scope === 'all' || e.scope === 'filters') &&
+      (e.expiresAt === null || e.expiresAt > Date.now()) && matchesSite(location.hostname,e.domain))) page.adBlockEnabled = false;
+    return JSON.stringify(page);
+  }
+
   function applyProtection(settings) {
     protectionSettings = { ...protectionSettings, ...settings };
     const options = protectionSettings;
     const excluded = (Array.isArray(options.adBlockWhitelist) ? options.adBlockWhitelist : []).some(site => matchesSite(location.hostname, site));
-    const active = options.adBlockEnabled !== false && !excluded;
+    const paused = (options.temporaryExceptions || []).some(e =>
+      (e.scope === 'all' || e.scope === 'filters') && (e.expiresAt === null || e.expiresAt > Date.now()) && matchesSite(location.hostname,e.domain));
+    const active = options.adBlockEnabled !== false && !excluded && !paused;
     const engine = globalThis.MorphAgentAdBlock;
-    const customSelectors = active && Array.isArray(options.customCosmeticRules)
+    const matrix = options.siteBlockerMatrix?.[location.hostname] || {};
+    const hideElements = active && options.adBlockCosmeticEnabled !== false && !matrix.cosmeticDisabled;
+    const customSelectors = hideElements && Array.isArray(options.customCosmeticRules)
       ? options.customCosmeticRules.filter(rule => rule && matchesSite(location.hostname, rule.domain) && typeof rule.selector === 'string' && rule.selector.length <= 200 && !/[{}<>\\]|url\s*\(|expression\s*\(/i.test(rule.selector)).map(rule => rule.selector)
       : [];
     const selectors = (active && engine) ? engine.cosmeticSelectors(options, location.hostname).concat(customSelectors) : [];
@@ -378,37 +413,44 @@
       scriptlets: injections.scriptlets || [],
       siteMatrix: (options.siteBlockerMatrix && options.siteBlockerMatrix[location.hostname]) || {}
     };
-    const safeStyleRules = (injections.styles || []).filter(s => typeof s === 'string' && s.length <= 400 && !/@import|url\s*\(\s*['"]?https?:/i.test(s));
+    const safeStyleRules = (hideElements ? injections.styles || [] : []).filter(s => typeof s === 'string' && s.length <= 400 && !/@import|url\s*\(\s*['"]?https?:/i.test(s));
 
+    consentObserver?.disconnect();
     if (cosmeticObserver) cosmeticObserver.disconnect();
     clearTimeout(cosmeticTimer);
     clearInterval(videoTimer);
     document.getElementById('morph-adblock-styles')?.remove();
 
-    if (options.removeTrackingParamsEnabled !== false) stripTrackingParameters();
+    if (active && options.rejectOptionalCookies && window.top === window) rejectOptionalCookies();
+    if (active && options.removeTrackingParamsEnabled !== false) stripTrackingParameters();
     if (selectors.length || safeStyleRules.length) {
       const style = document.createElement('style');
       style.id = 'morph-adblock-styles';
       // Independent rules keep an unsupported selector from invalidating the rest.
       const hideCss = selectors.map(selector => `${selector} { display: none !important; }`);
       style.textContent = hideCss.concat(safeStyleRules).join('\n');
+      // Keep CSS hiding independent of counting. Retire invalid query groups once.
+      const groups = [];
+      const probe = document.createDocumentFragment();
+      for (let start = 0; start < selectors.length; start += 128) {
+        const group = selectors.slice(start, start + 128).join(',');
+        try { probe.querySelector(group); groups.push(group); }
+        catch {
+          const valid = [];
+          for (const selector of selectors.slice(start, start + 128)) {
+            try { probe.querySelector(selector); valid.push(selector); }
+            catch { /* Unsupported in this browser. */ }
+          }
+          if (valid.length) groups.push(valid.join(','));
+        }
+      }
       const scan = () => {
         if (!extensionAlive()) { stopPageWork(); return; }
         if (!style.isConnected) (document.head || document.documentElement)?.appendChild(style);
         let count = 0;
-        if (selectors.length) {
-          try {
-            for (const element of document.querySelectorAll(selectors.join(','))) {
-              if (!countedAds.has(element)) { countedAds.add(element); count++; }
-            }
-          } catch {
-            for (const selector of selectors) {
-              try {
-                for (const element of document.querySelectorAll(selector)) {
-                  if (!countedAds.has(element)) { countedAds.add(element); count++; }
-                }
-              } catch { /* Browser may not support every cosmetic selector. */ }
-            }
+        for (const group of groups) {
+          for (const element of document.querySelectorAll(group)) {
+            if (!countedAds.has(element)) { countedAds.add(element); count++; }
           }
         }
         if (count) notifyExtension({ type: 'log-ad-blocked', data: { domain: location.hostname, count, isTracker: false } });
@@ -420,7 +462,7 @@
       });
       cosmeticObserver.observe(document, { childList: true, subtree: true });
     }
-    if (active && options.adBlockAntiAdblockEnabled !== false && engine.filterEnabled(options.filtersState, 'ads') && matchesSite(location.hostname, 'youtube.com')) {
+    if (active && !matrix.scriptletsDisabled && options.adBlockAntiAdblockEnabled !== false && engine.filterEnabled(options.filtersState, 'ads') && matchesSite(location.hostname, 'youtube.com')) {
       const skipAd = () => {
         const player = document.querySelector('#movie_player.ad-showing, #movie_player.ad-interrupting');
         if (!player) return;
@@ -440,7 +482,7 @@
   const AD_STORAGE_KEYS = [
     'adBlockEnabled', 'adBlockCosmeticEnabled', 'adBlockAntiAdblockEnabled',
     'adBlockWhitelist', 'filtersState', 'removeTrackingParamsEnabled', 'customCosmeticRules',
-    'siteBlockerMatrix', 'customFilterRulesText', 'filterSubscriptions', 'subscriptionCompiledCache',
+    'siteBlockerMatrix', 'customFilterRulesText', 'activeCosmeticLists', 'rejectOptionalCookies', 'temporaryExceptions',
     'scriptletProtectEnabled', 'jsonPruneAdEnabled'
   ];
   const LIVE_STEALTH_KEYS = [
@@ -470,14 +512,14 @@
         if (adChanged) {
           applyProtection(updated);
           if (!siteBlocked) {
-            window.dispatchEvent(new CustomEvent('morph-agent-update', { detail: JSON.stringify(protectionSettings) }));
+            window.dispatchEvent(new CustomEvent('morph-agent-update', { detail: pageSettings() }));
           }
         } else {
           protectionSettings = { ...protectionSettings, ...updated };
         }
         if (stealthChanged && !siteBlocked) {
           applyExplicitHardwareOverrides(protectionSettings, activeSiteRule);
-          window.dispatchEvent(new CustomEvent('morph-agent-update', { detail: JSON.stringify(protectionSettings) }));
+          window.dispatchEvent(new CustomEvent('morph-agent-update', { detail: pageSettings() }));
         }
       } catch { stopPageWork(); }
     });
@@ -640,8 +682,9 @@
     const narrowBtn = mkBtn('Narrow ▼', '#22242e', '#383b4a');
     const blockSrcBtn = mkBtn('Block Domain', '#2c1820', '#7f1d1d');
     blockSrcBtn.style.display = 'none';
+    const previewBtn = mkBtn('Preview', '#22242e', '#383b4a');
     const hideBtn = mkBtn('Hide Element', '#d90429', '#ff2a4b');
-    row.append(widenBtn, narrowBtn, blockSrcBtn, hideBtn);
+    row.append(widenBtn, narrowBtn, previewBtn, blockSrcBtn, hideBtn);
 
     bar.append(title, input, row);
     document.documentElement.append(box, bar);
@@ -674,7 +717,35 @@
       }
     };
 
+    let preview;
+    function clearPreview() {
+      preview?.remove();
+      preview = null;
+      previewBtn.textContent = 'Preview';
+      box.style.visibility = '';
+    }
+    function checkedSelector() {
+      const selector = input.value.trim();
+      if (!selector || selector.length > 200 || /[{}<>\\]|url\s*\(|expression\s*\(/i.test(selector)) return;
+      try {
+        const matches = [...document.querySelectorAll(selector)];
+        if (!matches.length || matches.some(el => el.contains(bar) || bar.contains(el) || el === box)) return;
+        return selector;
+      } catch { return; }
+    }
+    previewBtn.onclick = () => {
+      if (preview) { clearPreview(); return; }
+      const selector = checkedSelector();
+      if (!selector) { titleText.textContent = 'Select a valid page element first'; return; }
+      preview = document.createElement('style');
+      preview.textContent = selector + ' {display:none!important}';
+      document.documentElement.append(preview);
+      previewBtn.textContent = 'Undo preview';
+      box.style.visibility = 'hidden';
+    };
+    input.oninput = clearPreview;
     const stop = () => {
+      clearPreview();
       document.removeEventListener('mousemove', move, true);
       document.removeEventListener('click', choose, true);
       document.removeEventListener('keydown', cancel, true);
@@ -684,7 +755,7 @@
     closeBtn.addEventListener('click', stop);
 
     const move = event => {
-      if (lockedEl) return;
+      if (lockedEl || preview) return;
       const target = event.target;
       if (!(target instanceof Element) || bar.contains(target)) return;
       highlight(target);
@@ -695,12 +766,14 @@
       event.stopPropagation();
       const target = event.target;
       if (!(target instanceof Element)) return;
+      clearPreview();
       lockedEl = target;
       stack = [target];
       titleText.textContent = 'Target Locked — Adjust selector or Hide';
       highlight(target);
     };
     widenBtn.addEventListener('click', () => {
+      clearPreview();
       if (lockedEl && lockedEl.parentElement && lockedEl.parentElement !== document.documentElement) {
         lockedEl = lockedEl.parentElement;
         stack.push(lockedEl);
@@ -708,6 +781,7 @@
       }
     });
     narrowBtn.addEventListener('click', () => {
+      clearPreview();
       if (stack.length > 1) {
         stack.pop();
         lockedEl = stack[stack.length - 1];
@@ -723,17 +797,18 @@
       if (lockedEl) lockedEl.style.setProperty('display', 'none', 'important');
       stop();
     });
-    hideBtn.addEventListener('click', () => {
-      const sel = input.value.trim();
-      if (sel) {
-        notifyExtension({ type: 'save-cosmetic-rule', data: { domain: location.hostname, selector: sel } });
-        try {
-          document.querySelectorAll(sel).forEach(el => {
-            if (!bar.contains(el) && el !== box) el.style.setProperty('display', 'none', 'important');
-          });
-        } catch {}
+    hideBtn.addEventListener('click', async () => {
+      const selector = checkedSelector();
+      if (!selector) { titleText.textContent = 'Select a valid page element first'; return; }
+      hideBtn.disabled = true;
+      try {
+        const result = await api.runtime.sendMessage({type:'save-cosmetic-rule',data:{domain:location.hostname,selector}});
+        if (!result?.success) throw Error();
+        stop();
+      } catch {
+        titleText.textContent = 'Could not save this rule';
+        hideBtn.disabled = false;
       }
-      stop();
     });
     const cancel = event => { if (event.key === 'Escape') stop(); };
     document.addEventListener('mousemove', move, true);

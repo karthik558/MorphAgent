@@ -93,12 +93,27 @@ async function initAdblockDiagnostics() {
       if (q && q.success) {
         const pct = Math.min(100, Math.round(((q.usedDynamic || 0) / (q.limitDynamic || 30000)) * 100));
         const subs = Array.isArray(q.subscriptions) ? q.subscriptions.filter(s => s && s.enabled !== false).length : 0;
-        const checked = q.filtersLastChecked ? `Last checked ${q.filtersLastChecked}` : 'Bundled lists active';
-        quotaEl.textContent = `DNR Dynamic Quota: ${q.usedDynamic || 0} / ${(q.limitDynamic || 30000).toLocaleString()} (${pct}%) · Static: ${q.staticRules || 0} · ${subs} custom lists · ${checked}`;
+        const health = q.filterHealth || {};
+        const enabled = q.subscriptions.filter(s=>s.enabled !== false);
+        const total = key => enabled.reduce((n,s) => n + Number(s[key] || 0),0);
+        $('list-health').textContent = [
+          (health.active || 0).toLocaleString() + ' active subscription rules',
+          total('selectors').toLocaleString() + ' cosmetic selectors compiled',
+          total('grouped').toLocaleString() + ' combined',
+          ((health.duplicates || 0) + total('duplicates')).toLocaleString() + ' duplicates',
+          (total('skipped') + (health.overLimit || 0) + (health.inactive || 0)).toLocaleString() + ' skipped or inactive',
+          (health.elapsed || 0) + ' ms last rebuild'
+        ].join(' · ');
+        const checked = q.filtersLastChecked ? ' · Reapplied ' + q.filtersLastChecked : '';
+        quotaEl.textContent = `${q.usedDynamic.toLocaleString()} of ${q.limitDynamic.toLocaleString()} dynamic rules (${pct}%) · ${q.staticRules.toLocaleString()} bundled · ${subs} enabled ${subs === 1 ? 'list' : 'lists'}${checked}`;
+        $('rule-budget').value = pct;
       }
     } catch {}
   };
   refreshQuota();
+  api.storage.onChanged.addListener((changes,area) => {
+    if (area === 'local' && changes.filterHealth) void refreshQuota();
+  });
   $('reloadDnrRulesBtn')?.addEventListener('click', () => setTimeout(refreshQuota, 400));
   $('checkFilterUpdatesBtn')?.addEventListener('click', () => setTimeout(refreshQuota, 500));
 

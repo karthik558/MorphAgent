@@ -65,7 +65,12 @@ export function validateConfiguration(input) {
       return !object(item) || !['block', 'allow'].includes(item.action) || typeof tok !== 'string' || !tok.trim() || tok.length > 500;
     }))) throw Error('Invalid per-item firewall rules.');
     if (key === 'siteBlockerMatrix' && (!object(value) || Object.keys(value).length > 300 || Object.entries(value).some(([k, v]) => (!k || (!siteDomain(k) && k !== '*') || !object(v))))) throw Error('Invalid site blocker matrix.');
-    if (key === 'filterSubscriptions' && (!Array.isArray(value) || value.length > 30 || value.some(s => !object(s) || typeof s.url !== 'string' || !/^https?:\/\//i.test(s.url)))) throw Error('Invalid filter subscriptions.');
+    if (key === 'filterSubscriptions' && (!Array.isArray(value) || value.length > 25 ||
+        value.some(s => !object(s) || typeof s.id !== 'string' || !/^[a-z0-9_-]{1,80}$/i.test(s.id) ||
+          s.id in Object.prototype || (s.name != null && (typeof s.name !== 'string' || s.name.length > 200)) ||
+          (s.enabled != null && typeof s.enabled !== 'boolean') || typeof s.url !== 'string' ||
+          !/^https?:\/\//i.test(s.url) || !URL.canParse(s.url)) ||
+        new Set(value.map(s => s.id)).size !== value.length)) throw Error('Invalid filter subscriptions.');
     if (key === 'filtersState' && value !== null && (!Array.isArray(value) || value.some(cat => !object(cat) || !Array.isArray(cat.subfilters) || cat.subfilters.some(sub => !object(sub) || typeof sub.id !== 'string' || typeof sub.enabled !== 'boolean')))) throw Error('Invalid filter settings.');
     if (key === 'identityBundle' && value !== null && !object(value)) throw Error('Invalid identity profile.');
     if (key === 'identityBundle' && object(value)) {

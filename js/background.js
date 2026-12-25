@@ -1,6 +1,8 @@
 // background.js - Universal Cross-Browser Background Engine (Chrome MV3 & Firefox MV2/MV3)
 import { startUpdates } from './updates.mjs';
 import './adblock-rules.js';
+import { retainedEvents, watchCookieSessions } from './site-data.mjs';
+import { filterManager, selectRules } from './filter-lists.mjs';
 import { activeExceptions, exceptionDomains } from './configuration.mjs';
 import { buildUARules, buildScriptRules, buildSiteAllowRules, buildProxyPacScript, buildBounceStripRules, withAcceptLanguage, siteDomain } from './network-rules.mjs';
 import { badgeFor, cosmeticRule, buildBundle, WEBGL_PRESETS, SCREEN_PRESETS } from './identity.mjs';
@@ -15,6 +17,7 @@ const VERSION = (() => {
 })();
 
 startUpdates(api);
+watchCookieSessions(api);
 const UA_HEADER = 'User-Agent';
 let cachedUA = typeof navigator !== 'undefined' ? navigator.userAgent : 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36';
 let websiteRules = [];
@@ -68,7 +71,7 @@ let sendDntGpcEnabled = true;
 let webrtcPreventLeakEnabled = true;
 let removeXClientDataEnabled = true;
 let filtersState = null;
-let filtersLastChecked = 'Up to date';
+let filtersLastChecked = '';
 
 // WebRTC IP Leak Prevention Controller
 function applyWebRTCLeakPolicy(enabled) {
@@ -499,7 +502,7 @@ if (api.declarativeNetRequest && api.declarativeNetRequest.onRuleMatchedDebug) {
         const rule = info && info.rule;
         if (!rule) return;
         const rulesetId = rule.rulesetId;
-        const meta = dynamicRuleMeta.get(rule.ruleId);
+        const meta = rulesetId === '_dynamic' ? dynamicRuleMeta.get(rule.ruleId) : null;
         const isStaticBlock = rulesetId === 'morph-ads' || rulesetId === 'morph-trackers' || rulesetId === 'morph-miners';
         if (!isStaticBlock && !(meta && meta.isBlock)) return;
 
@@ -520,6 +523,9 @@ if (api.declarativeNetRequest && api.declarativeNetRequest.onRuleMatchedDebug) {
 
 // Update Chrome Manifest V3 DeclarativeNetRequest Dynamic Rules
 let ruleUpdateQueue = Promise.resolve();
+const lists = filterManager(api, () => updateDeclarativeNetRequestRules(cachedUA), globalThis.MorphAgentAdBlock.compileFilterRules);
+let filterHealth = {};
+
 function updateDeclarativeNetRequestRules(targetUA) {
   const update = ruleUpdateQueue.then(() => synchronizeRules(targetUA));
   ruleUpdateQueue = update.catch(() => { });
@@ -529,6 +535,7 @@ async function synchronizeRules(targetUA) {
   if (!api.declarativeNetRequest || !api.declarativeNetRequest.updateDynamicRules) return 0;
 
   try {
+    const started = performance.now();
     const existingRules = await api.declarativeNetRequest.getDynamicRules();
     const removeRuleIds = existingRules.map(r => r.id);
     const addRules = [];
@@ -557,23 +564,14 @@ async function synchronizeRules(targetUA) {
     filterSubscriptions = Array.isArray(storedSubs) ? storedSubs : [];
     subscriptionCompiledCache = (storedSubCache && typeof storedSubCache === 'object') ? storedSubCache : {};
 
-    const subscriptionDnrRules = [];
-    for (const sub of filterSubscriptions) {
-      if (!sub || sub.enabled === false) continue;
-      const compiled = subscriptionCompiledCache[sub.id];
-      if (compiled && Array.isArray(compiled.dnrRules)) {
-        for (const r of compiled.dnrRules) {
-          subscriptionDnrRules.push(r);
-          if (subscriptionDnrRules.length >= 14000) break;
-        }
-      }
-      if (subscriptionDnrRules.length >= 14000) break;
-    }
+    const selected = selectRules(filterSubscriptions, subscriptionCompiledCache);
+    const subscriptionDnrRules = selected.rules;
 
+    const nativeSites = Object.keys(siteBlockerMatrix).filter(host => siteBlockerMatrix[host]?.nativeIdentity && siteDomain(host) && host !== '*');
     const excludedFor = scope => exceptionDomains(temporaryExceptions, scope);
     addRules.push(...buildUARules({
       enabled: uaSpoofEnabled, ua: targetUA,
-      websiteRules, blockList, whiteList, listMode, exclusions: excludedFor('fingerprint'),
+      websiteRules, blockList, whiteList, listMode, exclusions: [...excludedFor('fingerprint'), ...nativeSites],
       acceptLanguage
     }));
 
@@ -600,7 +598,7 @@ async function synchronizeRules(targetUA) {
           itemFirewallRules,
           siteBlockerMatrix,
           customFilterRulesText,
-          subscriptionDnrRules
+          subscriptionDnrRules, subscriptionSources: selected.sources
         });
         for (const rule of adRules) {
           if (!adBlockEnabled && rule.action.type === 'block') continue;
@@ -610,10 +608,12 @@ async function synchronizeRules(targetUA) {
             rule.condition.excludedInitiatorDomains = [...new Set(prevInit.concat(filterExclusions))];
             rule.condition.excludedRequestDomains = [...new Set(prevReq.concat(filterExclusions))];
           }
+          const source = rule.source;
+          delete rule.source;
           addRules.push(rule);
           let label = 'Bundled Filter';
           let category = 'ads';
-          if (rule.id >= 510000) { label = 'Subscription List'; category = 'subscription'; }
+          if (rule.id >= 510000) { label = source || 'Subscription List'; category = 'subscription'; }
           else if (rule.id >= 500000) { label = 'Custom Syntax Rule'; category = 'custom'; }
           else if (rule.id >= 420000) { label = 'Per-Item Firewall'; category = 'firewall'; }
           else if (rule.id >= 410000) { label = 'Site Resource Matrix'; category = 'matrix'; }
@@ -645,6 +645,20 @@ async function synchronizeRules(targetUA) {
     });
     dynamicRuleMeta = nextMeta;
     const staticCount = await syncStaticRulesets();
+    const active = addRules.filter(r => r.id >= 510000 && r.id < 525000).length;
+    const enabled = filterSubscriptions.filter(sub => sub.enabled !== false);
+    const cosmetics = enabled.flatMap(sub => {
+      const list = subscriptionCompiledCache[sub.id];
+      if (!list || (list.url && list.url !== sub.url)) return [];
+      return [{ cosmetic: list.cosmetic || [], cosmeticExceptions: list.cosmeticExceptions || [] }];
+    });
+    filterHealth = {active, duplicates:selected.duplicates, overLimit:selected.overLimit,
+      inactive:subscriptionDnrRules.length-active, elapsed:Math.round(performance.now()-started)};
+    const saved = await api.storage.local.get('activeCosmeticLists');
+    await api.storage.local.set({filterHealth});
+    if (JSON.stringify(saved.activeCosmeticLists || []) !== JSON.stringify(cosmetics)) {
+      await api.storage.local.set({activeCosmeticLists:cosmetics});
+    }
     console.log(`[MorphAgent ${VERSION}] DNR rules synchronized: ${addRules.length} dynamic + ${staticCount} static (UA: ${uaSpoofEnabled ? 'Active' : 'Off'}, AdBlock: ${adBlockEnabled ? 'Active' : 'Off'}).`);
     return addRules.length + staticCount;
   } catch (e) {
@@ -655,6 +669,24 @@ async function synchronizeRules(targetUA) {
 
 // Serialize local event writes so concurrent frames cannot discard each other's records.
 let threatLogQueue = Promise.resolve();
+function recordActivity(event) {
+  threatLogQueue = threatLogQueue.catch(() => {}).then(async () => {
+    const {activityDays, threatLogs = []} = await api.storage.local.get(['activityDays','threatLogs']);
+    const logs = retainedEvents(event ? [event,...threatLogs] : threatLogs,activityDays);
+    if (event && activityDays !== -1 || logs.length !== threatLogs.length) await api.storage.local.set({threatLogs:logs});
+  });
+}
+async function scheduleRetention() {
+  const {activityDays} = await api.storage.local.get('activityDays');
+  if (activityDays > 0) await api.alarms.create('activityRetention',{periodInMinutes:60});
+  else await api.alarms.clear('activityRetention');
+  recordActivity();
+}
+api.runtime.onStartup.addListener(scheduleRetention);
+api.alarms.onAlarm.addListener(event => { if (event.name === 'activityRetention') recordActivity(); });
+api.storage.onChanged.addListener((changes,area) => {
+  if (area === 'local' && changes.activityDays) void scheduleRetention();
+});
 // Threat Analytics Storage Receiver
 api.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message.type === 'log-threat' && message.data && sender.tab && typeof message.data.type === 'string') {
@@ -669,12 +701,7 @@ api.runtime.onMessage.addListener((message, sender, sendResponse) => {
       tabId: sender.tab ? sender.tab.id : null
     };
 
-    threatLogQueue = threatLogQueue.catch(() => { }).then(() => api.storage.local.get(['threatLogs'])).then(result => {
-      let logs = result.threatLogs || [];
-      logs.unshift(threat);
-      if (logs.length > 500) logs = logs.slice(0, 500); // Cap at 500 entries
-      return api.storage.local.set({ threatLogs: logs });
-    });
+    recordActivity(threat);
   }
 });
 
@@ -889,14 +916,8 @@ api.storage.onChanged.addListener((changes, areaName) => {
       customFilterRulesText = typeof changes.customFilterRulesText.newValue === 'string' ? changes.customFilterRulesText.newValue : '';
       updateDeclarativeNetRequestRules(cachedUA);
     }
-    if (changes.filterSubscriptions !== undefined) {
-      filterSubscriptions = Array.isArray(changes.filterSubscriptions.newValue) ? changes.filterSubscriptions.newValue : [];
-      updateDeclarativeNetRequestRules(cachedUA);
-    }
-    if (changes.subscriptionCompiledCache !== undefined) {
-      subscriptionCompiledCache = (changes.subscriptionCompiledCache.newValue && typeof changes.subscriptionCompiledCache.newValue === 'object') ? changes.subscriptionCompiledCache.newValue : {};
-      updateDeclarativeNetRequestRules(cachedUA);
-    }
+    // List transactions rebuild once after their atomic metadata + cache write.
+    if (changes.filterSubscriptions && !changes.subscriptionCompiledCache) updateDeclarativeNetRequestRules(cachedUA);
     if (changes.scriptletProtectEnabled !== undefined) {
       scriptletProtectEnabled = !!changes.scriptletProtectEnabled.newValue;
     }
@@ -1088,9 +1109,9 @@ api.runtime.onMessage.addListener((message, sender, sendResponse) => {
     const formattedHours = String(hours).padStart(2, '0');
     const timestampStr = `${month} ${day}, ${year}, ${formattedHours}:${minutes} ${ampm}`;
 
-    filtersLastChecked = timestampStr;
-    api.storage.local.set({ filtersLastChecked: timestampStr });
-    updateDeclarativeNetRequestRules(cachedUA).then((rulesCount) => {
+    updateDeclarativeNetRequestRules(cachedUA).then(async (rulesCount) => {
+      await api.storage.local.set({ filtersLastChecked: timestampStr });
+      filtersLastChecked = timestampStr;
       sendResponse({ success: true, timestamp: timestampStr, rulesCount });
     }).catch(err => {
       sendResponse({ success: false, error: err.message, timestamp: timestampStr });
@@ -1243,7 +1264,7 @@ api.runtime.onMessage.addListener((message, sender, sendResponse) => {
       const current = (res.siteBlockerMatrix && typeof res.siteBlockerMatrix === 'object') ? { ...res.siteBlockerMatrix } : {};
       const merged = { ...(current[host] || {}), ...patch };
       const clean = {};
-      ['block3pScripts', 'block3pFrames', 'blockAll3p', 'blockRemoteFonts', 'blockMedia', 'cosmeticDisabled', 'scriptletsDisabled'].forEach(k => {
+      ['block3pScripts', 'block3pFrames', 'blockAll3p', 'blockRemoteFonts', 'blockMedia', 'cosmeticDisabled', 'scriptletsDisabled', 'nativeIdentity'].forEach(k => {
         if (merged[k]) clean[k] = true;
       });
       if (Object.keys(clean).length) current[host] = clean;
@@ -1276,38 +1297,12 @@ api.runtime.onMessage.addListener((message, sender, sendResponse) => {
       }))
       .catch(err => sendResponse({ success: false, error: err && err.message ? err.message : 'Failed' }));
     return true;
-  } else if (message.type === 'add-filter-subscription' && message.data && message.data.url) {
-    addOrRefreshSubscription(message.data, true)
-      .then(result => sendResponse({ success: true, ...result }))
-      .catch(err => sendResponse({ success: false, error: err && err.message ? err.message : 'Subscription failed' }));
-    return true;
-  } else if (message.type === 'refresh-filter-subscription' && message.data && message.data.id) {
-    refreshExistingSubscription(message.data.id)
-      .then(result => sendResponse({ success: true, ...result }))
-      .catch(err => sendResponse({ success: false, error: err && err.message ? err.message : 'Refresh failed' }));
-    return true;
-  } else if (message.type === 'toggle-filter-subscription' && message.data && message.data.id) {
-    api.storage.local.get('filterSubscriptions').then(res => {
-      const current = Array.isArray(res.filterSubscriptions) ? res.filterSubscriptions : [];
-      const next = current.map(s => s && s.id === message.data.id ? { ...s, enabled: !!message.data.enabled } : s);
-      filterSubscriptions = next;
-      return api.storage.local.set({ filterSubscriptions: next });
-    }).then(() => updateDeclarativeNetRequestRules(cachedUA))
-      .then(() => sendResponse({ success: true, filterSubscriptions }))
-      .catch(err => sendResponse({ success: false, error: err && err.message ? err.message : 'Toggle failed' }));
-    return true;
-  } else if (message.type === 'remove-filter-subscription' && message.data && message.data.id) {
-    const targetId = String(message.data.id);
-    api.storage.local.get(['filterSubscriptions', 'subscriptionCompiledCache']).then(res => {
-      const nextSubs = (Array.isArray(res.filterSubscriptions) ? res.filterSubscriptions : []).filter(s => s && s.id !== targetId);
-      const nextCache = { ...(res.subscriptionCompiledCache || {}) };
-      delete nextCache[targetId];
-      filterSubscriptions = nextSubs;
-      subscriptionCompiledCache = nextCache;
-      return api.storage.local.set({ filterSubscriptions: nextSubs, subscriptionCompiledCache: nextCache });
-    }).then(() => updateDeclarativeNetRequestRules(cachedUA))
-      .then(() => sendResponse({ success: true, filterSubscriptions }))
-      .catch(err => sendResponse({ success: false, error: err && err.message ? err.message : 'Remove failed' }));
+  } else if (['add-filter-subscription','refresh-filter-subscription','toggle-filter-subscription','remove-filter-subscription','refresh-filter-lists'].includes(message.type)) {
+    if (sender.url?.split(/[?#]/)[0] !== api.runtime.getURL('advanced-settings.html')) return false;
+    const operation = message.type === 'refresh-filter-lists' ? lists.refreshAll()
+      : lists.change(message.type.split('-')[0], message.data || {});
+    operation.then(result => sendResponse({success:true, ...result}))
+      .catch(error => sendResponse({success:false, error:error.message}));
     return true;
   } else if (message.type === 'get-page-injections') {
     let host = String(message.host || '');
@@ -1490,7 +1485,8 @@ api.runtime.onMessage.addListener((message, sender, sendResponse) => {
       sendResponse({
         success: true,
         usedDynamic: dynamicRules.length,
-        limitDynamic: 30000,
+        limitDynamic: api.declarativeNetRequest.MAX_NUMBER_OF_DYNAMIC_RULES || api.declarativeNetRequest.MAX_NUMBER_OF_DYNAMIC_AND_SESSION_RULES || 30000,
+        filterHealth,
         staticRules: enabledStaticRules,
         filtersLastChecked: local.filtersLastChecked || filtersLastChecked || '',
         subscriptions: Array.isArray(local.filterSubscriptions) ? local.filterSubscriptions : []
@@ -1655,12 +1651,12 @@ async function matchedNetworkBlocks(tabId) {
     return (result.rulesMatchedInfo || []).filter(item => {
       if (!item || !item.rule) return false;
       if (item.rule.rulesetId && rulesetLabel[item.rule.rulesetId]) return true;
-      const meta = dynamicRuleMeta.get(item.rule.ruleId);
+      const meta = item.rule.rulesetId === '_dynamic' ? dynamicRuleMeta.get(item.rule.ruleId) : null;
       return !!(meta && meta.isBlock);
     }).slice(-8).map(item => {
       let host = '';
       try { host = item.request && item.request.url ? new URL(item.request.url).hostname : ''; } catch { }
-      const meta = dynamicRuleMeta.get(item.rule.ruleId);
+      const meta = item.rule.rulesetId === '_dynamic' ? dynamicRuleMeta.get(item.rule.ruleId) : null;
       if (typeof tabId === 'number' && tabId >= 0 && item.request && item.request.url) {
         markTabRequestBlocked(tabId, item.request.requestId, item.request.url, (meta && meta.label) || rulesetLabel[item.rule.rulesetId] || 'Network rule', item.rule.ruleId);
       }
@@ -1738,73 +1734,6 @@ function summarizeTabRequests(tabId, explicitHost = '') {
     itemFirewallRules,
     siteBlockerMatrix
   };
-}
-
-async function fetchAndCompileSubscription(sub) {
-  const url = String(sub && sub.url || '').trim();
-  if (!/^https?:\/\//i.test(url)) throw new Error('Subscription URL must start with http:// or https://');
-  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-  const timer = controller ? setTimeout(() => controller.abort(), 15000) : null;
-  let text = '';
-  try {
-    const resp = await fetch(url, controller ? { signal: controller.signal, cache: 'no-store' } : { cache: 'no-store' });
-    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-    text = await resp.text();
-  } finally {
-    if (timer) clearTimeout(timer);
-  }
-  if (text.length > 3500000) text = text.slice(0, 3500000);
-  const engine = globalThis.MorphAgentAdBlock;
-  if (!engine || typeof engine.compileFilterRules !== 'function') {
-    throw new Error('Filter compiler unavailable');
-  }
-  const compiled = engine.compileFilterRules(text, { idBase: 510000, maxRules: 12000, maxRegex: 300 });
-  const slim = {
-    dnrRules: compiled.dnrRules.slice(0, 12000),
-    cosmetic: compiled.cosmetic.slice(0, 2500),
-    cosmeticExceptions: compiled.cosmeticExceptions.slice(0, 800),
-    styleInjections: compiled.styleInjections.slice(0, 300),
-    scriptlets: compiled.scriptlets.slice(0, 300)
-  };
-  const rulesCount = slim.dnrRules.length + slim.cosmetic.length + slim.styleInjections.length + slim.scriptlets.length;
-  return { slim, rulesCount };
-}
-
-async function addOrRefreshSubscription(data, enableOnAdd = true) {
-  const url = String(data.url || '').trim();
-  if (!/^https?:\/\//i.test(url)) throw new Error('Invalid subscription URL');
-  const id = String(data.id || ('sub-' + Date.now().toString(36))).replace(/[^a-z0-9_-]/gi, '-').slice(0, 48);
-  const name = String(data.name || url.replace(/^https?:\/\//i, '').split('/')[0]).slice(0, 80);
-  const sub = { id, name, url, enabled: enableOnAdd !== false, lastUpdated: Date.now(), rulesCount: 0 };
-  const { slim, rulesCount } = await fetchAndCompileSubscription(sub);
-  sub.rulesCount = rulesCount;
-  sub.lastUpdated = Date.now();
-
-  const res = await api.storage.local.get(['filterSubscriptions', 'subscriptionCompiledCache']);
-  const currentSubs = Array.isArray(res.filterSubscriptions) ? res.filterSubscriptions : [];
-  const nextSubs = [sub, ...currentSubs.filter(s => s && s.id !== id && s.url !== url)].slice(0, 25);
-  const nextCache = { ...(res.subscriptionCompiledCache || {}), [id]: slim };
-  filterSubscriptions = nextSubs;
-  subscriptionCompiledCache = nextCache;
-  await api.storage.local.set({ filterSubscriptions: nextSubs, subscriptionCompiledCache: nextCache });
-  await updateDeclarativeNetRequestRules(cachedUA);
-  return { subscription: sub, filterSubscriptions: nextSubs };
-}
-
-async function refreshExistingSubscription(id) {
-  const res = await api.storage.local.get(['filterSubscriptions', 'subscriptionCompiledCache']);
-  const currentSubs = Array.isArray(res.filterSubscriptions) ? res.filterSubscriptions : [];
-  const existing = currentSubs.find(s => s && s.id === id);
-  if (!existing) throw new Error('Subscription not found');
-  const { slim, rulesCount } = await fetchAndCompileSubscription(existing);
-  const updated = { ...existing, rulesCount, lastUpdated: Date.now() };
-  const nextSubs = currentSubs.map(s => (s && s.id === id) ? updated : s);
-  const nextCache = { ...(res.subscriptionCompiledCache || {}), [id]: slim };
-  filterSubscriptions = nextSubs;
-  subscriptionCompiledCache = nextCache;
-  await api.storage.local.set({ filterSubscriptions: nextSubs, subscriptionCompiledCache: nextCache });
-  await updateDeclarativeNetRequestRules(cachedUA);
-  return { subscription: updated, filterSubscriptions: nextSubs };
 }
 
 async function toggleSiteShield(tab) {

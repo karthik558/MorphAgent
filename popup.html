@@ -410,11 +410,28 @@
                   <button type="button" class="shield-site-button" id="site-shield-toggle" disabled>Loading…</button>
                 </div>
                 <div class="domain-row">
-                  <label class="mini-label" for="shield-mode">Mode</label>
+                  <label class="mini-label" for="shield-mode">All sites</label>
                   <select id="shield-mode" class="custom-select" aria-label="Shield mode">
                     <option value="balanced">Balanced</option>
                     <option value="strict">Strict</option>
                   </select>
+                </div>
+                <div class="domain-row">
+                  <label class="mini-label" for="site-profile">This site</label>
+                  <select class="custom-select" id="site-profile" disabled>
+                    <option value="standard">Use global protection</option>
+                    <option value="balanced">Balanced · block external frames</option>
+                    <option value="strict">Strict · block external scripts and frames</option>
+                    <option value="maximum">Maximum · block third parties</option>
+                    <option value="banking">Banking · native identity</option>
+                    <option value="streaming">Streaming · skip page modifications</option>
+                    <option value="developer">Developer · native identity and page</option>
+                    <option value="custom">Custom rules</option>
+                  </select>
+                </div>
+                <div class="site-shortcuts">
+                  <button type="button" id="pause-filters" class="btn btn-small" disabled>Pause 10 min</button>
+                  <a href="advanced-settings.html#section-inspector" id="inspect-link" class="btn btn-small" target="_blank">Inspect site ↗</a>
                 </div>
                 <div class="domain-row">
                   <input type="text" id="domain-block-input" class="number-input" placeholder="Block a domain, example.com" aria-label="Domain to block">
@@ -432,6 +449,7 @@
                       <button type="button" class="matrix-chip" data-matrix-key="blockMedia" title="Block external audio/video media on this site">Block audio &amp; video</button>
                       <button type="button" class="matrix-chip" data-matrix-key="cosmeticDisabled" title="Disable cosmetic CSS hiding on this site">Disable element hiding</button>
                       <button type="button" class="matrix-chip" data-matrix-key="scriptletsDisabled" title="Disable anti-adblock scriptlets on this site">Disable scriptlets</button>
+                      <button type="button" class="matrix-chip" data-matrix-key="nativeIdentity">Use native identity</button>
                     </div>
                     <p class="matrix-help">Rules &amp; recent requests</p>
                     <div class="log-toolbar" id="popup-log-controls">

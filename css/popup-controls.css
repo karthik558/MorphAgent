@@ -235,3 +235,7 @@
 #sec-apply .action-buttons { margin: 0; gap: 10px; }
 #sec-apply .section-label:not(:first-child) { margin-top: 22px; }
 #sec-apply .footer-content { justify-content: center; color: var(--text-tertiary); margin-top: 22px; font-size: 11px; }
+.site-shortcuts { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.shield-details .domain-row .mini-label { flex: 0 0 52px; }
+.shield-details .select-wrapper { min-width: 0; }
+.matrix-chip:last-child { grid-column: 1 / -1; }

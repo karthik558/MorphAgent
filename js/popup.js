@@ -358,11 +358,63 @@ function startPopup() {
   const siteMatrixStrip = document.getElementById('site-matrix-strip');
   const popupRuleGlobalEl = document.getElementById('popup-rule-global');
   let shieldHostname = '';
+  const siteProfile = document.getElementById('site-profile');
+  const pauseFilters = document.getElementById('pause-filters');
+  const protectionProfiles = {
+    standard: [], balanced:['block3pFrames'], strict:['block3pFrames','block3pScripts'],
+    maximum:['blockAll3p'], banking:['nativeIdentity'], streaming:['cosmeticDisabled','scriptletsDisabled'],
+    developer:['nativeIdentity','cosmeticDisabled','scriptletsDisabled']
+  };
+  siteProfile.addEventListener('change', async () => {
+    if (!shieldHostname) return;
+    const keys = protectionProfiles[siteProfile.value];
+    if (!keys) {
+      document.querySelector('.shield-accordion').open = true;
+      siteMatrixStrip.scrollIntoView({block:'nearest'});
+      return;
+    }
+    const patch = Object.fromEntries([...siteMatrixStrip.querySelectorAll('.matrix-chip')].map(btn =>
+      [btn.dataset.matrixKey,keys.includes(btn.dataset.matrixKey)]));
+    await changeMatrix(patch);
+  });
+
+  async function updatePause() {
+    const {temporaryExceptions=[]} = await browser.storage.local.get('temporaryExceptions');
+    const paused = temporaryExceptions.some(e => e.domain === shieldHostname && e.scope === 'filters' && (e.expiresAt === null || e.expiresAt > Date.now()));
+    if (shieldHostname && siteShieldButton.dataset.excluded !== 'true') {
+      siteShieldButton.textContent = paused ? 'Paused for now' : 'Always allow site';
+      siteShieldButton.disabled = paused;
+    }
+    pauseFilters.disabled = !shieldHostname || siteShieldButton.dataset.excluded === 'true';
+    pauseFilters.textContent = paused ? 'End pause' : 'Pause 10 min';
+  }
+  pauseFilters.onclick = async () => {
+    if (!shieldHostname) return;
+    pauseFilters.disabled = true;
+    try {
+      const {temporaryExceptions=[]} = await browser.storage.local.get('temporaryExceptions');
+      const entries = temporaryExceptions.filter(e => e.expiresAt === null || e.expiresAt > Date.now());
+      const next = entries.filter(e => e.domain !== shieldHostname || e.scope !== 'filters');
+      if (next.length === entries.length) next.push({domain:shieldHostname,scope:'filters',expiresAt:Date.now()+600000});
+      await browser.storage.local.set({temporaryExceptions:next});
+      const result = await browser.runtime.sendMessage({type:'reload-dnr-rules'});
+      if (!result?.success) throw Error();
+      shieldRuleStatus.textContent = 'Updated · reload the site';
+    } catch { shieldRuleStatus.textContent = 'Unable to update pause'; }
+    finally { await updatePause(); }
+  };
+  browser.storage.onChanged.addListener((changes,area) => {
+    if (area === 'local' && changes.temporaryExceptions) void updatePause();
+  });
   let popupLogFilter = 'all';
 
   function syncSiteMatrixUI(siteBlockerMatrix = {}) {
     if (!siteMatrixStrip) return;
     const matrix = (shieldHostname && siteBlockerMatrix && siteBlockerMatrix[shieldHostname]) || {};
+    siteProfile.disabled = !shieldHostname;
+    const active = Object.keys(matrix).filter(key => matrix[key]);
+    siteProfile.value = Object.keys(protectionProfiles).find(name =>
+      protectionProfiles[name].length === active.length && active.every(key => protectionProfiles[name].includes(key))) || 'custom';
     document.getElementById('matrix-help').textContent = shieldHostname
       ? 'Select rules for ' + shieldHostname
       : 'Open a website to change its blocking rules.';
@@ -379,9 +431,10 @@ function startPopup() {
       const url = new URL(tab?.url || '');
       if (!['http:', 'https:'].includes(url.protocol)) throw new Error('Open a website to manage its protection');
       shieldHostname = url.hostname;
+      document.getElementById('inspect-link').href = 'advanced-settings.html?inspect=' + tab.id + '#section-inspector';
       const { adBlockWhitelist = [], siteBlockerMatrix = {} } = await browser.storage.local.get(['adBlockWhitelist', 'siteBlockerMatrix']);
       const excluded = adBlockWhitelist.some(domain => shieldHostname === domain || shieldHostname.endsWith('.' + domain));
-      siteShieldButton.textContent = excluded ? 'Resume on site' : 'Pause on site';
+      siteShieldButton.textContent = excluded ? 'Resume on site' : 'Always allow site';
       const siteName = document.getElementById('shield-site-name');
       siteName.textContent = shieldHostname;
       siteName.title = shieldHostname;
@@ -396,6 +449,7 @@ function startPopup() {
       siteShieldButton.disabled = true;
       syncSiteMatrixUI({});
     }
+    await updatePause();
     try {
       const response = await browser.runtime.sendMessage({ type: 'get-dnr-rules' });
       shieldRuleStatus.textContent = response?.success ? `${response.count} network rules active` : 'Network rules unavailable';
@@ -632,30 +686,25 @@ function startPopup() {
     if (!log.childElementCount) log.textContent = 'No matching requests.';
   }
 
-  if (siteMatrixStrip) {
-    siteMatrixStrip.querySelectorAll('.matrix-chip').forEach(btn => {
-      btn.addEventListener('click', async () => {
-        if (!shieldHostname) return;
-        const key = btn.dataset.matrixKey;
-        const nextVal = btn.getAttribute('aria-pressed') !== 'true';
-        const controls = siteMatrixStrip.querySelectorAll('.matrix-chip');
-        controls.forEach(control => { control.disabled = true; });
-        try {
-          const res = await browser.runtime.sendMessage({
-            type: 'set-site-blocker-matrix',
-            data: { host: shieldHostname, patch: { [key]: nextVal } }
-          });
-          if (!res?.success) throw new Error('Rule change failed');
-          syncSiteMatrixUI(res.siteBlockerMatrix);
-          shieldRuleStatus.textContent = 'Site rules updated';
-        } catch {
-          shieldRuleStatus.textContent = 'Could not apply site rules. Check your site settings.';
-        } finally {
-          controls.forEach(control => { control.disabled = !shieldHostname; });
-        }
-      });
-    });
+  async function changeMatrix(patch) {
+    const buttons = siteMatrixStrip.querySelectorAll('.matrix-chip');
+    buttons.forEach(btn => { btn.disabled = true; });
+    siteProfile.disabled = true;
+    try {
+      const res = await browser.runtime.sendMessage({type:'set-site-blocker-matrix',data:{host:shieldHostname,patch}});
+      if (!res?.success) throw Error();
+      syncSiteMatrixUI(res.siteBlockerMatrix);
+      shieldRuleStatus.textContent = 'Rules saved · reload the site';
+    } catch {
+      await refreshSiteShield();
+      shieldRuleStatus.textContent = 'Could not apply site rules';
+    }
   }
+  siteMatrixStrip.querySelectorAll('.matrix-chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (shieldHostname) void changeMatrix({[btn.dataset.matrixKey]:btn.getAttribute('aria-pressed') !== 'true'});
+    });
+  });
 
   const popupLogControls = document.getElementById('popup-log-controls');
   if (popupLogControls) {
@@ -2086,7 +2135,7 @@ function startPopup() {
 
   // Event Listeners
   const NON_PROFILE_FORM_CONTROLS = new Set([
-    'domain-block-input', 'shield-mode', 'setup-select', 'dns-provider-select',
+    'domain-block-input', 'site-profile', 'shield-mode', 'setup-select', 'dns-provider-select',
     'dns-custom-endpoint', 'adblock-toggle', 'popup-import-file',
     'proxyium-node-select', 'browser-proxy-toggle', 'profile-search', 'popup-rule-global'
   ]);

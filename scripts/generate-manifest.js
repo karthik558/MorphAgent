@@ -10,6 +10,7 @@ const baseManifest = {
     "128": "icons/icon.png"
   },
   homepage_url: "https://github.com/karthik558/MorphAgent",
+  optional_permissions: ["cookies"],
   permissions: [
     "storage",
     "declarativeNetRequest",

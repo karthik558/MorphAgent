@@ -21,7 +21,7 @@
 
 ## Screenshots
 
-### Extension Popup Interface (`410px` Quick-Nav Shell)
+### Extension Popup Interface (400 × 600)
 
 <table>
   <tr>
@@ -120,6 +120,15 @@
 MorphAgent is a Manifest V3 browser identity, anti-fingerprinting, and network filtering extension engineered for **Chromium** (Chrome, Edge, Brave, Opera, Vivaldi) and **Firefox**. It combines zero-latency HTTP header modification (`declarativeNetRequest`), **113 curated device profiles** (`53` Mobile, `15` Tablet, `33` Desktop, `12` Gaming), synchronized `MAIN`-world and Web Worker spoofing, a configurable **27,182-rule** DNR + custom firewall blocker, and live tab diagnostics in **Spoof & Stealth Lab**.
 
 ---
+
+## Site controls and filter updates
+
+- In **Content blocking**, choose a site profile or pause filtering for ten minutes. Strict blocks external scripts and frames. Maximum blocks third-party resources and can interfere with sign-in or payments. Banking uses the browser's native identity. Choosing a preset replaces the site's resource switches. Reload the tab to apply changes to requests that already ran.
+- Use **Advanced Settings → Content blocking → Manage lists** to add trusted HTTPS sources, including regional lists. The browser contacts each provider without cookies. Downloads are limited to 8 MB. MorphAgent accepts a subset of network filters and cosmetic selectors and discards remote scriptlets and style injections. Each source can supply up to 12,000 network rules and 2,500 hiding selectors. Enabled lists share 14,000 network rules. Check **Filter health** for skipped rules and the last rebuild time.
+- **Updates** offers manual, six-hourly, daily or weekly list refreshes. Manual is the default. Failed refreshes keep the previous rules. The GitHub version check runs separately. Bundled rules and device profiles ship with the extension.
+- Use **Inspect site** for recent requests, permissions, a clean link and rule simulation where the browser supports it. Request counts can be incomplete. Cookie tools request optional browser cookie access and only manage unpartitioned, host-only cookies in the selected store. Cleanup after the last matching tab closes is session-only and cannot guarantee removal on browser exit.
+- **Reject optional cookies** is off by default. It recognizes a limited set of English rejection buttons on OneTrust, Cookiebot and Didomi banners. Activity history can be limited to 1, 7 or 30 days, capped at 500 events, or turned off.
+- Press **Ctrl+K** or **⌘K** in settings to search. **Backup** can create a password-protected settings file and preview a restore. Keep the password safe. Subscription downloads and browser cookies are excluded. Refresh imported lists to populate their rules. A separate diagnostics export includes rule counts and browser capabilities.
 
 ## What's New in Version 5.0.5
 
@@ -227,13 +236,15 @@ npm run manifest:firefox  # Set manifest.json to Firefox target
 
 ### Automated Test Suites
 ```bash
-# 47 unit, MV3 DNR, CSP compliance, rule compiler, schema, and UI parity checks
+# Unit, MV3 DNR, CSP compliance, rule compiler, schema, and UI parity checks
 npm test
 
 # Chromium E2E suites via Puppeteer (isolated temporary profiles against local fixtures)
 CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node tests/adblock-browser.cjs
 CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node tests/features-browser.cjs
 CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node tests/custom-locations-browser.cjs
+CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node tests/device-profiles-browser.cjs
+CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node tests/control-center-browser.cjs
 ```
 
 - **[tests/](tests)**: Verifies MV3 manifests (no blocking `webRequest` listeners, zero CSP-blocked inline scripts/handlers), DNR header &amp; filter compilation, validated import/export &amp; timed exception expiry, Chrome DNR `net::ERR_BLOCKED_BY_CLIENT` blocking, request logger/firewall/matrix controls, live `MAIN`-world + Worker parity, and custom location CRUD persistence.

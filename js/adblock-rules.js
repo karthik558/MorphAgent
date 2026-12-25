@@ -882,6 +882,12 @@
   ];
 
   const PRESET_SUBSCRIPTIONS = [
+    { id:'indian', name:'IndianList', url:'https://easylist-downloads.adblockplus.org/indianlist.txt', desc:'Regional filters for Indian websites' },
+    { id:'german', name:'EasyList Germany', url:'https://easylist-downloads.adblockplus.org/easylistgermany.txt', desc:'German-language websites' },
+    { id:'french', name:'Liste FR', url:'https://easylist-downloads.adblockplus.org/liste_fr.txt', desc:'French-language websites' },
+    { id:'chinese', name:'EasyList China', url:'https://easylist-downloads.adblockplus.org/easylistchina.txt', desc:'Chinese-language websites' },
+    { id:'social', name:'Fanboy Social', url:'https://secure.fanboy.co.nz/fanboy-social.txt', desc:'Social sharing widgets' },
+
     { id: 'ubo-filters', name: 'uBlock Origin Filters', url: 'https://ublockorigin.github.io/uAssetsCDN/filters/filters.min.txt', desc: 'Core uBO network, popup, and anti-adblock rules' },
     { id: 'ubo-privacy', name: 'uBlock Origin Privacy', url: 'https://ublockorigin.github.io/uAssetsCDN/filters/privacy.min.txt', desc: 'uBO telemetry, beacon, and tracking parameter defenses' },
     { id: 'adguard-base', name: 'AdGuard Base Filter', url: 'https://filters.adtidy.org/extension/chromium/filters/2.txt', desc: 'Comprehensive AdGuard English + global ad & scriptlet rules' },
@@ -953,7 +959,7 @@
   // Compiles uBlock Origin / AdGuard / Hosts filter syntax into MV3 DNR rules + cosmetic/style/scriptlet specs.
   function compileFilterRules(text = '', options = {}) {
     const startId = options.startId || options.idBase || 500000;
-    const maxRules = options.maxRules || 4000;
+    const maxRules = options.maxRules ?? 4000;
     const priorityOffset = options.priorityOffset || 0;
     const dnrRules = [];
     const cosmetic = [];
@@ -1008,6 +1014,7 @@
       const cosmeticMatch = line.match(/^(.*?)(#@#|##)(.+)$/);
       if (cosmeticMatch) {
         const domPart = cosmeticMatch[1].trim();
+        if (domPart && domPart.split(',').some(d => !/^~?[a-z0-9.-]+$/i.test(d.trim()) || !cleanHostToken(d.trim().replace(/^~/,'')))) continue;
         const isException = cosmeticMatch[2] === '#@#';
         const selector = cosmeticMatch[3].trim();
         if (!selector || selector.length > 300 || /[{}<>\\\n]|url\s*\(|expression\s*\(/i.test(selector)) continue;
@@ -1024,7 +1031,7 @@
         continue;
       }
 
-      if (dnrRules.length >= maxRules) continue;
+      if (dnrRules.length >= maxRules || line.startsWith('#') || /#(?:@?\+js|@?\?#|@?%#)/.test(line)) continue;
 
       // 2. Hosts syntax: 0.0.0.0 bad.com / 127.0.0.1 bad.com
       const hostsMatch = line.match(/^(?:0\.0\.0\.0|127\.0\.0\.1)\s+([^\s#]+)/);
@@ -1067,16 +1074,17 @@
           if (!opt) continue;
           const lower = opt.toLowerCase();
           if (lower === 'important') { important = true; continue; }
-          if (lower === 'third-party' || lower === '3p') { condition.domainType = 'thirdParty'; continue; }
-          if (lower === 'first-party' || lower === '1p') { condition.domainType = 'firstParty'; continue; }
+          if (lower === 'third-party' || lower === '3p' || lower === '~first-party' || lower === '~1p') { condition.domainType = 'thirdParty'; continue; }
+          if (lower === 'first-party' || lower === '1p' || lower === '~third-party' || lower === '~3p') { condition.domainType = 'firstParty'; continue; }
           if (lower.startsWith('domain=')) {
             const init = [], exclInit = [];
             for (const dTok of opt.slice(7).split('|')) {
               const dt = dTok.trim().toLowerCase();
-              if (!dt) continue;
+              if (!/^~?[a-z0-9.-]+$/.test(dt) || !cleanHostToken(dt.replace(/^~/,''))) { unsupported = true; break; }
               if (dt.startsWith('~')) { const h = cleanHostToken(dt.slice(1)); if (h) exclInit.push(h); }
               else { const h = cleanHostToken(dt); if (h) init.push(h); }
             }
+            if (!init.length && !exclInit.length) unsupported = true;
             if (init.length) condition.initiatorDomains = init;
             if (exclInit.length) condition.excludedInitiatorDomains = exclInit;
             continue;
@@ -1086,7 +1094,7 @@
             if (param && /^[A-Za-z0-9_.-]+$/.test(param)) {
               removeParams = removeParams || [];
               removeParams.push(param);
-            }
+            } else unsupported = true;
             continue;
           }
           if (lower.startsWith('~') && OPTION_TYPE_MAP[lower.slice(1)]) {
@@ -1097,18 +1105,14 @@
             includeTypes.add(OPTION_TYPE_MAP[lower]);
             continue;
           }
-          if (['match-case', 'all', 'popup', 'genericblock'].includes(lower)) {
-            if (lower === 'all') ALL_RESOURCE_TYPES.forEach(t => includeTypes.add(t));
-            continue;
-          }
-          // Skip rules relying on non-MV3 directives like $redirect= or $csp= with unsupported flags
-          if (/^(?:redirect|rewrite|replace|csp|badfilter|empty|mp4)=?/.test(lower)) {
-            unsupported = true;
-            break;
-          }
+          if (lower === 'match-case') { condition.isUrlFilterCaseSensitive = true; continue; }
+          if (lower === 'all') { ALL_RESOURCE_TYPES.forEach(t => includeTypes.add(t)); continue; }
+          // Ignoring an unknown modifier would turn a narrow filter into a broad block.
+          unsupported = true;
+          break;
         }
       }
-      if (unsupported) continue;
+      if (unsupported || (removeParams && isAllow)) continue;
 
       if (includeTypes.size > 0) {
         condition.resourceTypes = [...includeTypes].filter(t => !excludeTypes.has(t));
@@ -1288,18 +1292,18 @@
     if (typeof options.customFilterRulesText === 'string' && options.customFilterRulesText.trim()) {
       customTexts.push(options.customFilterRulesText);
     }
-    if (Array.isArray(options.filterSubscriptions)) {
-      for (const sub of options.filterSubscriptions) {
+    const exceptions = new Set();
+    for (const sub of options.activeCosmeticLists || options.filterSubscriptions || []) {
         if (sub && sub.enabled !== false && Array.isArray(sub.cosmetic)) {
           for (const rule of sub.cosmetic) {
             if (domainMatchesList(hostname, rule.domains, rule.excludedDomains)) selectorSet.add(rule.selector);
           }
           for (const exc of sub.cosmeticExceptions || []) {
-            if (domainMatchesList(hostname, exc.domains, exc.excludedDomains)) selectorSet.delete(exc.selector);
+            if (domainMatchesList(hostname, exc.domains, exc.excludedDomains)) exceptions.add(exc.selector);
           }
         }
-      }
     }
+    for (const selector of exceptions) selectorSet.delete(selector);
     for (const txt of customTexts) {
       const parsed = compileFilterRules(txt, { maxRules: 0 });
       for (const rule of parsed.cosmetic) {
@@ -1488,13 +1492,13 @@
         // Assign unique sequential IDs from 510000..524999 to stay safely inside Chrome MV3 limits
         let subId = 510000;
         let regexUsed = rules.filter(r => r.condition && r.condition.regexFilter).length;
-        for (const r of options.subscriptionDnrRules) {
+        for (const [index, r] of options.subscriptionDnrRules.entries()) {
           if (subId >= 525000) break;
           if (r.condition && r.condition.regexFilter) {
             if (regexUsed >= 900) continue;
             regexUsed++;
           }
-          rules.push({ ...r, id: subId++ });
+          rules.push({ ...r, id: subId++, ...(options.subscriptionSources ? {source:options.subscriptionSources[index]} : {}) });
         }
       }
     }

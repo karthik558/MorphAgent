@@ -716,11 +716,34 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  let filterDraft;
+  function openSubscriptions() {
+    document.querySelector('[data-target="section-dns-adblock"]').click();
+    filterSearchInput.value = filterSearchQuery = '';
+    if (!userFiltersState) initFiltersState();
+    renderFilterCategories();
+    const card = filterCategoriesContainer.querySelector('.filter-category-card[data-cat-id="custom"]');
+    if (card?.classList.contains('collapsed')) card.querySelector('.filter-disclosure').click();
+    card?.scrollIntoView({block:'start'});
+  }
+  document.getElementById('manage-lists').addEventListener('click', openSubscriptions);
+  document.getElementById('lists-open').addEventListener('click', openSubscriptions);
+  browser.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && changes.filterSubscriptions) {
+      filterSubscriptionsCache = changes.filterSubscriptions.newValue || [];
+      renderFilterCategories(filterSearchQuery);
+    }
+  });
   function renderFilterCategories(query = '') {
     if (!filterCategoriesContainer || !userFiltersState) return;
+    const customOpen = filterCategoriesContainer.querySelector('[data-cat-id="custom"]:not(.collapsed).filter-category-card');
+    const draft = document.getElementById('customFilterRulesTextarea')?.value;
+    if (draft !== undefined) filterDraft = draft === customFilterRulesCache ? undefined : draft;
     const cleanQuery = (query || '').toLowerCase().trim();
 
-    filterCategoriesContainer.innerHTML = userFiltersState.map(cat => {
+    const subscriptions = {id:'custom', name:'Subscriptions & custom rules',
+      description:'Regional lists, remote filters and rules you write', subfilters:[]};
+    filterCategoriesContainer.innerHTML = [subscriptions, ...userFiltersState].map(cat => {
       const totalSubs = cat.subfilters ? cat.subfilters.length : 0;
       const enabledSubs = cat.subfilters ? cat.subfilters.filter(s => s.enabled).length : 0;
       const isCustom = cat.id === 'custom';
@@ -734,7 +757,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       // Auto-expand when searching
-      const isCollapsed = !cleanQuery && cat.id !== 'adblocking' && cat.id !== 'privacy';
+      const isCollapsed = !cleanQuery && !(isCustom && customOpen) && cat.id !== 'adblocking' && cat.id !== 'privacy';
 
       return `
         <div class="filter-category-card ${isCollapsed ? 'collapsed' : ''}" data-cat-id="${cat.id}">
@@ -751,10 +774,10 @@ document.addEventListener('DOMContentLoaded', () => {
                   Enabled: ${enabledSubs} of ${totalSubs}
                 </span>
               ` : ''}
-              <label class="toggle-switch" title="Toggle all in ${cat.name}">
+              ${isCustom ? '' : `<label class="toggle-switch" title="Toggle all in ${cat.name}">
                 <input type="checkbox" aria-label="Toggle all ${cat.name} filters" class="cat-master-toggle" data-cat-id="${cat.id}" ${enabledSubs > 0 ? 'checked' : ''}>
                 <span class="toggle-slider"></span>
-              </label>
+              </label>`}
               <button type="button" class="icon-btn filter-disclosure" aria-expanded="${!isCollapsed}" aria-label="Show or hide ${cat.name} filters"></button>
             </div>
           </div>
@@ -763,10 +786,10 @@ document.addEventListener('DOMContentLoaded', () => {
             ${isCustom ? `
               <div class="filter-notice-banner">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                <span>Full uBlock Origin &amp; AdGuard syntax compiler (network ||domain^$3p,$script,$removeparam, @@||allow, ##cosmetic, #@#, #$# style, ##+js scriptlets) plus live remote filter subscriptions.</span>
+                <span>Subscriptions use supported network filters and element selectors. Remote scripts and style injections are excluded. Add only sources you trust.</span>
               </div>
               <div style="margin-top: 10px; display: flex; flex-direction: column; gap: 10px;">
-                <div style="font-size: 11px; font-weight: 600; color: var(--text-tertiary); text-transform: uppercase;">Quick-Add Curated Remote Lists</div>
+                <div style="font-size: 11px; font-weight: 600; color: var(--text-tertiary); text-transform: uppercase;">Available subscriptions</div>
                 <div style="display: flex; flex-wrap: wrap; gap: 6px;" id="presetSubscriptionsRow">
                   ${((window.MorphAgentAdBlock && window.MorphAgentAdBlock.PRESET_SUBSCRIPTIONS) || []).map(p => `
                     <button type="button" class="btn btn-small btn-outline preset-sub-add-btn" data-sub-id="${escapeHtml(p.id)}" data-sub-name="${escapeHtml(p.name)}" data-sub-url="${escapeHtml(p.url)}" title="${escapeHtml(p.desc || p.url)}">+ ${escapeHtml(p.name)}</button>
@@ -774,14 +797,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
                 <div style="display: flex; gap: 8px;">
                   <input type="text" id="customFilterUrlInput" class="custom-input" placeholder="https://easylist.to/easylist/easylist.txt" style="font-size: 11px;">
-                  <button type="button" class="btn btn-outline" id="addCustomFilterUrlBtn">Add Subscription URL</button>
+                  <button type="button" class="btn btn-outline" id="addCustomFilterUrlBtn">Subscribe</button>
                 </div>
                 <div id="advFilterSubscriptionsList" class="saved-list" style="margin-top: 2px;">
                   ${filterSubscriptionsCache.length ? filterSubscriptionsCache.map(sub => `
                     <div class="saved-row">
                       <div class="saved-copy">
                         <strong>${escapeHtml(sub.name || sub.id)}</strong>
-                        <span>${(sub.rulesCount || 0).toLocaleString()} compiled rules · ${escapeHtml(sub.url)}</span>
+                        <span>${Number(sub.rulesCount || 0).toLocaleString()} compiled rules · ${sub.lastUpdated ? new Date(sub.lastUpdated).toLocaleString() : 'Refresh needed'}</span>
+                        <span>${Number(sub.grouped || 0).toLocaleString()} combined · ${Number(sub.duplicates || 0).toLocaleString()} duplicates · ${Number(sub.skipped || 0).toLocaleString()} skipped</span>
+                        <span>${escapeHtml(sub.url)}</span>
                       </div>
                       <div class="saved-actions">
                         <label class="toggle-switch green" style="margin-right: 4px;">
@@ -792,11 +817,11 @@ document.addEventListener('DOMContentLoaded', () => {
                         <button type="button" class="btn btn-small btn-danger-outline sub-remove-btn" data-sub-id="${escapeHtml(sub.id)}">Remove</button>
                       </div>
                     </div>
-                  `).join('') : '<div class="feature-desc">No remote filter subscriptions installed yet. Click a preset above or add any uBO/AdGuard filter list URL.</div>'}
+                  `).join('') : '<div class="feature-desc">No remote filter subscriptions installed yet. Pick a list above or add a trusted HTTPS subscription.</div>'}
                 </div>
                 <div style="display: flex; gap: 8px; flex-direction: column;">
                   <label for="customFilterRulesTextarea" style="font-size: 11px; font-weight: 600; color: var(--text-tertiary); text-transform: uppercase;">My Custom Filter Rules (uBO / AdGuard / Hosts Syntax)</label>
-                  <textarea id="customFilterRulesTextarea" class="custom-input" rows="5" placeholder="||ads.example.com^$3p&#10;@@||trusted.example.com^$domain=news.example.com&#10;example.com##.sponsored-box&#10;example.com##+js(set-constant, canRunAds, true)" style="font-size: 11.5px; font-family: var(--font-mono, monospace);">${escapeHtml(customFilterRulesCache)}</textarea>
+                  <textarea id="customFilterRulesTextarea" class="custom-input" rows="5" placeholder="||ads.example.com^$3p&#10;@@||trusted.example.com^$domain=news.example.com&#10;example.com##.sponsored-box&#10;example.com##+js(set-constant, canRunAds, true)" style="font-size: 11.5px; font-family: var(--font-mono, monospace);">${escapeHtml(filterDraft ?? customFilterRulesCache)}</textarea>
                   <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                     <button type="button" class="btn btn-small btn-solid" id="saveCustomRulesBtn">Compile &amp; Apply Custom Rules</button>
                     <span id="customRulesCompiledTag" style="font-size: 11px; color: var(--text-tertiary);">Saved rules stay live across reloads</span>
@@ -951,6 +976,9 @@ document.addEventListener('DOMContentLoaded', () => {
             filterSubscriptionsCache = res.filterSubscriptions || filterSubscriptionsCache;
             if (typeof updateActiveDnrCount === 'function') updateActiveDnrCount();
             showStatus(`Subscription ${chk.checked ? 'enabled' : 'paused'}`);
+          } else {
+            chk.checked = !chk.checked;
+            showStatus(res?.error || 'Could not change this subscription.', 'error');
           }
         });
       });
@@ -2497,12 +2525,15 @@ document.addEventListener('DOMContentLoaded', () => {
       const hosts = Object.keys(siteBlockerMatrix || {});
       matrixEl.innerHTML = hosts.length
         ? hosts.map(host => {
-          const locks = Object.entries(siteBlockerMatrix[host] || {}).filter(([, v]) => !!v).map(([k]) => k).join(', ');
+          const labels = {block3pScripts:'External scripts',block3pFrames:'External frames',blockAll3p:'All third parties',
+            blockRemoteFonts:'Remote fonts',blockMedia:'Media',cosmeticDisabled:'Element hiding off',
+            scriptletsDisabled:'Scriptlets off',nativeIdentity:'Native identity'};
+          const locks = Object.keys(labels).filter(key => siteBlockerMatrix[host]?.[key]).map(key => labels[key]).join(', ');
           return `
               <div class="saved-row">
                 <div class="saved-copy">
                   <strong>${escapeHtml(host)}</strong>
-                  <span>Active matrix locks: ${escapeHtml(locks || 'none')}</span>
+                  <span>Active site rules: ${escapeHtml(locks || 'none')}</span>
                 </div>
                 <div class="saved-actions">
                   <button type="button" class="btn btn-danger-outline adv-clear-site-matrix" data-matrix-host="${escapeHtml(host)}">Clear</button>
@@ -2510,7 +2541,7 @@ document.addEventListener('DOMContentLoaded', () => {
               </div>
             `;
         }).join('')
-        : '<div class="feature-desc">No per-site resource matrix locks set yet.</div>';
+        : '<div class="feature-desc">No site-specific blocking rules yet.</div>';
 
       matrixEl.querySelectorAll('.adv-clear-site-matrix').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -2521,7 +2552,7 @@ document.addEventListener('DOMContentLoaded', () => {
               host,
               patch: {
                 block3pScripts: false, block3pFrames: false, blockAll3p: false,
-                blockRemoteFonts: false, blockMedia: false, cosmeticDisabled: false, scriptletsDisabled: false
+                blockRemoteFonts: false, blockMedia: false, cosmeticDisabled: false, scriptletsDisabled: false, nativeIdentity: false
               }
             }
           }, () => {

@@ -20,7 +20,8 @@ window.morphPreviewImport = previewImport;
 action('tools-test', async () => {
   const host = domain(), state = await snapshot(api), local = state.globalSettings;
   const {temporaryExceptions=[]} = await api.storage.local.get('temporaryExceptions');
-  const base = {...state,ua:local.selectedUA,exclusions:exceptionDomains(temporaryExceptions,'fingerprint')};
+  const native = Object.keys(local.siteBlockerMatrix || {}).filter(site=>local.siteBlockerMatrix[site]?.nativeIdentity);
+  const base = {...state,ua:local.selectedUA,exclusions:[...exceptionDomains(temporaryExceptions,'fingerprint'),...native]};
   const headers = buildUARules({...base, enabled:local.uaSpoofEnabled !== false}).filter(r=>matchesRule(host,r)).sort((a,b)=>b.priority-a.priority);
   const scripts = buildScriptRules({...base,enabled:!!local.jsBlockEnabled,exclusions:exceptionDomains(temporaryExceptions,'scripts')}).filter(r=>matchesRule(host,r));
   const matching = (state.websiteRules || []).filter(r=>matches(host,siteDomain(r.website) || '!'));
