@@ -235,11 +235,28 @@ Install from [addons.mozilla.org/en-US/firefox/addon/morphagent/](https://addons
 
 MorphAgent uses Manifest V3 on both Chrome (Chrome 111+ module service worker) and Firefox (Firefox 128+ module event page). Grant host permissions (`<all_urls>`) so DNR header/blocking rules and page protections operate cleanly.
 
-### Build both packages
+### Test and build both extensions
 
-From the repository root run `npm run build:zips` with Node 22 and the system `zip` command. This rebuilds both manifests and writes `extension/morph-agent-chrome.zip` and `extension/morph-agent-firefox.zip`. The Firefox archive is a local test or submission package. Mozilla handles signing and distribution separately. The Chrome release workflow still publishes only the Chromium archive.
+Run these commands from the repository root with Node.js 22 and `zip` installed.
 
-### Build Commands
+```bash
+npm test
+npm run build:zips
+```
+
+The build regenerates both manifests and creates `extension/morph-agent-chrome.zip` and `extension/morph-agent-firefox.zip`. The GitHub release workflow publishes the Chrome ZIP. Use the Firefox ZIP for local testing or submission to Mozilla for signing.
+
+### Refresh filters before a build (optional)
+
+```bash
+npm ci --prefix filters
+npm run filters:update
+```
+
+The first command installs the filter tools. The second downloads EasyList, EasyPrivacy and NoCoin, then rebuilds the bundled rules and the generated section of [morphagent.txt](filters/morphagent.txt). Keep custom domains outside that section. Review the changes, then run the test and build commands above.
+
+### Other build commands
+
 ```bash
 npm run build:manifest    # Generate manifest.chrome.json, manifest.firefox.json, and Chrome manifest.json
 npm run build:chrome      # Build manifests and create isolated morph-agent-chrome.zip
